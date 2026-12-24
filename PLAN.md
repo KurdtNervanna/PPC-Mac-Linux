@@ -81,6 +81,7 @@ G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on
 | Parts needed | all in Debian | all in Debian but the theme | taskbar and menu in Debian; the menu has to be made to look and sit like that |
 
 - **One settings window, "Appearance":** three pictures for the style, one switch for light or dark, and "dark in the evening". It changes at once, without logging in again.
+- **The Mac's own letters everywhere:** the login window, the menu and "About This Mac" show G3, G4 or G5 like the start-up picture. On the present disc they still show G4 Linux's own mark, "G4", on every Mac.
 - **Every program follows:** GTK and Qt programs, LibreOffice and window frames all get the same colours.
 - **Old graphics chips:** see-through and blurred parts are off by default, since there is no 3D yet.
 - **No logos, icons or fonts of Apple's or Microsoft's.** The styles only look alike. The themes named here are free ones: Fluent and WhiteSur icons are GPL, and Microsoft's own Fluent symbols are published under the MIT licence.

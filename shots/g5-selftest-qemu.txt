@@ -1,4 +1,4 @@
-G5TEST desktop programs running: yes, 232.94 s after the start
+G5TEST desktop programs running: yes, 224.71 s after the start
 G5TEST PowerMac3,1 | Linux 7.3.9-g5linux ppc |  PPC970FX, altivec supported | processors: 1 | 1447 MB
 G5TEST cache line: 0x80
 G5TEST ok    the programs see a 32-bit PowerPC
@@ -26,6 +26,6 @@ G5TEST fans and sensors:
 G5TEST skip  the fan control can limit the processor's speed: no speed control here
 G5TEST skip  the fans are under control: not a real G5
 G5TEST screen: OFfb QEMU,VGA | 
-G5TEST instructions the kernel stood in for: 
-G5TEST kernel complaints: [   89.799216] mac_hid: Failed to open input device, error -5|[   89.800021] input: failed to attach handler mac-button-emul to device input3, error: -5|
+G5TEST instructions the kernel stood in for: mfpvr:2 
+G5TEST kernel complaints: [   76.259036] mac_hid: Failed to open input device, error -5|[   76.259532] input: failed to attach handler mac-button-emul to device input3, error: -5|
 G5TEST finished, 0 failed

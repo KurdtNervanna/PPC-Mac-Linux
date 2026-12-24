@@ -107,7 +107,7 @@ In QEMU, on 24 December 2026.
 | G5 | as a USB disk, kernel started by QEMU | yes | all right |
 | G5 | two processors, kernel started by QEMU | yes | all right |
 | G5 | from the disk that the graphical installer made | yes, after the Setup Assistant | all right |
-| G5 | from the disk of an automatic install | yes | being run again |
+| G5 | from the disk of an automatic install | yes | all right |
 | G4 | from the disc, through the menu | yes | the self-test is only for the G5 |
 | G4 | from the disc, without the menu (`start`) | yes | the same |
 | G3 | from the disc, through the menu | - | nothing starts; the picture says "This disc can't start a G3 yet" |
@@ -118,7 +118,7 @@ The self-test checks clearing and copying memory at every size and place, also f
 
 When QEMU starts the kernel itself, Linux says "irq 47: nobody cared" once.
 
-After the start-up pictures were added, the starts through the menu were run again, and an automatic install is being run again. The other G5 rows are from the same day, before that.
+Most of these were run again after the start-up pictures were added. The runs with two processors, as a USB disk and with the graphical installer are from the same day, before that.
 
 ### Two faults fixed
 
@@ -152,7 +152,7 @@ The picture that fills up while the Mac starts, and the ones for restarting and 
 - A G4 runs G4 Linux's own program, and the G4's picture from the changed one is the same, pixel for pixel.
 - No G3 can be started yet, so its picture comes from the start-up menu.
 
-The *G4* in the menu bar and in the installer is G4 Linux's own mark and stays.
+Seen in QEMU from the disc and from the installed disk, while starting and while restarting. The *G4* in the login window, the menu bar and the installer is G4 Linux's own mark, on every Mac.
 
 ### Programs on a G5
 

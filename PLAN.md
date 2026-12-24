@@ -6,10 +6,8 @@ Written 2026-12-24. Nothing in this plan is built yet, except the small tests th
 
 - **Programs:** use Debian's PowerPC packages, installed with `apt`. They are far more, and more up to date, than what G4 Linux offers.
 - **Desktop:** XFCE, a light one. One switch chooses the style (Linux, Mac or Windows 11), another light or dark.
-- **Keep** what works now: the one disc for G4 and G5, the kernels, the start-up menu and the installer.
+- **Keep** what works now: the one disc for G4 and G5, the kernels, the start-up menu, the start-up pictures with each generation's letters, and the installer.
 - **Freeze** Debian at a date that we have tested, because its PowerPC edition changes every day and is sometimes broken for some days.
-
-This changes what I said before. I had advised staying with G4 Linux's own packages, before I had looked at Debian's lists.
 
 ## Why Debian's packages
 
@@ -24,11 +22,11 @@ Debian also has a 64-bit edition (ppc64), for the G5 only. It is a little more c
 
 Both are unofficial ports: volunteers keep them going, and Debian doesn't promise that everything works.
 
-**My advice is the 32-bit edition on both Macs.** That means one set of programs, one disc and one set of tests. A G5 keeps its 64-bit kernel, as now.
+**This plan uses the 32-bit edition on both Macs.** That means one set of programs, one disc and one set of tests. A G5 keeps its 64-bit kernel, as now.
 
 ## The programs
 
-I looked up 185 well-known programs that Debian has for a PC. Today `apt` could install **130** of them on 32-bit PowerPC and **151** on a 64-bit G5. `apt` worked this out from the public lists. It doesn't show that each program runs well.
+Looked up on 2026-12-24: 185 well-known programs that Debian has for a PC. Today `apt` could install **130** of them on 32-bit PowerPC and **151** on a 64-bit G5. `apt` worked this out from the public lists. It doesn't show that each program runs well.
 
 | | There today, for G4 and G5 | Only 64-bit, for a G5 | Not there |
 |---|---|---|---|
@@ -89,7 +87,7 @@ G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on
 
 ## Keeping it working
 
-Two things on Debian's PowerPC lists were broken on the day I looked: XFCE's file manager (Thunar) and its desktop background program. Their two halves had different versions. That is normal there and is repaired after some days.
+Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file manager (Thunar) and its desktop background program. Their two halves had different versions. That is normal there and is repaired after some days.
 
 1. **A tested date:** Debian keeps dated copies of its PowerPC packages, several a day. Our system uses one date, and moves to a newer one only after a test.
 2. **Our own small package source**, signed with our own key: kernels for G4 and G5, the styles, repaired programs, the browser.
@@ -107,15 +105,15 @@ Two things on Debian's PowerPC lists were broken on the day I looked: XFCE's fil
 | 5 | Dated packages and our own signed package source | an update from one date to the next works |
 | 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
-| 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later; 3D and the G3 are left out for now, as you asked |
+| 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later; 3D and the G3 are left out for now |
 
 Step 1 comes first because nothing here has run on a real Mac yet. Steps 2 to 4 don't have to wait for it.
 
-## What you would have to decide later
+## To decide later
 
 - **A name.** This would no longer be G4 Linux, and shouldn't be called that when it is given to others.
 - **Where the packages are kept**, once others are to use it.
-- **The smallest Mac:** I suggest 512 MB of memory as the least and 1 GB as advised. LibreOffice and the browser need the 1 GB.
+- **The smallest Mac:** for example 512 MB of memory as the least, and 1 GB as advised. LibreOffice and the browser need the 1 GB.
 
 ## Not certain
 

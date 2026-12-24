@@ -13,26 +13,19 @@ mac-light) gtk=PPC-Mac wm=PPC-Mac icons=PPC-Mac ;; mac-dark) gtk=PPC-Mac-dark wm
 windows-light) gtk=PPC-Fluent wm=PPC-Fluent icons=PPC-Fluent ;; windows-dark) gtk=PPC-Fluent-dark wm=PPC-Fluent-dark icons=PPC-Fluent-dark ;;
 esac
 case $style in linux) font="Open Sans 10" bold="Open Sans Bold 10" layout="O|HMC" deco="menu:minimize,maximize,close" menubar=false ;; mac) font="Inter 10" bold="Inter Semi-Bold 10" layout="CHM|" deco="close,minimize,maximize:" menubar=true ;; windows) font="Open Sans 10" bold="Open Sans 10" layout="|HMC" deco=":minimize,maximize,close" menubar=false ;; esac
-X=$C/xfce4/xfconf/xfce-perchannel-xml; mkdir -p $X $C/xfce4/panel $C/gtk-3.0 $C/pcmanfm/default
+X=$C/xfce4/xfconf/xfce-perchannel-xml; mkdir -p $X $C/xfce4/panel $C/gtk-3.0 $C/pcmanfm/default; exec 9>> $C/.ppc-style.lock; flock 9 || true	# (one change at a time)
 ask() { dbus-send --session --print-reply=literal --dest=org.freedesktop.DBus / org.freedesktop.DBus.$1 string:$2 2>/dev/null; }	# (this desktop's own programs, not another user's)
 live=; [ -n "$DISPLAY" ] && [ -n "$DBUS_SESSION_BUS_ADDRESS" ] && ask NameHasOwner org.xfce.Panel | grep -q true && live=1
 align=center below=0; case $style in windows) align=left ;; mac) below=72 ;; esac
-if [ -n "$live" ]; then	# the panels go; the window manager and the open programs stay and are told what changes; then the settings' keeper goes, so that it reads the new files
-    xfce4-panel --quit; for i in 1 2 3 4 5 6 7 8 9 10; do ask NameHasOwner org.xfce.Panel | grep -q true || break; sleep .3; done
-    q() { xfconf-query -c $1 -p $2 -t $3 -s "$4" 2>/dev/null || true; }
-    q xsettings /Net/ThemeName string $gtk; q xsettings /Net/IconThemeName string $icons; q xsettings /Gtk/FontName string "$font"; q xsettings /Gtk/DecorationLayout string "$deco"; q xsettings /Gtk/ShellShowsMenubar bool $menubar
-    q xfwm4 /general/title_font string "$bold"; q xfwm4 /general/button_layout string "$layout"; q xfwm4 /general/title_alignment string $align; q xfwm4 /general/margin_bottom int $below; q xfwm4 /general/theme string $wm; sleep .5
-    kill $(ask GetConnectionUnixProcessID org.xfce.Xfconf | sed 's/.*uint32 //') 2>/dev/null || true; for i in 1 2 3 4 5 6 7 8 9 10; do ask NameHasOwner org.xfce.Xfconf | grep -q true || break; sleep .3; done
-fi
+N=$C/.ppc-new; rm -rf $N; mkdir -p $N
 
-# the panels
-rm -rf $C/xfce4/panel/*; cp -r $D/$style.panel/. $C/xfce4/panel/; [ -e /usr/share/applications/xfce4-settings-manager.desktop ] || sm=xfce-settings-manager.desktop	# (older versions of XFCE's settings)
-for f in $(grep -rl xfce4-settings-manager.desktop $C/xfce4/panel); do sed -i "s|xfce4-settings-manager.desktop|${sm:-&}|" $f; done
-for f in $(grep -rl @MARK@ $C/xfce4/panel); do sed -i "s|@MARK@|$mark|" $f; done
-sed "s|@MARK@|$mark|; s|xfce4-settings-manager.desktop|${sm:-&}|; s|@DATA@|$D|; s|@DARK@|$dark|; s|@BOTTOM@|$((H - 37))|; s|@MIDDLE@|$((W / 2))|" $D/$style.xml > $X/xfce4-panel.xml
+# everything is put together in $N first. The panels
+cp -r $D/$style.panel $N/panel; [ -e /usr/share/applications/xfce4-settings-manager.desktop ] || sm=xfce-settings-manager.desktop	# (older versions of XFCE's settings)
+sed "s|@MARK@|$mark|; s|xfce4-settings-manager.desktop|${sm:-&}|; s|@DATA@|$D|; s|@DARK@|$dark|; s|@BOTTOM@|$((H - 37))|; s|@MIDDLE@|$((W / 2))|" $D/$style.xml > $N/xfce4-panel.xml
+set -- $(grep -rlE "@MARK@|xfce4-settings-manager.desktop" $N/panel) $N/xfce4-panel.xml; sed -i "s|@MARK@|$mark|; s|xfce4-settings-manager.desktop|${sm:-&}|g" "$@"
 printf '@import url("file://%s/%s-%s.css");\n' $D $style $mode > $C/gtk-3.0/gtk.css
 # themes, icons, fonts, windows
-cat > $X/xsettings.xml <<X
+cat > $N/xsettings.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xsettings" version="1.0">
   <property name="Net" type="empty"><property name="ThemeName" type="string" value="$gtk"/><property name="IconThemeName" type="string" value="$icons"/><property name="EnableEventSounds" type="bool" value="false"/></property>
@@ -40,7 +33,7 @@ cat > $X/xsettings.xml <<X
   <property name="Xft" type="empty"><property name="Antialias" type="int" value="1"/><property name="Hinting" type="int" value="1"/><property name="HintStyle" type="string" value="hintslight"/><property name="RGBA" type="string" value="none"/></property>
 </channel>
 X
-cat > $X/xfwm4.xml <<X
+cat > $N/xfwm4.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfwm4" version="1.0"><property name="general" type="empty">
   <property name="theme" type="string" value="$wm"/><property name="title_font" type="string" value="$bold"/><property name="button_layout" type="string" value="$layout"/><property name="title_alignment" type="string" value="$align"/>
@@ -48,7 +41,7 @@ cat > $X/xfwm4.xml <<X
 </property></channel>
 X
 tbg=#ffffff tfg=#1d1d1f; [ $mode = dark ] && tbg=#1b1c1f tfg=#e6e6e8
-cat > $X/xfce4-terminal.xml <<X
+cat > $N/xfce4-terminal.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-terminal" version="1.0"><property name="color-use-theme" type="bool" value="false"/><property name="color-background" type="string" value="$tbg"/><property name="color-foreground" type="string" value="$tfg"/><property name="color-cursor-use-default" type="bool" value="true"/><property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/><property name="font-use-system" type="bool" value="true"/><property name="misc-show-unsafe-paste-dialog" type="bool" value="true"/></channel>
 X
@@ -67,8 +60,15 @@ show_documents=0
 show_trash=1
 show_mounts=0
 X
+if [ -n "$live" ]; then	# the window manager and the open programs are told what changes, all at once; then the panel goes and comes back with its new settings. Nothing else is restarted
+    ppc-set $N/xsettings.xml $N/xfwm4.xml $N/xfce4-terminal.xml || true
+    dbus-send --session --type=method_call --dest=org.xfce.Panel /org/xfce/Panel org.xfce.Panel.Terminate boolean:false || true; i=0; while [ $i -lt 100 ] && ask NameHasOwner org.xfce.Panel | grep -q true; do sleep .2; i=$((i + 1)); done
+    ppc-set -r $N/xfce4-panel.xml || true
+else mv $N/*.xml $X/; fi
+rm -rf $C/xfce4/panel; mv $N/panel $C/xfce4/panel; rm -rf $N
 echo "$style $mode" > $C/ppc-style
 if [ -n "$live" ]; then
-    pcmanfm --desktop-off 2>/dev/null; (pcmanfm --desktop > /dev/null 2>&1 &); (xfce4-panel > /dev/null 2>&1 &)
+    pcmanfm --desktop-off 2>/dev/null; (pcmanfm --desktop > /dev/null 2>&1 9>&- &); (xfce4-panel > /dev/null 2>&1 9>&- &)
+    i=0; while [ $i -lt 100 ] && ! ask NameHasOwner org.xfce.Panel | grep -q true; do sleep .3; i=$((i + 1)); done	# (only then is the change finished: another one right after it has to find the panel)
 fi
 exit 0

@@ -1,0 +1,18 @@
+#!/bin/sh
+# ppc-evening: "dark in the evening". Its setting is ~/.config/ppc-evening: the hour when it gets dark and the hour when it gets light ("19 7"); without that file it's off.
+#   ppc-evening now     sets light or dark as the hour says, if it isn't so already. The session runs it before the desktop starts, so that nothing changes before one's eyes
+#   ppc-evening         looks once a minute, from the login to the logout. A choice made by hand stays until the next of the two hours
+C=${XDG_CONFIG_HOME:-$HOME/.config}
+wanted() {	# into $want; empty: nothing to do
+    want=; [ -f $C/ppc-evening ] && read from to < $C/ppc-evening && [ "$from" -ge 0 ] 2>/dev/null && [ "$to" -ge 0 ] 2>/dev/null || return 0
+    h=$(date +%-H); want=light; if [ $from -lt $to ]; then [ $h -ge $from ] && [ $h -lt $to ] && want=dark; else { [ $h -ge $from ] || [ $h -lt $to ]; } && want=dark; fi; return 0
+}
+now() {	# (waits for a change that is under way, then reads what is set)
+    wanted; [ -n "$want" ] || return 0; set -- $( (flock 9; cat $C/ppc-style) 9>> $C/.ppc-style.lock 2>/dev/null); [ -n "$1" ] && [ "$2" != $want ] && ppc-style $1 $want; return 0
+}
+[ "$1" = now ] && { now; exit; }
+last=; while :; do
+    [ -z "$SESSION_MANAGER" ] || kill -0 ${SESSION_MANAGER##*/} 2>/dev/null || exit 0	# (logged out)
+    wanted; [ "$want" = "$last" ] || { now; last=$want; }
+    sleep 60
+done

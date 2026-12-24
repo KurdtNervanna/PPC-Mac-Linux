@@ -10,6 +10,7 @@ xfce4-terminal.desktop=Terminal
 synaptic.desktop=Get Programs
 xfce4-settings-manager.desktop=Settings
 xfce-settings-manager.desktop=Settings
+ppc-appearance.desktop=Appearance
 xfce4-settings-editor.desktop=-
 xfce4-about.desktop=-
 xfce4-session-logout.desktop=-

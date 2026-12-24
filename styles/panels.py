@@ -39,7 +39,7 @@ write("linux", [(dict(fixed, position="p=10;x=0;y=0", size=34, **{"icon-size": 2
     ("clock", {"mode": 2, "digital-layout": 3, "digital-time-format": "%a %b %-d   %-I:%M %p", "digital-time-font": "Open Sans 10"}), ("showdesktop", {})])])
 
 write("mac", [(dict(fixed, position="p=6;x=0;y=0", size=26, **{"icon-size": 24}), [
-    ("applicationsmenu", {"custom-menu": True, "custom-menu-file": "@DATA@/mac.menu", "button-icon": "@MARK@", "show-button-title": False, "small": True, "show-tooltips": False}),
+    ("applicationsmenu", {"custom-menu": True, "custom-menu-file": "@DATA@/mac.menu", "button-icon": "@MARK@", "show-button-title": False, "small": True, "show-tooltips": False, "show-menu-icons": False}),
     ("appmenu", {"bold-application-name": True, "compact-mode": False, "expand": True}), gap(True), ("systray", {"icon-size": I(16), "square-icons": True}),
     ("clock", {"mode": 2, "digital-layout": 3, "digital-time-format": "%a %b %-d  %-I:%M %p", "digital-time-font": "Inter 10"})]),
   ({"length": 1.0, "length-adjust": True, "position": "p=0;x=@MIDDLE@;y=@BOTTOM@", "position-locked": True, "enable-struts": False, "size": 62, "icon-size": 48}, [

@@ -30,6 +30,7 @@ org.xfce.settings.manager $S/g4-settings.png
 synaptic $S/g4-store.png
 org.xfce.taskmanager $S/g4-activity.png
 org.xfce.screenshooter $S/g4-camera.png
+org.xfce.settings.appearance mac-appearance.svg
 X
 S=.Fluent-base/scalable/apps; themes="PPC-Fluent PPC-Fluent-dark"; add <<X
 netsurf windows-web.svg
@@ -43,5 +44,6 @@ org.xfce.terminal $S/utilities-terminal.svg
 org.xfce.settings.manager $S/preferences-system.svg
 mpv $S/multimedia-video-player.svg
 org.xfce.screenshooter $S/applets-screenshooter.svg
+org.xfce.settings.appearance windows-appearance.svg
 X
 cd $I; for t in */; do [ -e $t/index.theme ] && gtk-update-icon-cache -q -f $t; done	# (an index, so that programs start fast; the same on every processor)

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Dark in the evening
+Comment=Changes to dark and back at the hours set in Appearance
+Exec=ppc-evening
+Icon=org.xfce.settings.appearance
+NoDisplay=true

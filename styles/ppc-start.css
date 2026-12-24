@@ -22,3 +22,14 @@
 #ppc-grid entry { caret-color: #ffffff; }
 #ppc-grid entry image { color: #ffffff; }
 #ppc-about .title { font-weight: bold; font-size: 165%; margin-bottom: 4px; }
+/* ppc-appearance */
+#ppc-appearance .body { padding: 14px 20px 8px 20px; }
+#ppc-appearance .heading { font-weight: bold; margin: 6px 4px 8px 4px; }
+#ppc-appearance .card { background: none; border: 2px solid transparent; box-shadow: none; border-radius: 10px; padding: 7px; color: @theme_fg_color; font-weight: normal; text-shadow: none; }
+#ppc-appearance .card:hover { background-color: alpha(@theme_fg_color, 0.06); }
+#ppc-appearance .card:checked { border-color: @theme_selected_bg_color; background-color: alpha(@theme_selected_bg_color, 0.12); }
+#ppc-appearance .lines { background-color: alpha(@theme_fg_color, 0.045); border: 1px solid alpha(@theme_fg_color, 0.10); border-radius: 8px; }
+#ppc-appearance .line { padding: 11px 14px; }
+#ppc-appearance .lines separator { background-color: alpha(@theme_fg_color, 0.10); min-height: 1px; margin: 0; }
+#ppc-appearance .dim { opacity: 0.68; font-size: 94%; }
+#ppc-appearance .note { margin: 8px 4px 2px 4px; opacity: 0.75; font-size: 94%; }

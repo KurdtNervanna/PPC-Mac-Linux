@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Appearance…
+Exec=ppc-appearance
+Terminal=false

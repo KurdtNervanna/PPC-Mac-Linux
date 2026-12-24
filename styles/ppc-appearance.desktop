@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Appearance
+Comment=Linux, Mac or Windows 11 style, light or dark
+Exec=ppc-appearance
+Icon=org.xfce.settings.appearance
+StartupNotify=true
+StartupWMClass=ppc-appearance
+Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+Keywords=theme;style;dark;light;wallpaper;

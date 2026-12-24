@@ -37,13 +37,15 @@ There is no ready-made disc to download yet. [Building it](#building-it) takes a
 
 ## The next desktop: three styles
 
-XFCE from Debian's PowerPC packages, in three styles, each light and dark. One command changes from one to another. These pictures are from emulated Macs; the styles aren't on the disc yet.
+XFCE from Debian's PowerPC packages, in three styles, each light and dark. The window *Appearance* changes from one to another, also with programs open, and can switch to dark in the evening by itself. These pictures are from emulated Macs; the styles aren't on the disc yet.
 
 ![Linux, Mac and Windows 11 style, light and dark, on an emulated G5](shots/styles-g5-qemu.png)
 
 ![The three menus on an emulated G5, and About This Mac on a G5 and a G4](shots/styles-menus-qemu.png)
 
-The menu and *About This Mac* show the letters of the Mac they run on. Still missing are a window to choose the style in, the same looks for LibreOffice and Qt programs, and a working *Get Programs*. More in [styles](styles/README.md) and the [plan](PLAN.md).
+![The window Appearance on an emulated G5 and G4](shots/styles-appearance-qemu.png)
+
+The menu and *About This Mac* show the letters of the Mac they run on. Still missing are the same looks for LibreOffice and Qt programs, and a working *Get Programs*. More in [styles](styles/README.md) and the [plan](PLAN.md).
 
 ## Screenshots
 

@@ -1,0 +1,48 @@
+of: a screen for offb when the firmware names no boot display
+
+Without a node marked linux,boot-display, the first display became "of-display.0", which
+neither offb nor ofdrm answers to: no picture, though the firmware had set the screen up.
+Seen on a PowerMac8,2 started from a CD with the C key.
+---
+--- a/drivers/of/platform.c
++++ b/drivers/of/platform.c
+@@ -546,6 +546,39 @@
+ 			display_number++;
+ 			break;
+ 		}
++
++		/*
++		 * No boot display: the firmware wrote to no screen as Linux started (an iMac G5
++		 * started from a CD with the C key). Linux has opened the displays all the same,
++		 * but offb and ofdrm answer to "of-display" only, not to "of-display.0". So the
++		 * first one opened takes that part; one with a monitor, if the firmware knows.
++		 */
++		if (!boot_display) {
++			struct device_node *without = NULL;
++			const char *monitor;
++
++			for_each_node_by_type(node, "display") {
++				if (!of_property_read_bool(node, "linux,opened"))
++					continue;
++				if (of_property_read_string(node, "display-type", &monitor) ||
++				    strcmp(monitor, "NONE"))
++					break;
++				if (!without)
++					without = of_node_get(node);
++			}
++			if (!node)
++				node = of_node_get(without);
++			of_node_put(without);
++			if (node) {
++				dev = of_platform_device_create(node, "of-display", NULL);
++				pr_info("%pOF: no boot display, using this one\n", node);
++				of_node_put(node);
++				if (dev) {
++					boot_display = node;
++					display_number++;
++				}
++			}
++		}
+ 		for_each_node_by_type(node, "display") {
+ 			char buf[14];
+ 			const char *of_display_format = "of-display.%d";

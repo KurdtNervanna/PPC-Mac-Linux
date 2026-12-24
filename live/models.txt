@@ -1,0 +1,8 @@
+PowerMac7,2|power-mac-g5|Power Mac G5|2003
+PowerMac7,3|power-mac-g5|Power Mac G5|2004-2005
+PowerMac9,1|power-mac-g5|Power Mac G5|Late 2004
+PowerMac11,2|power-mac-g5|Power Mac G5|Late 2005
+PowerMac8,1|imac-g5|iMac G5|2004
+PowerMac8,2|imac-g5|iMac G5|Ambient Light Sensor, 2005
+PowerMac12,1|imac-g5|iMac G5|iSight, 2005
+RackMac3,1|xserve-g5|Xserve G5|2004

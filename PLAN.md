@@ -1,0 +1,132 @@
+# Plan: a complete, modern Linux for G4 and G5 Macs
+
+Written 2026-12-24. Nothing in this plan is built yet, except the small tests that it names.
+
+## In short
+
+- **Programs:** use Debian's PowerPC packages, installed with `apt`. They are far more, and more up to date, than what G4 Linux offers.
+- **Desktop:** XFCE, a light one. One switch chooses the style (Linux, Mac or Windows 11), another light or dark.
+- **Keep** what works now: the one disc for G4 and G5, the kernels, the start-up menu and the installer.
+- **Freeze** Debian at a date that we have tested, because its PowerPC edition changes every day and is sometimes broken for some days.
+
+This changes what I said before. I had advised staying with G4 Linux's own packages, before I had looked at Debian's lists.
+
+## Why Debian's packages
+
+| | G4 Linux's packages | Debian for PowerPC (32-bit) |
+|---|---|---|
+| Size of its list | 821 packages, with their libraries | about 91,000 names, with their libraries |
+| How current | G4 Linux 27, December 2026 | 75.5% of a PC's compiled packages are there in the same version, 84% in some version |
+| Installed with | `g4 install` | `apt install`, or a window |
+| Made for | G4 | any 32-bit PowerPC, so the same programs run on G4 and G5 |
+
+Debian also has a 64-bit edition (ppc64), for the G5 only. It is a little more complete: 82.8% in the same version.
+
+Both are unofficial ports: volunteers keep them going, and Debian doesn't promise that everything works.
+
+**My advice is the 32-bit edition on both Macs.** That means one set of programs, one disc and one set of tests. A G5 keeps its 64-bit kernel, as now.
+
+## The programs
+
+I looked up 185 well-known programs that Debian has for a PC. Today `apt` could install **130** of them on 32-bit PowerPC and **151** on a 64-bit G5. `apt` worked this out from the public lists. It doesn't show that each program runs well.
+
+| | There today, for G4 and G5 | Only 64-bit, for a G5 | Not there |
+|---|---|---|---|
+| Web | NetSurf, Dillo, Links | GNOME Web, Konqueror | Firefox, Chromium, Falkon |
+| Mail and chat | Claws Mail, Pidgin, Dino, WeeChat | Gajim | Thunderbird, Evolution, Geary, Telegram |
+| Office | LibreOffice, AbiWord, Gnumeric, Scribus, Calligra, HomeBank, LyX | GnuCash | |
+| Pictures | Inkscape, RawTherapee, Shotwell, gThumb, MyPaint, Tux Paint, ImageMagick | GIMP, Krita, FreeCAD | Blender, darktable, digiKam |
+| Sound | Audacious, Rhythmbox, Strawberry, Ardour, Hydrogen, MuseScore | | Audacity, LMMS, Mixxx |
+| Video | VLC, mpv, SMPlayer, HandBrake, Shotcut, OBS Studio, FFmpeg | Kdenlive, Pitivi | |
+| Internet and files | FileZilla, qBittorrent, Deluge, Samba, CUPS, TigerVNC, Nextcloud | Transmission, Remmina, Syncthing | |
+| Writing programs | GCC, Rust, Java 25, Python, Ruby, PHP, Git, Geany, Kate, Vim, Qt Creator, Lazarus | Emacs, Mono | Go, Node.js, VS Code, Docker |
+| Games | SuperTux, SuperTuxKart, Wesnoth, OpenTTD, Freeciv, ScummVM, DOSBox, Doom, Quake 3, OpenArena, mGBA, Mednafen | RetroArch, OpenMW | 0 A.D., Luanti, Warzone 2100 |
+| Tools | GParted, Disks, Synaptic, KeePassXC, Timeshift, Flatpak, htop | QEMU | Wine for PC programs, Snap |
+
+### How the missing ones could be added
+
+1. **Older or newer version:** some are only broken this week. A better date for the freeze brings them back.
+2. **Build it ourselves:** GIMP, Transmission, Remmina, Audacity, Emacs and LMMS come first. They are ordinary C or C++ programs. GIMP and Audacity have failed on Debian's machines, so they need repairs.
+3. **G4 Linux's own:** its sources are free (GPL), so its small Mac programs, its browser and its faster video player can be packed for Debian.
+4. **Not realistic:** Chromium, VS Code, Docker, Go, and anything that needs Node.js on a G4. Wine can't run PC programs on a PowerPC.
+
+### The browser is the weak spot
+
+- G4 Linux's browser and Debian's PowerPC packages both use WebKit 2.52.6, a modern engine.
+- Debian's next one, 2.54.6, no longer accepts processors with the PowerPC's byte order (big-endian).
+- Firefox on Debian PowerPC is stuck at version 52 from 2017, which isn't safe to use on the web.
+- So the plan ships WebKit 2.52.6 with a small browser window, and somebody has to bring security fixes back to it. This is the part most likely to age badly.
+
+## The desktop
+
+**XFCE** is the best fit. It is light, all of its parts are there for 32-bit PowerPC, and its panels can be moved about freely. All three styles then share one set of settings and programs.
+
+**Tried on 2026-12-24 in QEMU:** a small Debian system for 32-bit PowerPC (355 packages) under this disc's kernels. The same disk contents reached the XFCE desktop on a G4 and on a G5, and its menu opened. It looks the same on both: `shots/plan-debian-xfce-qemu.png`.
+
+| | G4 | G5 |
+|---|---|---|
+| Memory in use, desktop open, no programs | 89 MB | 101 MB |
+| Files kept in memory, partly given back when memory runs short | 328 MB | 331 MB |
+
+That was a bare system: no wallpaper, sound, network manager or login window, so the finished one will need more. It also ran without XFCE's own file manager and desktop icons, because Debian's packages of those two don't install on PowerPC today.
+
+G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on the present disc, and its light and dark Mac theme can be used for our Mac style.
+
+### Three styles, each light and dark
+
+| | Linux | Mac | Windows 11 |
+|---|---|---|---|
+| Bar | one bar at the bottom: menu, windows, clock | menu bar at the top with the program's own menus, Dock at the bottom | taskbar at the bottom, icons in the middle, clock on the right |
+| Start menu | list with search (Whisker) | program grid from the Dock | centred panel: search, pinned programs, power button |
+| Window buttons | right | left, three round ones | right, flat, with rounded windows |
+| Windows and icons | Greybird, elementary | G4 Linux's theme, WhiteSur icons | Fluent theme and icons |
+| Parts needed | all in Debian | all in Debian but the theme | taskbar and menu in Debian; the menu has to be made to look and sit like that |
+
+- **One settings window, "Appearance":** three pictures for the style, one switch for light or dark, and "dark in the evening". It changes at once, without logging in again.
+- **Every program follows:** GTK and Qt programs, LibreOffice and window frames all get the same colours.
+- **Old graphics chips:** see-through and blurred parts are off by default, since there is no 3D yet.
+- **No logos, icons or fonts of Apple's or Microsoft's.** The styles only look alike. The themes named here are free ones: Fluent and WhiteSur icons are GPL, and Microsoft's own Fluent symbols are published under the MIT licence.
+
+## Keeping it working
+
+Two things on Debian's PowerPC lists were broken on the day I looked: XFCE's file manager (Thunar) and its desktop background program. Their two halves had different versions. That is normal there and is repaired after some days.
+
+1. **A tested date:** Debian keeps dated copies of its PowerPC packages, several a day. Our system uses one date, and moves to a newer one only after a test.
+2. **Our own small package source**, signed with our own key: kernels for G4 and G5, the styles, repaired programs, the browser.
+3. **Automatic test for each new date:** build the disc, start it on an emulated G4 and G5, install it, open the main programs.
+4. **A copy of our own** if many people use it, since Debian's dated archive isn't meant for that.
+
+## Order of work
+
+| Step | What | Finished when |
+|---|---|---|
+| 1 | Try the present disc on a real G4 and a real G5 | the self-test's result is there: screen, fans, disks, network |
+| 2 | Debian under our kernels, with XFCE, on the one disc | an emulated G4 and G5 both reach the desktop, and `apt install` works |
+| 3 | Our installer for that system | both start from their own disk |
+| 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both |
+| 5 | Dated packages and our own signed package source | an update from one date to the next works |
+| 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
+| 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
+| 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later; 3D and the G3 are left out for now, as you asked |
+
+Step 1 comes first because nothing here has run on a real Mac yet. Steps 2 to 4 don't have to wait for it.
+
+## What you would have to decide later
+
+- **A name.** This would no longer be G4 Linux, and shouldn't be called that when it is given to others.
+- **Where the packages are kept**, once others are to use it.
+- **The smallest Mac:** I suggest 512 MB of memory as the least and 1 GB as advised. LibreOffice and the browser need the 1 GB.
+
+## Not certain
+
+- How fast all this feels on a real G4. An emulator can't tell.
+- Debian's packages are made for every PowerPC, so they use a G4's AltiVec only where a program looks for it by itself, as FFmpeg does. Video may be slower than with G4 Linux's packages.
+- How long volunteers keep Debian's 32-bit PowerPC edition going.
+
+## Sources
+
+- Debian's package lists, read 2026-12-24: [powerpc and ppc64](https://deb.debian.org/debian-ports/dists/sid/main/), [PC](https://deb.debian.org/debian/dists/sid/main/)
+- [Debian's build pages](https://buildd.debian.org/status/package.php?p=gimp&suite=sid), for why a program is missing
+- [Debian's dated copies](https://snapshot.debian.org/archive/debian-ports/), the newest from 2026-12-24
+- [Debian's list of ports](https://www.debian.org/ports/)
+- Themes: [Fluent](https://github.com/vinceliuice/Fluent-gtk-theme), [Fluent icons](https://github.com/vinceliuice/Fluent-icon-theme), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [Microsoft's Fluent symbols](https://github.com/microsoft/fluentui-system-icons)

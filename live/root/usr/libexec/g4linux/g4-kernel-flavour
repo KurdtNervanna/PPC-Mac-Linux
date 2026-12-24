@@ -1,0 +1,16 @@
+#!/bin/bash
+# On a G5, in place of G4 Linux's tool of this name (one or two processors): the G5's kernel, NUMBER-g5linux, is for any number, and comes from
+# no package of G4 Linux's. So Software Update, which asks this tool, never brings a G4's kernel. The same options.
+set -uo pipefail
+WORLD="${G4_WORLD:-/var/lib/portage/world}"
+of() { case "$1" in *-g5linux*) echo g5 ;; *-g4linux-smp|*-g4linux-smp-*) echo smp ;; *) echo up ;; esac; }
+case "${1:-}" in
+	"") echo g5 ;;
+	--cpus) grep -lxz cpu "${G4_DEVICE_TREE:-/proc/device-tree}"/cpus/*/device_type 2>/dev/null | wc -l ;;
+	--package) ;;	# none
+	--of) [ -n "${2:-}" ] || { echo "usage: g4-kernel-flavour --of NAME" >&2; exit 2; }; of "$2" ;;
+	--newest) for f in "${2:-/boot}"/vmlinux-*-g5linux*; do [ ! -f "$f" ] || case "$f" in *.old) ;; *) echo "${f##*/vmlinux-}" ;; esac; done | sort -V | tail -n 1 ;;
+	--world|--keep)	# no kernel of a G4's in the list of what is installed by name
+		[ ! -f "$WORLD" ] || { tmp=$(mktemp "$WORLD.XXXXXX") && { grep -vE '^sys-kernel/g4linux-kernel(-smp)?(:.*)?$' "$WORLD" > "$tmp"; chmod 644 "$tmp" && mv "$tmp" "$WORLD"; }; } ;;
+	*) echo "g4-kernel-flavour: unknown option $1" >&2; exit 2 ;;
+esac

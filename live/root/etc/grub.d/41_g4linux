@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The start-up menu's "Graphics" on a G5, in place of G4 Linux's (whose way this is): each entry starts the newest kernel with other graphics.
+# /etc/default/grub's G5LINUX_GRAPHICS has the ones that the first entry uses.
+set -e
+prefix="/usr"; exec_prefix="/usr"; datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+boot="${G4_BOOT:-/boot}"; k=$(/usr/libexec/g4linux/g4-kernel-flavour --newest "$boot"); [ -n "$k" ] || exit 0
+linux=$(make_system_path_relative_to_its_root "$boot/vmlinux-$k"); initrd=$(make_system_path_relative_to_its_root "$boot/initramfs-$k.img")
+args="root=${GRUB_DEVICE} ro ${GRUB_CMDLINE_LINUX%"${G5LINUX_GRAPHICS:-}"} ${GRUB_CMDLINE_LINUX_DEFAULT:-}"
+# (tests in QEMU)
+for a in ${G5LINUX_GRAPHICS:-}; do case "$a" in g5.test=*|console=*|modprobe.blacklist=*) args="$args $a" ;; esac; done
+prep=$(prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/\t\t/')
+entry() {   # title, id, more of the kernel's arguments
+	echo "	menuentry '$(echo "$1" | grub_quote)' --class gnu-linux --class os \$menuentry_id_option 'g4linux-graphics-$2' {"
+	[ -n "$prep" ] && printf '%s\n' "$prep"
+	echo "		echo '$(echo "Loading Linux $k ($1) ..." | grub_quote)'"
+	echo "		linux $linux $args $3"
+	echo "		initrd $initrd"
+	echo "	}"
+}
+safe="nouveau.modeset=0 radeon.modeset=0 g4linux.graphics=safe"
+echo "submenu 'Graphics (if the screen goes wrong)' \$menuentry_id_option 'g4linux-graphics' {"
+entry "Safe graphics: Open Firmware's screen, no 3D, no effects" safe "$safe"
+entry "Safe graphics, one processor" safe1 "$safe maxcpus=1"
+entry "The graphics chip's own driver, no 3D" nogl "g4linux.graphics=nogl"
+entry "The graphics chip's own driver, with 3D (not worked on yet)" noeffects "g4linux.graphics=noeffects"
+echo "}"

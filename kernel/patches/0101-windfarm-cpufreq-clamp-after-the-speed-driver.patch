@@ -1,0 +1,22 @@
+windfarm: start the cpufreq clamp after the speed driver when built in
+
+The clamp needs CPU 0's cpufreq policy. Built into the kernel, its initcall runs before
+the one of pmac64-cpufreq and gives up ("cpufreq policy not found cpu0"). windfarm_pm81
+(iMac G5) waits for that control before it touches a fan, so it never sets one, and its
+stop for overheating is off too. Seen on a PowerMac8,2.
+---
+--- a/drivers/macintosh/windfarm_cpufreq_clamp.c
++++ b/drivers/macintosh/windfarm_cpufreq_clamp.c
+@@ -125,7 +125,11 @@
+ }
+ 
+ 
+-module_init(wf_cpufreq_clamp_init);
++/*
++ * Built in, module_init() is too early: drivers/cpufreq is linked after drivers/macintosh, so there
++ * is no policy yet, and nothing calls an initcall again for -EPROBE_DEFER. (In a module it's the same.)
++ */
++late_initcall(wf_cpufreq_clamp_init);
+ module_exit(wf_cpufreq_clamp_exit);
+ 
+ MODULE_AUTHOR("Benjamin Herrenschmidt <benh@kernel.crashing.org>");

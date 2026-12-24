@@ -1,0 +1,56 @@
+#!/bin/bash
+# g5-selftest: do G4 Linux's 32-bit programs work right on a G5's 64-bit kernel? Each line says ok, FAIL or skip. Changes nothing.
+f=0; t() { local n=$1; shift; local o; o=$("$@" 2>&1); if [ $? = 0 ]; then echo "G5TEST ok    $n${o:+: $(tail -n1 <<< "$o" | cut -c1-150)}"; else echo "G5TEST FAIL  $n: $(tail -n3 <<< "$o" | tr '\n' ' ' | cut -c1-300)"; f=$((f + 1)); fi; }
+is() { [ "$1" = "$2" ] || { echo "got '$1', not '$2'"; return 1; }; }
+D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; cd "$D"
+echo "G5TEST $(tr -d '\0' < /proc/device-tree/model 2>/dev/null) | $(uname -srm) | $(grep -m1 '^cpu' /proc/cpuinfo | cut -d: -f2) | processors: $(nproc) | $(awk '/^MemTotal/ {print int($2/1024)}' /proc/meminfo) MB"
+line=$(LD_SHOW_AUXV=1 /bin/true | awk '/DCACHEBSIZE/ {print $2}'); echo "G5TEST cache line: $line"
+t "the programs see a 32-bit PowerPC" is "$(uname -m)" ppc
+t "cache lines are a G5's" is "$line" 0x80
+t "clearing and copying memory, every size and place" /usr/libexec/g5linux/memtest
+t "several processors write and clear memory at once" /usr/libexec/g5linux/memtest threads
+head -c 3000000 /dev/zero | tr '\0' 'G' > a
+t "SHA-256" is "$(openssl dgst -sha256 -r a | cut -c1-64)" "$(python3 -c 'import hashlib;print(hashlib.sha256(b"G"*3000000).hexdigest())')"
+t "encryption there and back" sh -c 'openssl enc -aes-256-ctr -pbkdf2 -k x -in a -out b && openssl enc -d -aes-256-ctr -pbkdf2 -k x -in b | cmp - a'
+t "xz, zstd, gzip there and back" sh -c 'for z in xz zstd gzip; do $z -c < a | $z -dc | cmp - a || exit 1; done'
+t "Python" python3 -c 'import json,math,re,sqlite3,ctypes; assert sum(i*i for i in range(9999))==9998*9999*19997//6; assert abs(math.fsum([.1]*10)-1)<1e-15; assert json.loads("[1.5e3]")==[1500.0]; c=sqlite3.connect(":memory:"); assert c.execute("select 6*7").fetchone()==(42,); print(2**200 % 1000007)'
+command -v qjs > /dev/null && t "JavaScript (QuickJS)" is "$(qjs -e 'let s=0;for(let i=0;i<200000;i++)s=(s*31+i)%1000003;print(s,[3,1,2].sort().join(""))')" "$(python3 -c 's=0
+for i in range(200000): s=(s*31+i)%1000003
+print(s,"123")')"
+if command -v ffmpeg > /dev/null; then
+  # What an emulated G4 gets (build/ffg4.sh): with AltiVec, and without, which FFmpeg rounds differently
+  g4() { case $1 in mpeg4) echo f3b26c074864a16c4cd900e72521805e 00902ce2fe0addc762e2e32e8c71ce8b;; mpeg2video) echo 93202f8586b3f280e3a5078065452eaf 1ef8db153b27782d75dee3453cf9e9ca;; mjpeg) echo 03e64a336b07f6d77c07cab16929e9dd dbb30b1c6430e1c2796becae0f8288a1;; esac; }
+  for c in mpeg4 mpeg2video mjpeg flac aac ac3; do
+    case $c in flac|aac|ac3) i="-f lavfi -i sine=d=2:r=44100"; e="-c:a $c";; *) i="-f lavfi -i testsrc=d=1:s=320x240:r=12"; e="-c:v $c -pix_fmt $([ $c = mjpeg ] && echo yuvj420p || echo yuv420p)";; esac
+    ffmpeg -nostdin -v error -y $i $e -threads 1 -flags +bitexact -strict -2 m.mkv 2> err || { echo "G5TEST skip  FFmpeg $c: $(tail -n1 err | cut -c1-120)"; continue; }
+    x=$(ffmpeg -nostdin -v error -i m.mkv -f md5 - 2>&1); y=$(ffmpeg -nostdin -v error -cpuflags 0 -i m.mkv -f md5 - 2>&1)
+    case $c in aac|ac3) t "FFmpeg $c, decodes" sh -c "case '$x' in MD5=*) ;; *) echo '$x'; exit 1;; esac";; flac) t "FFmpeg $c, the same with and without AltiVec" is "$x" "$y";; *) t "FFmpeg $c, as on a G4 with and without AltiVec" is "${x#MD5=} ${y#MD5=}" "$(g4 $c)";; esac
+  done
+fi
+export DISPLAY=:0; [ -n "${XAUTHORITY:-}" ] || XAUTHORITY=$(ls /run/user/*/[Xx]authority /home/*/.Xauthority /run/g4*/*uth* 2> /dev/null | head -n1); export XAUTHORITY
+t "X answers" sh -c 'xdpyinfo 2>&1 | grep dimensions || { xdpyinfo 2>&1 | head -n2; exit 1; }'
+xdpyinfo > /dev/null 2>&1 || echo "G5TEST why X didn't start: $(grep -a "(EE)" /var/log/Xorg.0.log 2> /dev/null | cut -c1-120 | head -n 6 | tr '\n' '|')"
+echo "G5TEST running: $(ps -eo comm= | grep -E '^(Xorg|X|g4-)' | sort -u | tr '\n' ' ')"
+t "no program was killed by a bad instruction or address" sh -c '! dmesg | grep -E "unhandled signal|segfault|Oops|BUG:|Unable to handle|illegal instruction"'
+t "every service started" sh -c 'l=$(ls /run/openrc/failed 2> /dev/null | tr "\n" " "); [ -z "$l" ] || { echo "failed: $l"; exit 1; }'
+a=pci:v00001166d00000240sv00001166sd00000240bc01sc01i8F	# a G5's disk controller
+t "the internal disks' driver is there" sh -c 'modprobe -n -v sata_svw 2>&1 | grep sata_svw | sed "s/.*insmod //"'
+if [ ! -d /mnt/live/lower ]; then	# installed on a disk
+  t "the internal disks' driver loads by itself" sh -c "modprobe -b -n -v $a 2>&1 | grep -c 'insmod.*sata_svw' || grep -q '^sata_svw ' /proc/modules"
+  t "started from the disk that it was installed on" sh -c 'findmnt -no SOURCE,FSTYPE / | grep ext4'
+  t "the start-up menu's first kernel is a G5's" sh -c "grep -m1 -o 'vmlinux-[^ ]*' /boot/grub/grub.cfg | grep g5linux"
+  t "no kernel of a G4's" sh -c '! ls /boot /usr/lib/modules /var/db/pkg/sys-kernel 2> /dev/null | grep -E "g4linux"'
+  t "the account" sh -c 'getent passwd 1000 | cut -d: -f1'
+else t "the internal disks' driver doesn't load by itself" sh -c "! modprobe -b -n -v $a 2>&1 | grep insmod && ! lsmod | grep sata_svw"; fi
+# Fans: every fan, pump and sensor that windfarm found is a file with its value
+fans() { for x in $(find /sys/devices/platform/windfarm* -maxdepth 1 -type f -name '*-*' 2> /dev/null | sort -u); do echo "${x##*/}=$(cat $x 2>&1)"; done | tr '\n' ' '; }
+echo "G5TEST fans and sensors: $(fans)"
+if [ -e /sys/devices/system/cpu/cpu0/cpufreq ]; then t "the fan control can limit the processor's speed" sh -c 'cat /sys/devices/platform/windfarm*/cpufreq-clamp'; else echo "G5TEST skip  the fan control can limit the processor's speed: no speed control here"; fi
+case $(tr -d '\0' < /proc/device-tree/model 2> /dev/null) in
+PowerMac7,*|PowerMac8,*|PowerMac9,*|PowerMac11,*|PowerMac12,*|RackMac3,*) t "the fans are under control" sh -c "echo '$(fans)' | grep -oE '[a-z0-9-]*(fan|pump)[a-z0-9-]*=[0-9]+' | tr '\n' ' ' | grep .";;
+*) echo "G5TEST skip  the fans are under control: not a real G5";; esac
+echo "G5TEST screen: $(cat /sys/class/graphics/fb0/name 2>&1) | $(dmesg | grep -E 'g5linux: |no boot display' | cut -c1-150 | tr '\n' '|')"
+mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug 2> /dev/null
+E=/sys/kernel/debug/powerpc/emulated_instructions; [ -d $E ] && echo "G5TEST instructions the kernel stood in for: $(cd $E && grep -v '^0$' * 2> /dev/null | grep -v do_warn | tr '\n' ' ')"
+echo "G5TEST kernel complaints: $(dmesg -l emerg,alert,crit,err 2> /dev/null | cut -c1-140 | head -n 12 | tr '\n' '|')"
+echo "G5TEST finished, $f failed"

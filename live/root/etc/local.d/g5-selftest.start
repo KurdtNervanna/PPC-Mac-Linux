@@ -1,0 +1,5 @@
+#!/bin/sh
+# With g5.test=DEVICE on the kernel's command line (tests in QEMU), g5-selftest runs once the desktop is up, and writes there.
+d=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^g5\.test=//p'); [ -n "$d" ] || exit 0
+(for i in $(seq 150); do pgrep -x g4-shell > /dev/null && break; sleep 2; done; echo "G5TEST desktop programs running: $(pgrep -x g4-shell > /dev/null && echo yes || echo no), $(cut -d' ' -f1 /proc/uptime) s after the start" > $d
+/usr/bin/g5-selftest > $d 2>&1) < /dev/null > /dev/null 2>&1 &

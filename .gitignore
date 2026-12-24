@@ -1,0 +1,5 @@
+# The disc is 547 MiB: build/disc.sh makes it
+out/
+__pycache__/
+*.iso
+*.img

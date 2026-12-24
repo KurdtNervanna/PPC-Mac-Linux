@@ -1,0 +1,31 @@
+G5TEST desktop programs running: yes, 232.94 s after the start
+G5TEST PowerMac3,1 | Linux 7.3.9-g5linux ppc |  PPC970FX, altivec supported | processors: 1 | 1447 MB
+G5TEST cache line: 0x80
+G5TEST ok    the programs see a 32-bit PowerPC
+G5TEST ok    cache lines are a G5's
+G5TEST ok    clearing and copying memory, every size and place: every byte right
+G5TEST ok    several processors write and clear memory at once: every byte right
+G5TEST ok    SHA-256
+G5TEST ok    encryption there and back
+G5TEST ok    xz, zstd, gzip there and back
+G5TEST ok    Python: 446616
+G5TEST ok    JavaScript (QuickJS)
+G5TEST ok    FFmpeg mpeg4, as on a G4 with and without AltiVec
+G5TEST ok    FFmpeg mpeg2video, as on a G4 with and without AltiVec
+G5TEST ok    FFmpeg mjpeg, as on a G4 with and without AltiVec
+G5TEST ok    FFmpeg flac, the same with and without AltiVec
+G5TEST ok    FFmpeg aac, decodes
+G5TEST ok    FFmpeg ac3, decodes
+G5TEST ok    X answers:   dimensions:    1024x768 pixels (271x203 millimeters)
+G5TEST running: X g4-calendar g4-dm g4-files g4-keychaind g4-lock g4-polkit-agent g4-power g4-session g4-settingsd g4-shell g4-today g4-wm 
+G5TEST ok    no program was killed by a bad instruction or address
+G5TEST ok    every service started
+G5TEST ok    the internal disks' driver is there: /lib/modules/7.3.9-g5linux/kernel/drivers/ata/sata_svw.ko 
+G5TEST ok    the internal disks' driver doesn't load by itself
+G5TEST fans and sensors: 
+G5TEST skip  the fan control can limit the processor's speed: no speed control here
+G5TEST skip  the fans are under control: not a real G5
+G5TEST screen: OFfb QEMU,VGA | 
+G5TEST instructions the kernel stood in for: 
+G5TEST kernel complaints: [   89.799216] mac_hid: Failed to open input device, error -5|[   89.800021] input: failed to attach handler mac-button-emul to device input3, error: -5|
+G5TEST finished, 0 failed

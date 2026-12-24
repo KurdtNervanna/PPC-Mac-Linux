@@ -2,9 +2,11 @@
 
 **A modern Linux for Power PC Macs with a G4 or a G5: one disc that reads which processor the Mac has and starts the right system by itself.**
 
-| | | |
-|---|---|---|
-| ![G3](shots/start-g3.png) | ![G4](shots/start-g4.png) | ![G5](shots/start-g5.png) |
+<p align="center">
+  <img src="shots/start-g3.png" width="32%" alt="Start-up picture on a G3">
+  <img src="shots/start-g4.png" width="32%" alt="Start-up picture on a G4">
+  <img src="shots/start-g5.png" width="32%" alt="Start-up picture on a G5">
+</p>
 
 ![The installed system on an emulated G5](shots/g5-installed-desktop.png)
 

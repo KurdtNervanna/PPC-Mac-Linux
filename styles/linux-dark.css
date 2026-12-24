@@ -1,0 +1,5 @@
+@import url("linux-common.css");
+.xfce4-panel { background-color: #2b2b2b; color: #e6e6e6; border-top: 1px solid #161616; }
+.xfce4-panel button { color: #e6e6e6; background: none; border-color: transparent; box-shadow: none; }
+.xfce4-panel button:hover { background-color: rgba(255, 255, 255, 0.09); }
+.xfce4-panel button:checked { background-color: rgba(57, 138, 231, 0.38); }

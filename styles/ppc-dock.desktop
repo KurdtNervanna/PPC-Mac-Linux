@@ -1,0 +1,10 @@
+[Xfce Panel]
+Type=X-XFCE-PanelPlugin
+Encoding=UTF-8
+Name=Dock
+Comment=The programs that are pinned or running
+Icon=view-app-grid
+X-XFCE-Module=docklike
+X-XFCE-Internal=true
+X-XFCE-Unique=FALSE
+X-XFCE-API=2.0

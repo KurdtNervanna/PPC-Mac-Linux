@@ -80,7 +80,10 @@ G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on
 | Windows and icons | Greybird, elementary | G4 Linux's theme, WhiteSur icons | Fluent theme and icons |
 | Parts needed | all in Debian | all in Debian but the theme | taskbar and menu in Debian; the menu has to be made to look and sit like that |
 
+**Built on 2026-12-24, in `styles/`,** and pictured on emulated Macs: all six looks on a G5, and one of each style on a G4, changing from one to the next while the desktop runs. With programs open, that was tried on a PC only. They are on no disc yet. Still missing: the Appearance window (the change is a command, `ppc-style`), the looks for LibreOffice and Qt programs, and the program finder (Synaptic), which doesn't install on PowerPC at the moment. Round corners and shadows are drawn by the processor; how fast that is on a real Mac has to be seen, and they can be turned off.
+
 - **One settings window, "Appearance":** three pictures for the style, one switch for light or dark, and "dark in the evening". It changes at once, without logging in again.
+- **Only the letters while starting:** no version name under them, on a G4 either. For that, a G4 gets this project's start-up picture too, no longer G4 Linux's own.
 - **The Mac's own letters everywhere:** the login window, the menu and "About This Mac" show G3, G4 or G5 like the start-up picture. On the present disc they still show G4 Linux's own mark, "G4", on every Mac.
 - **Every program follows:** GTK and Qt programs, LibreOffice and window frames all get the same colours.
 - **Old graphics chips:** see-through and blurred parts are off by default, since there is no 3D yet.

@@ -1,0 +1,6 @@
+@define-color bar #1c2026;
+@define-color ink #ffffff;
+@define-color line #30353c;
+@define-color over rgba(255, 255, 255, 0.09);
+@define-color overline rgba(255, 255, 255, 0.05);
+@import url("windows-common.css");

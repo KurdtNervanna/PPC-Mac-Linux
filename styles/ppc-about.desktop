@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=About This Mac
+Exec=ppc-start --about
+Icon=computer
+NoDisplay=true
+StartupWMClass=ppc-about

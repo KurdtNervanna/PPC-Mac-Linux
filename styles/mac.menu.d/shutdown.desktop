@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Shut Down…
+Exec=xfce4-session-logout --halt
+Terminal=false

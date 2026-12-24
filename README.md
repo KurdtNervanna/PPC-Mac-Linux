@@ -30,14 +30,24 @@ As of 24 December 2026: **an early test version. Everything below was tried in a
 |---|---|
 | Try the disc on a real G4 and G5 | next |
 | Debian's PowerPC packages with `apt`, and the XFCE desktop | first test done: it reaches the desktop on both, in QEMU |
-| Three styles (Linux, Mac, Windows 11), each light and dark | planned |
+| Three styles (Linux, Mac, Windows 11), each light and dark | first version made and seen in QEMU on a G4 and a G5, [pictures below](#the-next-desktop-three-styles); on no disc yet |
 | Browser upkeep, missing programs, 3D on a G5, the G3 | planned, see [PLAN.md](PLAN.md) |
 
 There is no ready-made disc to download yet. [Building it](#building-it) takes a Linux computer and Docker.
 
+## The next desktop: three styles
+
+XFCE from Debian's PowerPC packages, in three styles, each light and dark. One command changes from one to another. These pictures are from emulated Macs; the styles aren't on the disc yet.
+
+![Linux, Mac and Windows 11 style, light and dark, on an emulated G5](shots/styles-g5-qemu.png)
+
+![The three menus on an emulated G5, and About This Mac on a G5 and a G4](shots/styles-menus-qemu.png)
+
+The menu and *About This Mac* show the letters of the Mac they run on. Still missing are a window to choose the style in, the same looks for LibreOffice and Qt programs, and a working *Get Programs*. More in [styles](styles/README.md) and the [plan](PLAN.md).
+
 ## Screenshots
 
-All from emulated Macs.
+All from emulated Macs, and of the present disc unless they say otherwise.
 
 | | |
 |---|---|
@@ -145,11 +155,11 @@ The G5's kernel is Linux 7.3.9 with those of G4 Linux's patches that make sense 
 
 ### The start-up pictures
 
-The picture that fills up while the Mac starts, and the ones for restarting and shutting down, are G4 Linux's (`splash/`). `live/splash.py` gives them the letters of the Mac they run on. The *3* and the *5* are drawn with the strokes and corners of G4 Linux's *G* (`live/splash/g3.svg`, `g5.svg`); place, size, colours, words and timing are the same on every Mac.
+The picture that fills up while the Mac starts, and the ones for restarting and shutting down, are G4 Linux's (`splash/`). `live/splash.py` gives them the letters of the Mac they run on. The *3* and the *5* are drawn with the strokes and corners of G4 Linux's *G* (`live/splash/g3.svg`, `g5.svg`); place, size, colours and timing are the same on every Mac. G4 Linux writes its version's name under the letters; here that line is left out. The test disc of 2026-12-24 was made before that and still shows it.
 
 - The kernel tells a program the processor's family, and that picks the letters. Checked against every processor in the kernel's own list: 740 to 750GX give G3, 7400 to 7448 give G4, 970 to 970GX give G5.
 - A Mac's firmware leaves the screen with 256 colours, and G4 Linux's program waits for more. On a G5 the picture is drawn with those 256 as well (`live/splash/eight.h`).
-- A G4 runs G4 Linux's own program, and the G4's picture from the changed one is the same, pixel for pixel.
+- A G4 runs G4 Linux's own program from this disc, so it still shows the version's name there. The next system uses the changed program on every Mac (see [PLAN.md](PLAN.md)). Its letters are the same, pixel for pixel.
 - No G3 can be started yet, so its picture comes from the start-up menu.
 
 Seen in QEMU from the disc and from the installed disk, while starting and while restarting. The *G4* in the login window, the menu bar and the installer is G4 Linux's own mark, on every Mac.
@@ -185,8 +195,9 @@ QEMU as it comes has no G5 with several processors. The test with two (`smp2`) u
 - [G4 Linux](https://github.com/G4-Linux/G4-Linux): the programs, the desktop, the installer and many of the kernel patches. Its code is GPL-2.0-or-later. Its artwork, seen in the screenshots, is [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
 - The wallpaper in the screenshots: Aoraki / Mount Cook at sunset, by Pseudopanax (English Wikipedia), CC BY 3.0, from G4 Linux.
 - The typeface on the start-up pictures: Inter, SIL Open Font License 1.1.
+- In the pictures of the three styles: the Greybird theme and elementary Xfce icons from Debian, the WhiteSur icons, Fluent theme and Fluent icons by Vince Liuice, and the typefaces Inter and Open Sans. Their licences are in [styles](styles/README.md). The wallpapers there are this project's own.
 - The Linux kernel, GRUB, Gentoo and Debian.
 
-The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c`, which is GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), and the pictures: `live/splash/g3.svg` and `g5.svg` are G4 Linux's mark with another digit, and like it, and the screenshots, CC BY-SA 4.0.
+The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c`, which is GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), and the pictures: `live/splash/g3.svg`, `g5.svg` and those in `styles/marks` are G4 Linux's mark, with another digit for the G3 and G5, and like it, and the screenshots, CC BY-SA 4.0.
 
 Developed with Claude, an AI from Anthropic. An independent project, not affiliated with G4 Linux, Debian, Apple or Microsoft. Mac, Power Mac and iMac are trademarks of Apple.

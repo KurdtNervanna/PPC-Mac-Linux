@@ -1,0 +1,6 @@
+/* Linux: one bar at the bottom, in the theme's own colours */
+.xfce4-panel { font-weight: normal; }
+#whiskermenu-button { padding: 0 8px; font-weight: 600; }
+#whiskermenu-button image { margin-right: 4px; }
+#tasklist button { padding: 0 8px; margin: 3px 1px; border-radius: 3px; }
+#clock-button { padding: 0 8px; }

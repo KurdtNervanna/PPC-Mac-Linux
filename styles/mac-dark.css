@@ -1,0 +1,8 @@
+@define-color bar #29292c;
+@define-color ink #f0f0f2;
+@define-color line #131315;
+@define-color over rgba(255, 255, 255, 0.10);
+@define-color dock #37373b;
+@define-color dockline #55555a;
+@define-color g4_accent #0a74e0;
+@import url("mac-common.css");

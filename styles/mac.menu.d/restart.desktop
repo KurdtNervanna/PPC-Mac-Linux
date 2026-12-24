@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Restart…
+Exec=xfce4-session-logout --reboot
+Terminal=false

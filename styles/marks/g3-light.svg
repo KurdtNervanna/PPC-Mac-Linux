@@ -1,0 +1,5 @@
+<svg width="44" height="24" fill="#f4f4f6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 24">
+<!-- The start-up picture's "G3": G4 Linux's G (branding/art/mark.svg), and a 3 with its stroke, corners and cut ends. live/splash.py uses the last path. -->
+<path id="g" d="M19.96 7.2A8 8 0 0 0 12 0H8A8 8 0 0 0 0 8V16A8 8 0 0 0 8 24H12A8 8 0 0 0 20 16V11.2H10.4V15.6H15V16A3 3 0 0 1 12 19H8A3 3 0 0 1 5 16V8A3 3 0 0 1 8 5H12A3 3 0 0 1 14.891 7.2Z"/>
+<path id="three" d="M24.04 7.2A8 8 0 0 1 32 0H36.3A7.1 7.1 0 0 1 43.4 7.1A7.1 7.1 0 0 1 41.913 11.449A7.4 7.4 0 0 1 44 16.6A7.4 7.4 0 0 1 36.6 24H32A8 8 0 0 1 24.04 16.8H29.109A3 3 0 0 0 32 19H36.6A2.4 2.4 0 0 0 39 16.6A2.4 2.4 0 0 0 36.6 14.2H30.4V9.2H36.3A2.1 2.1 0 0 0 38.4 7.1A2.1 2.1 0 0 0 36.3 5H32A3 3 0 0 0 29.109 7.2Z"/>
+</svg>

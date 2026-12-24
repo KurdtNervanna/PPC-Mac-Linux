@@ -1,0 +1,23 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+    <!-- the menu under the Mac's own letters, in the Mac style -->
+    <Name>Mac</Name>
+    <AppDir>/usr/share/ppc-styles/mac.menu.d</AppDir>
+    <Layout>
+        <Filename>about.desktop</Filename>
+        <Separator/>
+        <Filename>settings.desktop</Filename>
+        <Filename>software.desktop</Filename>
+        <Separator/>
+        <Filename>tasks.desktop</Filename>
+        <Separator/>
+        <Filename>restart.desktop</Filename>
+        <Filename>shutdown.desktop</Filename>
+        <Separator/>
+        <Filename>logout.desktop</Filename>
+    </Layout>
+    <Include>
+        <Filename>about.desktop</Filename><Filename>settings.desktop</Filename><Filename>software.desktop</Filename><Filename>tasks.desktop</Filename>
+        <Filename>restart.desktop</Filename><Filename>shutdown.desktop</Filename><Filename>logout.desktop</Filename>
+    </Include>
+</Menu>

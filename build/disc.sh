@@ -33,7 +33,8 @@ ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $R/usr/libexec/g5l
 # the start-up and shut-down pictures, with this Mac's letters (live/splash.py): G4 Linux's programs, and its small one for the start-up archives
 S=tmp/splash; python3 -I $L/splash.py g4src $S; F=sys/usr/share/fonts/inter/Inter-Regular.ttf; words() { sed -n "s/^$1 ?= //p" g4src/splash/Makefile; }
 gcc -std=gnu99 -O2 $(pkg-config --cflags freetype2) -o $S/mkwords $S/mkwords.c $(pkg-config --libs freetype2)
-$S/mkwords sys/etc/os-release $F number > $S/words.h; $S/mkwords sys/etc/os-release $F say "$(words SLOW)" "$(words STAYS_ON)" "$(words NO_RESTART)" > $S/down.h
+: > $S/words.h	# nothing under the letters: G4 Linux writes its version's name there
+$S/mkwords sys/etc/os-release $F say "$(words SLOW)" "$(words STAYS_ON)" "$(words NO_RESTART)" > $S/down.h
 C="${X}gcc -m32 -mcpu=powerpc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -static -s"
 $C -o $R/usr/bin/g4-splash $S/g4-splash.c -lm; $C -o $R/usr/bin/g4-splash-down $S/g4-splash-down.c -lm; $C -DNO_WORDS -o $S/g4-splash-first $S/g4-splash.c -lm
 # a G3 can't be started yet: the same picture with its letters, shown by GRUB (live/grub.cfg)

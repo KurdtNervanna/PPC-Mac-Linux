@@ -1,0 +1,23 @@
+# Short names for the programs that come with the desktop, and with - the ones that its menus leave out (doubles and parts of Settings).
+[Programs]
+pcmanfm.desktop=Files
+netsurf-gtk.desktop=NetSurf
+org.gnumeric.gnumeric.desktop=Gnumeric
+org.xfce.ristretto.desktop=Ristretto
+mpv.desktop=mpv
+galculator.desktop=Calculator
+xfce4-terminal.desktop=Terminal
+synaptic.desktop=Get Programs
+xfce4-settings-manager.desktop=Settings
+xfce-settings-manager.desktop=Settings
+xfce4-settings-editor.desktop=-
+xfce4-about.desktop=-
+xfce4-session-logout.desktop=-
+xfce4-web-browser.desktop=-
+xfce4-mail-reader.desktop=-
+xfce4-file-manager.desktop=-
+xfce4-terminal-emulator.desktop=-
+debian-xterm.desktop=-
+debian-uxterm.desktop=-
+pcmanfm-desktop-pref.desktop=-
+plank.desktop=-

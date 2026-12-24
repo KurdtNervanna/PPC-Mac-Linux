@@ -1,0 +1,24 @@
+/* ppc-start's own windows; the theme's colours, so that they follow light and dark */
+@define-color placeholder_text_color #9c9ca3;
+#ppc-start { background: none; }
+#ppc-start .body { background-color: mix(@theme_bg_color, @theme_base_color, 0.35); color: @theme_fg_color; border: 1px solid alpha(@theme_fg_color, 0.18); border-radius: 9px; padding: 0; }
+#ppc-start.square .body { border-radius: 0; }
+#ppc-start entry { margin: 24px 26px 10px 26px; padding: 4px 12px; min-height: 28px; border-radius: 16px; }
+#ppc-start stack { margin: 0 26px; }
+#ppc-start .heading { font-weight: bold; font-size: 105%; margin: 12px 8px 10px 8px; }
+#ppc-start button.small { padding: 1px 10px; min-height: 22px; border-radius: 4px; font-size: 92%; margin: 8px 6px; }
+.tile { background: none; border: 1px solid transparent; box-shadow: none; border-radius: 6px; padding: 9px 3px; color: inherit; font-weight: normal; }
+#ppc-start .tile:hover { background-color: alpha(@theme_fg_color, 0.07); }
+#ppc-start .dim, #ppc-about .dim { opacity: 0.68; font-size: 94%; }
+#ppc-start grid .tile .name { font-size: 94%; }
+#ppc-start list { background: none; }
+#ppc-start list row { padding: 7px 10px; border-radius: 6px; }
+#ppc-start .foot { background-color: alpha(@theme_fg_color, 0.045); border-top: 1px solid alpha(@theme_fg_color, 0.10); padding: 10px 34px; border-radius: 0 0 8px 8px; }
+#ppc-start popover .tile { padding: 6px 12px; }
+#ppc-grid .body, #ppc-grid scrolledwindow, #ppc-grid flowbox, #ppc-grid flowboxchild { background: none; color: #ffffff; }
+#ppc-grid .tile { color: #ffffff; padding: 10px 4px; border-radius: 12px; }
+#ppc-grid .tile:hover { background-color: rgba(255, 255, 255, 0.14); }
+#ppc-grid entry { background-color: rgba(255, 255, 255, 0.16); background-image: none; border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; border-radius: 8px; box-shadow: none; }
+#ppc-grid entry { caret-color: #ffffff; }
+#ppc-grid entry image { color: #ffffff; }
+#ppc-about .title { font-weight: bold; font-size: 165%; margin-bottom: 4px; }

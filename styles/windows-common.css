@@ -1,0 +1,6 @@
+/* Windows 11: a taskbar with its icons in the middle */
+.xfce4-panel { color: @ink; font-weight: normal; }
+.xfce4-panel.background { background-color: @bar; border-style: solid none none none; border-color: @line; }
+.xfce4-panel button { color: @ink; background: none; border: 1px solid transparent; box-shadow: none; border-radius: 5px; margin: 0 1px; padding: 0 6px; min-height: 0; }
+.xfce4-panel button:hover { background-color: @over; border-color: @overline; }
+.xfce4-panel button:checked { background-color: @over; }

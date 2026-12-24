@@ -1,6 +1,7 @@
 # G4 Linux's start-up and shut-down pictures (splash/), with the letters of the Mac that they run on: G3, G4 or G5. splash.py G4SRC OUT
 # writes the changed sources to OUT. The letters are straight edges, made as G4 Linux makes its own (branding/art/make-mark.py), from its
-# mark.svg and from splash/g3.svg and g5.svg here. Nothing else differs: the same place, size, colours, words and timing on every Mac.
+# mark.svg and from splash/g3.svg and g5.svg here. Place, size, colours and timing are the same on every Mac. The name of G4 Linux's version, which it
+# writes under the letters, is left out (words.h is empty: build/disc.sh).
 import importlib.util, os, re, sys
 src, out = sys.argv[1:3]; here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(out, exist_ok=True)
 spec = importlib.util.spec_from_file_location("make_mark", src + "/branding/art/make-mark.py"); mm = importlib.util.module_from_spec(spec); spec.loader.exec_module(mm)

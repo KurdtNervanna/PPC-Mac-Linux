@@ -1,0 +1,22 @@
+#!/bin/bash
+# With ppc.test=DEVICE on the kernel's command line (tests in QEMU): says there when the desktop is up, tests, and does what ppc.steps= names
+d=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.test=//p'); steps=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.steps=//p' | tr , ' '); exec > "$d" 2>&1 < /dev/null
+say() { echo "TEST $(cut -d. -f1 /proc/uptime) s: $*"; }
+up=no; for i in $(seq 300); do pgrep -x xfce4-panel > /dev/null && pgrep -x pcmanfm > /dev/null && { up=yes; break; }; sleep 1; done; say "desktop programs running: $up"; sleep 25; say "SHOT desktop"
+say "units: $(ls /run/systemd/units | wc -l); $(systemd-analyze 2>&1 | head -n 1)"; /usr/bin/ppc-selftest; sleep 4
+export DISPLAY=:0 XAUTHORITY=/home/live/.Xauthority DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/live
+as() { setsid runuser -u live -- env GTK_MODULES=appmenu-gtk-module:ppc-panel-module UBUNTU_MENUPROXY=1 NO_AT_BRIDGE=1 "$@" > /dev/null 2>&1 & }; wait_for() { local i=0; while ! eval "$1" > /dev/null 2>&1 && [ $i -lt ${2:-90} ]; do sleep 1; i=$((i + 1)); done; [ $i -lt ${2:-90} ]; }
+for s in $steps; do case $s in
+	files) as pcmanfm /home/live; wait_for "wmctrl -l | grep ' live\$'" || say "WRONG no $s"; as mousepad; wait_for "wmctrl -l | grep Mousepad" || say "WRONG no $s" ;;
+	about) as ppc-start --about; wait_for "wmctrl -l | grep About" || say "WRONG no $s" ;;
+	menu) as xfce4-popup-whiskermenu; sleep 9 ;;
+	appearance) as ppc-appearance; wait_for "wmctrl -l | grep Appearance" || say "WRONG no $s" ;;
+	style:*) IFS=: read -r _ a b <<< "$s"; t=$(cut -d. -f1 /proc/uptime); runuser -u live -- ppc-style $a $b; say "$a $b after $(($(cut -d. -f1 /proc/uptime) - t)) s"; sleep 15 ;;
+	get) systemd-run -q --user --machine=live@.host -E DISPLAY=:0 -E XAUTHORITY=$XAUTHORITY synaptic-pkexec; wait_for "wmctrl -l | grep -i synaptic" 120 || say "WRONG no $s" ;;
+	apt) apt-get update 2>&1 | tail -n 2; t=$(cut -d. -f1 /proc/uptime); DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sl 2>&1 | tail -n 3; say "apt: $(dpkg -s sl 2>/dev/null | grep ^Status), $(($(cut -d. -f1 /proc/uptime) - t)) s" ;;
+	close) wmctrl -l | while read w _; do wmctrl -i -c $w; done; sleep 3; continue ;;
+	logout) runuser -u live -- xfce4-session-logout --logout; wait_for "pgrep -f /usr/sbin/lightdm-gtk-greeter" 120 || say "WRONG no login window"; sleep 45 ;;
+	restart) say "restarting"; sleep 1; runuser -u live -- xfce4-session-logout --reboot; sleep 90; continue ;;
+	off) say "shutting down"; sleep 1; runuser -u live -- xfce4-session-logout --halt; sleep 90; continue ;;
+	esac; sleep 9; say "SHOT ${s//:/-}"; sleep 8; done
+say END

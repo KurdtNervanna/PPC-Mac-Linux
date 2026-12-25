@@ -1,0 +1,178 @@
+What these files are and where they come from: the parts of the linux-firmware collection's WHENCE file (https://gitlab.com/kernel-firmware/linux-firmware) that name the files on this disc.
+The wireless rules (regulatory.db) are from wireless-regdb, under the ISC licence (LICENCE.wireless-regdb.txt). The GPL-2 is in /usr/share/common-licenses.
+
+Driver: ath9k_htc - Atheros HTC devices (USB)
+
+File: ar9271.fw
+File: ar7010.fw
+File: ar7010_1_1.fw
+File: htc_9271.fw
+Version: 1.3.1
+File: htc_7010.fw
+Version: 1.3.1
+
+Licence: Redistributable. See LICENCE.atheros-firmware for details
+SPDX-License-Identifier: LicenseRef-LICENCE.atheros-firmware
+
+File: ath9k_htc/htc_7010-1.4.0.fw
+Version: 1.4.0
+File: ath9k_htc/htc_9271-1.4.0.fw
+Version: 1.4.0
+
+Licence: Free software. See LICENCE.open-ath9k-htc-firmware for details
+SPDX-License-Identifier: LicenseRef-LICENCE.open-ath9k-htc-firmware
+
+----------
+
+Driver: mt7601u - MediaTek MT7601U Wireless MACs
+
+File: mediatek/mt7601u.bin
+Version: 34
+Link: mt7601u.bin -> mediatek/mt7601u.bin
+
+Licence: Redistributable. See LICENCE.ralink-a-mediatek-company-firmware for details
+SPDX-License-Identifier: LicenseRef-LICENCE.ralink-a-mediatek-company-firmware
+
+Downloaded from http://www.mediatek.com/en/downloads/
+
+----------
+
+Driver: rt2800usb - Ralink RT2870, RT3070, RT3071, RT3072, RT5370 wireless MACs
+
+File: rt2870.bin
+Version: 36
+
+Licence: Redistributable. See LICENCE.ralink-firmware.txt for details
+SPDX-License-Identifier: LicenseRef-LICENCE.ralink-firmware.txt
+
+Binary file supplied originally by Shiang Tu <shiang_tu@ralinktech.com>, latest
+from http://www.mediatek.com/en/downloads1/downloads/
+
+----------
+
+Driver: radeon - ATI Radeon
+
+File: radeon/R100_cp.bin
+File: radeon/R200_cp.bin
+File: radeon/R300_cp.bin
+File: radeon/R420_cp.bin
+File: radeon/RS600_cp.bin
+File: radeon/RS690_cp.bin
+File: radeon/R520_cp.bin
+File: radeon/R600_pfp.bin
+File: radeon/R600_me.bin
+File: radeon/RV610_pfp.bin
+File: radeon/RV610_me.bin
+File: radeon/RV630_pfp.bin
+File: radeon/RV630_me.bin
+File: radeon/RV620_pfp.bin
+File: radeon/RV620_me.bin
+File: radeon/RV635_pfp.bin
+File: radeon/RV635_me.bin
+File: radeon/RV670_pfp.bin
+File: radeon/RV670_me.bin
+File: radeon/RS780_pfp.bin
+File: radeon/RS780_me.bin
+File: radeon/RV770_pfp.bin
+File: radeon/RV770_me.bin
+File: radeon/RV730_pfp.bin
+File: radeon/RV730_me.bin
+File: radeon/RV710_pfp.bin
+File: radeon/RV710_me.bin
+
+Licence: MIT
+SPDX-License-Identifier: MIT
+
+Copyright 2007-2009 Advanced Micro Devices, Inc.
+
+Found in hex form in kernel source.
+
+----------
+
+Driver: rtl8192cu - Realtek 802.11n WLAN driver for RTL8192CU
+
+File: rtlwifi/rtl8192cufw.bin
+File: rtlwifi/rtl8192cufw_A.bin
+File: rtlwifi/rtl8192cufw_B.bin
+File: rtlwifi/rtl8192cufw_TMSC.bin
+Info: From Vendor's rtl8188C_8192C_usb_linux_v4.0.1_6911.20130308 driver
+      All files extracted from driver/hal/rtl8192c/usb/Hal8192CUHWImg.c
+      Relevant variables (CONFIG_BT_COEXISTENCE not set):
+        - rtlwifi/rtl8192cufw_A.bin: Rtl8192CUFwUMCACutImgArray
+        - rtlwifi/rtl8192cufw_B.bin: Rtl8192CUFwUMCBCutImgArray
+        - rtlwifi/rtl8192cufw_TMSC.bin: Rtl8192CUFwTSMCImgArray
+
+Licence: Redistributable. See LICENCE.rtlwifi-firmware.txt for details.
+SPDX-License-Identifier: LicenseRef-LICENCE.rtlwifi-firmware.txt
+
+----------
+
+Driver: rtl8xxxu - Realtek 802.11n WLAN driver for RTL8XXX USB devices
+
+Info: rtl8723au taken from Realtek driver
+      rtl8723A_WiFi_linux_v4.1.3_6044.20121224
+      Firmware is embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8723aufw_A.bin
+File: rtlwifi/rtl8723aufw_B.bin
+File: rtlwifi/rtl8723aufw_B_NoBT.bin
+
+Info: rtl8723bu taken from Realtek driver
+      rtl8723BU_WiFi_linux_v4.3.16_14189.20150519_BTCOEX20150119-5844
+      Firmware is embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8723bu_nic.bin
+File: rtlwifi/rtl8723bu_wowlan.bin
+File: rtlwifi/rtl8723bu_ap_wowlan.bin
+
+Info: rtl8192eu taken from Realtek driver
+      rtl8192EU_WiFi_linux_v5.11.2.1-18-g8e7df912b.20210527_COEX20171113-0047
+      Firmware is embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8192eu_nic.bin
+Version: 35.7
+File: rtlwifi/rtl8192eu_wowlan.bin
+Version: 35.7
+File: rtlwifi/rtl8192eu_ap_wowlan.bin
+Version: 18.0
+
+Info: rtl8188fu taken from Realtek driver
+      RTL8188FU_Linux_v4.3.23.6_20964.20170110
+      Firmware was embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8188fufw.bin
+
+File: rtlwifi/rtl8710bufw_SMIC.bin
+Version: 16.0
+File: rtlwifi/rtl8710bufw_UMC.bin
+Version: 16.0
+
+Info: rtl8188eu taken from Realtek driver version
+      v5.2.2.4_25483.20171222.
+      Firmware is embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8188eufw.bin
+Version: 28.0
+
+Info: rtl8192fu taken from Realtek driver version
+      v5.15.2-53-g9bfbc74cf.20230615_COEX20220422-2b07.
+      Firmware is embedded in the driver as data statements. This info
+      has been extracted into a binary file.
+File: rtlwifi/rtl8192fufw.bin
+Version: 7.3
+
+Licence: Redistributable. See LICENCE.rtlwifi-firmware.txt for details.
+SPDX-License-Identifier: LicenseRef-LICENCE.rtlwifi-firmware.txt
+
+----------
+
+Driver: carl9170 - Atheros AR9170 802.11 draft-n USB driver
+
+File: carl9170-1.fw
+Version: 1.9.6
+Source: carl9170fw/
+
+Downloaded from http://linuxwireless.org/en/users/Drivers/carl9170
+
+Licence: GPLv2 or later. Some build scripts use the New BSD (3-clause) licence. See GPL-2.0 for details.
+SPDX-License-Identifier: GPL-2.0-or-later

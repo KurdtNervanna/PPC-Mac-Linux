@@ -35,12 +35,12 @@ launch = lambda name, cmd, icon: "[Desktop Entry]\nType=Application\nName=%s\nEx
 write("linux", [(dict(fixed, position="p=10;x=0;y=0", size=34, **{"icon-size": 20}), [
     ("whiskermenu", {"button-icon": "@MARK@", "button-title": "Menu", "show-button-title": True, "show-button-icon": True, "menu-width": I(460), "menu-height": I(500), "launcher-icon-size": I(3), "launcher-show-description": True, "position-search-alternate": True, "position-commands-alternate": False, "position-profile-alternate": True,
         "favorites": [p + ".desktop" for p in APPS]}),
-    gap(style=1), ("tasklist", {"flat-buttons": True, "show-handle": False, "show-labels": True, "grouping": 0}), gap(True), ("systray", {"icon-size": I(18), "square-icons": True}),
+    gap(style=1), ("tasklist", {"flat-buttons": True, "show-handle": False, "show-labels": True, "grouping": 0}), gap(True), ("systray", {"icon-size": I(18), "square-icons": True}), ("pulseaudio", {"enable-keyboard-shortcuts": True}),
     ("clock", {"mode": 2, "digital-layout": 3, "digital-time-format": "%a %b %-d   %-I:%M %p", "digital-time-font": "Open Sans 10"}), ("showdesktop", {})])])
 
 write("mac", [(dict(fixed, position="p=6;x=0;y=0", size=26, **{"icon-size": 24}), [
     ("applicationsmenu", {"custom-menu": True, "custom-menu-file": "@DATA@/mac.menu", "button-icon": "@MARK@", "show-button-title": False, "small": True, "show-tooltips": False, "show-menu-icons": False}),
-    ("appmenu", {"bold-application-name": True, "compact-mode": False, "expand": True}), gap(True), ("systray", {"icon-size": I(16), "square-icons": True}),
+    ("appmenu", {"bold-application-name": True, "compact-mode": False, "expand": True}), gap(True), ("systray", {"icon-size": I(16), "square-icons": True}), ("pulseaudio", {"enable-keyboard-shortcuts": True}),
     ("clock", {"mode": 2, "digital-layout": 3, "digital-time-format": "%a %b %-d  %-I:%M %p", "digital-time-font": "Inter 10"})]),
   ({"length": 1.0, "length-adjust": True, "position": "p=0;x=@MIDDLE@;y=@BOTTOM@", "position-locked": True, "enable-struts": False, "size": 62, "icon-size": 48}, [
     ("launcher", {"items": ["grid.desktop"], "show-label": False, "disable-tooltips": True, "launch": launch("Programs", "ppc-start --grid", "view-app-grid")}),
@@ -48,5 +48,5 @@ write("mac", [(dict(fixed, position="p=6;x=0;y=0", size=26, **{"icon-size": 24})
 
 write("windows", [(dict(fixed, position="p=10;x=0;y=0", size=46, **{"icon-size": 26}), [
     gap(True), ("launcher", {"items": ["start.desktop"], "show-label": False, "disable-tooltips": True, "launch": launch("Start", "ppc-start", "@MARK@")}),
-    ("ppc-dock", {"rc": dock(APPS[:7] + ["xfce4-terminal"], iconSize=28, indicatorStyle=0, inactiveIndicatorStyle=4)}), gap(True), ("systray", {"icon-size": I(16), "square-icons": True}),
+    ("ppc-dock", {"rc": dock(APPS[:7] + ["xfce4-terminal"], iconSize=28, indicatorStyle=0, inactiveIndicatorStyle=4)}), gap(True), ("systray", {"icon-size": I(16), "square-icons": True}), ("pulseaudio", {"enable-keyboard-shortcuts": True}),
     ("clock", {"mode": 2, "digital-layout": 1, "digital-time-format": "%-I:%M %p", "digital-time-font": "Open Sans 9", "digital-date-format": "%-m/%-d/%Y", "digital-date-font": "Open Sans 9"})])])

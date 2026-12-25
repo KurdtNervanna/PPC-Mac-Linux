@@ -1,0 +1,42 @@
+#!/bin/bash
+# ppc-selftest: is all right with this Mac under this system? Each line says ok, FAIL or skip. Changes nothing. (sudo ppc-selftest looks at a little more.)
+f=0; t() { local n=$1 o; shift; if o=$("$@" 2>&1); then echo "TEST ok    $n${o:+: $(tail -n1 <<< "$o" | cut -c1-150)}"; else echo "TEST FAIL  $n: $(tail -n3 <<< "$o" | tr '\n' ' ' | cut -c1-300)"; f=$((f + 1)); fi; }
+is() { [ "$1" = "$2" ] || { echo "got '$1', not '$2'"; return 1; }; }
+D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; cd "$D"; g=$(ppc-generation); model=$(tr -d '\0' < /proc/device-tree/model 2> /dev/null)
+echo "TEST $model | ${g^^} | $(uname -srm) | $(grep -m1 '^cpu' /proc/cpuinfo | cut -d: -f2) | processors: $(nproc) | $(awk '/^MemTotal/ {print int($2/1024)}' /proc/meminfo) MB, $(awk '/^MemAvailable/ {print int($2/1024)}' /proc/meminfo) free"
+line=$(LD_SHOW_AUXV=1 /bin/true | awk '/DCACHEBSIZE/ {print $2}')
+t "the programs see a 32-bit PowerPC" is "$(uname -m)" ppc
+t "cache lines are a ${g^^}'s" is "$line" "$([ $g = g5 ] && echo 0x80 || echo 0x20)"
+t "clearing and copying memory, every size and place" /usr/libexec/ppc/memtest
+[ "$(nproc)" = 1 ] || t "several processors write and clear memory at once" /usr/libexec/ppc/memtest threads
+head -c 3000000 /dev/zero | tr '\0' 'G' > a
+t "SHA-256" is "$(openssl dgst -sha256 -r a | cut -c1-64)" "$(python3 -c 'import hashlib;print(hashlib.sha256(b"G"*3000000).hexdigest())')"
+t "encryption there and back" sh -c 'openssl enc -aes-256-ctr -pbkdf2 -k x -in a -out b && openssl enc -d -aes-256-ctr -pbkdf2 -k x -in b | cmp - a'
+t "xz and gzip there and back" sh -c 'for z in xz gzip; do $z -c < a | $z -dc | cmp - a || exit 1; done'
+t "Python" python3 -c 'import json,math,re,sqlite3,ctypes; assert sum(i*i for i in range(9999))==9998*9999*19997//6; assert abs(math.fsum([.1]*10)-1)<1e-15; assert json.loads("[1.5e3]")==[1500.0]; c=sqlite3.connect(":memory:"); assert c.execute("select 6*7").fetchone()==(42,); print(2**200 % 1000007)'
+export DISPLAY=${DISPLAY:-:0}; [ -n "${XAUTHORITY:-}" ] || XAUTHORITY=$(ls /home/*/.Xauthority 2> /dev/null | head -n1); export XAUTHORITY
+t "the screen" sh -c 'xdpyinfo 2>&1 | grep -E "dimensions|depth of root" | tr -s " " | tr "\n" " " | grep dimensions || { xdpyinfo 2>&1 | head -n2; exit 1; }'
+echo "TEST screen: $(cat /sys/class/graphics/fb0/name 2>&1) | $(sed -n '1s/.*(\(.*\)).*/\1/p' /etc/X11/xorg.conf.d/10-ppc-graphics.conf 2> /dev/null) | $(grep -aoE 'LoadModule: "(fbdev|modesetting|radeon|nouveau|r128)"' /var/log/Xorg.0.log 2> /dev/null | cut -d'"' -f2 | sort -u | tr '\n' ' ')"
+t "the letters are this Mac's" sh -c "grep -rhoE 'marks/g[345]' /home/*/.config/xfce4 2> /dev/null | sort -u | tr '\n' ' ' | grep -x 'marks/$g '"
+t "the desktop" sh -c 'for p in xfwm4 xfsettingsd xfce4-panel pcmanfm; do pgrep -x $p > /dev/null || { echo "$p is not running"; exit 1; }; done; cat /home/*/.config/ppc-style | head -n1'
+t "every service started" sh -c 'l=$(systemctl list-units --failed --plain --no-legend | cut -d" " -f1 | tr "\n" " "); [ -z "$l" ] || { echo "failed: $l"; exit 1; }'
+t "network" sh -c 'nmcli -t -f DEVICE,TYPE,STATE device | grep -vE "loopback|p2p|iptunnel" | tr "\n" " " | grep -E ":(connected|connecting|disconnected|unavailable)"'
+t "Wi-Fi drivers know this Mac" sh -c 'grep -lE "^0x(14e4|168c|1814|10ec)" /sys/bus/pci/devices/*/vendor > /dev/null 2>&1 || { echo "no such card"; exit 0; }; ls /sys/class/net | tr "\n" " "'
+s=$(sed -n 's/^ *[0-9]* \[\([^ ]*\) *\].*/\1/p' /proc/asound/cards 2> /dev/null | tr '\n' ' '); [ -n "$s" ] && echo "TEST sound: $s" || echo "TEST skip  sound: no sound chip found"
+if [ "$(id -u)" = 0 ]; then
+  t "no program was killed by a bad instruction or address" sh -c '! dmesg | grep -E "unhandled signal|segfault|Oops|BUG:|Unable to handle|illegal instruction"'
+  echo "TEST kernel complaints: $(dmesg -l emerg,alert,crit,err 2> /dev/null | grep -v autofs4 | cut -c1-140 | head -n 12 | tr '\n' '|')"
+fi
+if [ $g = g5 ]; then
+  a=pci:v00001166d00000240sv00001166sd00000240bc01sc01i8F	# a G5's disk controller
+  [ ! -d /run/live/lower ] || t "the internal disks are left alone" sh -c "! /sbin/modprobe -b -n -v $a 2>&1 | grep insmod && ! grep '^sata_svw ' /proc/modules"
+  fans() { for x in $(find /sys/devices/platform/windfarm* -maxdepth 1 -type f -name '*-*' 2> /dev/null | sort -u); do echo "${x##*/}=$(cat $x 2>&1)"; done | tr '\n' ' '; }
+  echo "TEST fans and sensors: $(fans)"
+  case $model in
+  PowerMac7,*|PowerMac8,*|PowerMac9,*|PowerMac11,*|PowerMac12,*|RackMac3,*) t "the fans are under control" sh -c "echo '$(fans)' | grep -oE '[a-z0-9-]*(fan|pump)[a-z0-9-]*=[0-9]+' | tr '\n' ' ' | grep ."
+    [ ! -e /sys/devices/system/cpu/cpu0/cpufreq ] || t "the fan control can limit the processor's speed" sh -c 'cat /sys/devices/platform/windfarm*/cpufreq-clamp' ;;
+  *) echo "TEST skip  the fans are under control: not a real G5" ;; esac
+else
+  T=/sys/devices/platform/temperatures; [ -d $T ] && echo "TEST fans and sensors: $(cd $T; for x in *temperature* *limit* *speed*; do [ -f $x ] && echo "$x=$(cat $x)"; done | tr '\n' ' ')" || echo "TEST skip  fans and sensors: this Mac looks after them itself, or Linux has no driver for them"
+fi
+echo "TEST finished, $f failed"

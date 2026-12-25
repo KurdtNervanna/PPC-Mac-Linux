@@ -1,0 +1,4 @@
+#!/bin/sh
+# The last thing before the Mac goes off: the picture says what to do if it doesn't
+read -r p < /run/ppc-splash-down.pid 2>/dev/null && [ "$(cat /proc/$p/comm 2>/dev/null)" = ppc-splash-down ] && kill -QUIT $p && sleep .3
+exit 0

@@ -1,0 +1,2 @@
+# A screen that the firmware or an older driver draws (/dev/fb0) is a screen too: without this, the login window waits for ever for a newer graphics driver
+SUBSYSTEM=="graphics", KERNEL=="fb[0-9]*", TAG+="seat", TAG+="master-of-seat"

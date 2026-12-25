@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# At start-up (ppc-hardware.service): what Linux doesn't find out by itself about a Mac. The knowledge is G4 Linux's (g4-thermal, g4-sound).
+model=$({ tr -d '\0' < /proc/device-tree/model; } 2>/dev/null); try() { modprobe -q "$@" 2>/dev/null; }
+# fans. (A G5's are looked after by windfarm, which is in its kernel.)
+case $(ppc-generation) in g4) try therm_adt746x; case $model in PowerMac3,6) try therm_windtunnel ;; esac ;; esac
+case $model in PowerBook5,[2-9]) for i in 1 2 3 4 5 6; do [ -w /sys/devices/platform/temperatures/limit_adjust ] && { echo 5 > /sys/devices/platform/temperatures/limit_adjust; break; }; sleep .5; done ;; esac
+# sound: the older Macs' chip has no name that Linux could go by; a Mac with a layout-id has another driver, which comes by itself
+d=; for s in $(find /proc/device-tree/ -type d -name sound 2>/dev/null); do
+	[ ! -e "$s/layout-id" ] || { d=; break; }
+	[ ! -e "$s/device-id" ] || case $(od -An -tu4 --endian=big "$s/device-id" | tr -d ' ') in 14|22|31|35|44) d=; break ;; esac
+	d=snd-powermac
+done; [ -z "$d" ] || try $d
+# memory that isn't in use now is kept compressed, before a Mac with little of it runs out: half of it, in the memory itself
+if [ -e /sys/block/zram0/disksize ] && ! grep -q zram /proc/swaps; then
+	echo lz4 > /sys/block/zram0/comp_algorithm; echo $(($(awk '/^MemTotal/ {print $2}' /proc/meminfo) * 512)) > /sys/block/zram0/disksize && mkswap /dev/zram0 > /dev/null && swapon -p 100 /dev/zram0
+fi
+exit 0

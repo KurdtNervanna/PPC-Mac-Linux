@@ -1,0 +1,17 @@
+#!/bin/sh
+# From the start-up program (system/init), when safe graphics finds no screen of the firmware's (/dev/fb0), as on a Power Mac G5 whose
+# firmware didn't know the monitor: this Mac's own graphics driver makes one, without acceleration. X draws on /dev/fb0 either way.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+for d in /sys/bus/pci/devices/*; do
+	case "$(cat "$d/class")" in 0x03*) ;; *) continue ;; esac
+	case "$(cat "$d/vendor")" in	# (these settings come after the kernel's own arguments, and win)
+	0x10de) set -- nouveau modeset=1 noaccel=1 ;;
+	0x1002) set -- radeon modeset=1 agpmode=-1 ;;
+	0x1234) set -- bochs ;;		# QEMU's, to test this
+	*) continue ;;
+	esac
+	echo "ppc: the firmware made no picture, trying this Mac's own driver: $*" > /dev/kmsg
+	modprobe "$@" || continue
+	for i in 1 2 3 4 5 6 7 8 9 10; do [ ! -e /dev/fb0 ] || { echo "ppc: a screen from $1" > /dev/kmsg; exit 0; }; sleep 0.5; done
+done
+echo "ppc: no screen" > /dev/kmsg; exit 1

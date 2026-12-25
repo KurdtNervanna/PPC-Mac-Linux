@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# At every start (ppc-graphics.service): tells X which driver this Mac's graphics chip needs, from the driver that the kernel chose for it, and gives the login
+# window this Mac's letters. After G4 Linux's g4-graphics. The start-up menu chooses with ppc.graphics= (the last one counts):
+#	safe	the picture that the firmware left, or one that the chip's own driver makes (screen, beside this file): X only draws on it
+#	2d	the chip's own driver, without 3D: what the menu starts, as long as nobody has worked on 3D
+#	3d	with 3D, where today's Mesa has a driver for the chip: from the Radeon 9500 and the GeForce FX on
+# A Device section of your own in another file of /etc/X11/xorg.conf.d is left alone, and then none is written here, except for "safe".
+O=/etc/X11/xorg.conf.d/10-ppc-graphics.conf; mkdir -p ${O%/*}; mode=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.graphics=//p' | tail -n 1)
+case $mode in safe|3d) ;; *) mode=2d ;; esac
+chip() { for d in /sys/bus/pci/devices/*; do case $(cat $d/class) in 0x03*) k=none; [ ! -L $d/driver ] || k=$(basename $(readlink $d/driver)); echo "$k $(cat $d/vendor):$(cat $d/device)"; return ;; esac; done; }
+c=$(chip); i=0; while [ $mode != safe ] && [ $i -lt 10 ]; do case $c in none*) sleep .5; c=$(chip) ;; *) break ;; esac; i=$((i + 1)); done	# (its driver may still be on its way)
+fb='	Driver "fbdev"
+	Option "fbdev" "/dev/fb0"'; ms='	Driver "modesetting"
+	Option "AccelMethod" "none"'
+case $mode:$c in
+safe:*) x=$fb; case $(readlink -f /sys/class/graphics/fb0) in */pci*) x=$ms ;; esac ;;
+*:nouveau*) x='	Driver "nouveau"' ;; *:radeon*) x='	Driver "radeon"' ;; *:bochs*) x=$ms ;;
+*) x=$fb ;; esac	# Rage 128, which the kernel draws on itself, and any other chip
+[ $mode != 3d ] || case $c in nouveau*|radeon*) x="$x
+	Option \"DRI\" \"3\"
+	Option \"PageFlip\" \"off\"" ;; esac
+gl='Section "Extensions"
+	Option "GLX" "Disable"
+EndSection'; [ $mode != 3d ] || gl=
+if [ $mode != safe ] && grep -lis '^[[:space:]]*Section[[:space:]]*"Device"' ${O%/*}/*.conf | grep -vqx $O; then rm -f $O
+else printf '# Written at every start by /usr/libexec/ppc/graphics (%s; %s)\nSection "Device"\n\tIdentifier "This Mac"\n%s\nEndSection\n%s\n' "$mode" "$c" "$x" "$gl" > $O; fi
+echo "ppc: graphics $mode, $c: $(echo "$x" | sed -n 's/.*Driver "\(.*\)".*/\1/p')" > /dev/kmsg
+# the login window
+mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
+[greeter]
+background=$D/wallpapers/linux-light.jpg
+theme-name=Greybird
+icon-theme-name=elementary-xfce
+font-name=Open Sans 11
+default-user-image=$D/marks/$(ppc-generation)-dark.svg
+round-user-image=false
+indicators=~spacer;~clock;~spacer;~power
+clock-format=%a %b %-d   %-I:%M %p
+G
+exit 0

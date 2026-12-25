@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# sound-levels CARD (from udev, when a sound card has come): the drivers begin with everything silent, and the TI chips (TAS3001, TAS3004) with the
+# tone cut and their compressor so low that all is quiet. Levels as G4 Linux found them by ear (its g4-sound).
+c=$1; set_() { amixer -q -c "$c" sset "$@" 2>/dev/null; }; top() { amixer -c "$c" sget "$1" 2>/dev/null | sed -n 's/.*Limits: Playback 0 - \([0-9]*\).*/\1/p'; }
+t=$(top PCM); case $t in 176|177) set_ PCM $((t - 36)) unmute ;; *) set_ PCM 100% unmute ;; esac	# (above is boost, which clips)
+if amixer -c "$c" sget "DRC Range" 2>/dev/null | grep -q 'Limits: 0 - 239'; then
+	set_ DRC on; set_ "DRC Range" 175 on || set_ "DRC Range" 175; t=$(top Master); set_ Master $(((${t:-176} - 12) * 3 / 4)) unmute
+else set_ Master 70% unmute; fi
+set_ Speaker unmute; case $({ tr -d '\0' < /proc/device-tree/model; } 2>/dev/null) in PowerMac*|RackMac*) for o in "Line out" "Line Out" Line-Out Headphone; do set_ "$o" unmute; done ;; esac
+set_ Bass 50%; set_ Treble 50%
+if amixer -c "$c" sget "Input Source" 2>/dev/null | grep -q "'Mic'"; then set_ "Input Source" Mic; set_ Mic 0; fi
+exit 0

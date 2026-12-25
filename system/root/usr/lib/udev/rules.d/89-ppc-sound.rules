@@ -1,0 +1,1 @@
+ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", RUN+="/usr/libexec/ppc/sound-levels %n"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Test This Mac
+Comment=Looks whether screen, network, sound and fans work, and changes nothing
+Exec=sh -c 'ppc-selftest; echo; echo "Press Return to close"; read x'
+Icon=utilities-system-monitor
+Terminal=true
+Categories=System;

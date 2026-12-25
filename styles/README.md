@@ -1,6 +1,6 @@
 # The three looks
 
-Linux, Mac and Windows 11 style, each light and dark, for the planned XFCE desktop (see `../PLAN.md`). They are not on the present disc.
+Linux, Mac and Windows 11 style, each light and dark, for the XFCE desktop of the alpha disc (see [the front page](../README.md)).
 
 ![The six looks on an emulated G5](../shots/styles-g5-qemu.png)
 
@@ -9,7 +9,7 @@ Pictures from an emulated G5 (32-bit Debian for PowerPC under this project's ker
 - `ppc-style linux|mac|windows light|dark` changes the look at once, also with programs open: panels, window frames, programs, icons, font, terminal and wallpaper.
 - `ppc-set` hands XFCE's settings service everything that changes, in one go. So the open programs load their look once, not once for each setting, and only the panel is started again.
 - `ppc-appearance` is the window *Appearance*, in Settings and in the menus: a picture for each style, a switch for dark, and *Dark in the evening* with its two hours. It calls `ppc-style`.
-- `ppc-evening` runs from the login to the logout and looks at the clock once a minute, for *Dark in the evening*. Light or dark chosen by hand stays until the next of the two hours. The login should run `ppc-evening now` before the desktop starts.
+- `ppc-evening` runs from the login to the logout and looks at the clock once a minute, for *Dark in the evening*. Light or dark chosen by hand stays until the next of the two hours. The login runs `ppc-evening now` before the desktop starts (`../system/root/etc/X11/Xsession.d/60ppc-desktop`).
 - `ppc-start` is the Windows 11 style's start menu, with `--grid` the Mac style's program grid, and with `--about` the window "About This Mac". It shows the Mac's own letters: G3, G4 or G5.
 - XFCE's own page *Appearance* is hidden (`/usr/local/share/applications`): it would be a second one of that name, and the next change of style would undo it. `xfce4-appearance-settings` still opens it.
 - `build.sh` puts everything together from these files and the free themes below. `panels.py`, `xfwm4.py`, `wallpapers.py` and `icons.sh` make the panels, the window frames, the wallpapers and the icon sets.

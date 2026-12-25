@@ -39,13 +39,7 @@ C="${X}gcc -m32 -mcpu=powerpc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function 
 $C -o $R/usr/bin/g4-splash $S/g4-splash.c -lm; $C -o $R/usr/bin/g4-splash-down $S/g4-splash-down.c -lm; $C -DNO_WORDS -o $S/g4-splash-first $S/g4-splash.c -lm
 # a G3 can't be started yet: the same picture with its letters, shown by GRUB (live/grub.cfg)
 gcc -std=gnu99 -O2 -DNO_WORDS -Wno-unused-function -o $S/render $S/render.c -lm; G4LINUX_MARK=3 $S/render 1024 768 32 100 $S/g3.ppm
-python3 -I - $S/g3.ppm $F tmp/g3.png <<'P'
-import sys; from PIL import Image, ImageDraw, ImageFont
-i = Image.open(sys.argv[1]); d = ImageDraw.Draw(i)
-for y, size, c, t in ((522, 28, (186, 191, 202), "This disc can't start a G3 yet"), (566, 20, (118, 124, 138), "It is for Macs with a G4 or a G5.  Esc: the menu")):
-    f = ImageFont.truetype(sys.argv[2], size); d.text(((1024 - d.textlength(t, font=f)) / 2, y), t, font=f, fill=c)
-i.save(sys.argv[3], optimize=True)
-P
+python3 -I $L/g3.py $S/g3.ppm $F tmp/g3.png
 # the module that tells GRUB the processor
 ${X}gcc -m32 -mcpu=powerpc -mno-altivec -msoft-float -Os -ffreestanding -fno-pic -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -c -o tmp/g5cpu.mod $L/g5cpu.c
 ${X}strip --strip-unneeded -K grub_mod_init -K grub_mod_fini -R .comment -R .gnu.attributes -R .note.GNU-stack tmp/g5cpu.mod

@@ -1,4 +1,4 @@
 #!/bin/sh
 # Says which generation this Mac is, G3, G4 or G5, from its processor's name: the same rule as the start-up picture's.
 c=$(sed -n 's/^cpu[^:]*: *//p' ${1:-/proc/cpuinfo} | head -n 1)
-case $c in *970*) echo g5 ;; *74[0-9][0-9]*) echo g4 ;; *7[45]0*) echo g3 ;; *) echo ${PPC_GENERATION:-g5} ;; esac
+case $c in *970*) echo g5 ;; *74[0-9][0-9]*) echo g4 ;; *7[45]0*) echo g3 ;; *) echo ${PPC_GENERATION:-g4} ;; esac

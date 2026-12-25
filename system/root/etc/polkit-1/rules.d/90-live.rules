@@ -1,0 +1,2 @@
+// On the disc, the user "live" has no password, so nothing asks for one. (An installer has to leave this file out.)
+polkit.addRule(function(action, subject) { if (subject.user == "live" && subject.local) return polkit.Result.YES; });

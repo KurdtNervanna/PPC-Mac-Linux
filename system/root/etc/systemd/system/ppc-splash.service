@@ -1,0 +1,12 @@
+[Unit]
+Description=Start-up picture: this Mac's letters
+DefaultDependencies=no
+After=systemd-tmpfiles-setup-dev-early.service
+Before=sysinit.target systemd-udevd.service shutdown.target
+Conflicts=shutdown.target
+ConditionKernelCommandLine=splash
+[Service]
+ExecStart=/usr/bin/ppc-splash
+SuccessExitStatus=1
+[Install]
+WantedBy=sysinit.target

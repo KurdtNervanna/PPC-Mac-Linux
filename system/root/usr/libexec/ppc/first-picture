@@ -1,0 +1,4 @@
+#!/bin/sh
+# From LightDM, as soon as X runs, at the start and after each logout: the start-up picture with its full letters, as X has cleared the screen. It
+# stays until the wallpaper or the login window comes.
+p=/run/ppc-picture.ppm; [ ! -f $p ] || hsetroot -fill $p > /dev/null 2>&1; exit 0

@@ -1,6 +1,6 @@
 # Plan: a complete, modern Linux for G4 and G5 Macs
 
-Written 2026-12-24. Nothing in this plan is built yet, except the small tests that it names.
+Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they are the [0.1.0 alpha](README.md#download).
 
 ## In short
 
@@ -59,16 +59,16 @@ Looked up on 2026-12-24: 185 well-known programs that Debian has for a PC. Today
 
 **XFCE** is the best fit. It is light, all of its parts are there for 32-bit PowerPC, and its panels can be moved about freely. All three styles then share one set of settings and programs.
 
-**Tried on 2026-12-24 in QEMU:** a small Debian system for 32-bit PowerPC (355 packages) under this disc's kernels. The same disk contents reached the XFCE desktop on a G4 and on a G5, and its menu opened. It looks the same on both: `shots/plan-debian-xfce-qemu.png`.
+**Tried on 2026-12-24 in QEMU:** a small Debian system for 32-bit PowerPC (355 packages) under the two kernels. The same disk contents reached the XFCE desktop on a G4 and on a G5, and its menu opened. It looks the same on both: `shots/plan-debian-xfce-qemu.png`.
 
 | | G4 | G5 |
 |---|---|---|
 | Memory in use, desktop open, no programs | 89 MB | 101 MB |
 | Files kept in memory, partly given back when memory runs short | 328 MB | 331 MB |
 
-That was a bare system: no wallpaper, sound, network manager or login window, so the finished one will need more. It also ran without XFCE's own file manager and desktop icons, because Debian's packages of those two don't install on PowerPC today.
+That was a bare system: no wallpaper, sound, network manager or login window, so the finished one will need more. It also ran without XFCE's own file manager and desktop icons, because Debian's packages of those two don't install on PowerPC today. The alpha uses PCManFM for both.
 
-G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on the present disc, and its light and dark Mac theme can be used for our Mac style.
+G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on the [earlier disc](docs/installer-disc.md), and our Mac style uses its light and dark theme.
 
 ### Three styles, each light and dark
 
@@ -80,11 +80,11 @@ G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on
 | Windows and icons | Greybird, elementary | G4 Linux's theme, WhiteSur icons | Fluent theme and icons |
 | Parts needed | all in Debian | all in Debian but the theme | taskbar and menu in Debian; the menu has to be made to look and sit like that |
 
-**Built on 2026-12-24, in `styles/`,** and pictured on emulated Macs: all six looks on a G5, and one of each style on a G4, changing from one to the next while the desktop runs, also with programs open. The window *Appearance* does it with a click, and can change to dark in the evening and back in the morning by itself. They are on no disc yet. Still missing: the looks for LibreOffice and Qt programs, and the program finder (Synaptic), which doesn't install on PowerPC at the moment. Round corners and shadows are drawn by the processor; how fast that is on a real Mac has to be seen, and they can be turned off.
+**Built on 2026-12-24, in `styles/`,** and pictured on emulated Macs: all six looks on a G5, and one of each style on a G4, changing from one to the next while the desktop runs, also with programs open. The window *Appearance* does it with a click, and can change to dark in the evening and back in the morning by itself. They are on the alpha disc, with the program finder (Synaptic). Still missing: the looks for LibreOffice and Qt programs. Round corners and shadows are drawn by the processor; how fast that is on a real Mac has to be seen, and they can be turned off.
 
 - **One settings window, "Appearance":** three pictures for the style, one switch for light or dark, and "dark in the evening". It changes at once, without logging in again.
 - **Only the letters while starting:** no version name under them, on a G4 either. For that, a G4 gets this project's start-up picture too, no longer G4 Linux's own.
-- **The Mac's own letters everywhere:** the login window, the menu and "About This Mac" show G3, G4 or G5 like the start-up picture. On the present disc they still show G4 Linux's own mark, "G4", on every Mac.
+- **The Mac's own letters everywhere:** the login window, the menu and "About This Mac" show G3, G4 or G5 like the start-up picture.
 - **Every program follows:** GTK and Qt programs, LibreOffice and window frames all get the same colours.
 - **Old graphics chips:** see-through and blurred parts are off by default, since there is no 3D yet.
 - **No logos, icons or fonts of Apple's or Microsoft's.** The styles only look alike. The themes named here are free ones: Fluent and WhiteSur icons are GPL, and Microsoft's own Fluent symbols are published under the MIT licence.
@@ -102,20 +102,20 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 
 | Step | What | Finished when |
 |---|---|---|
-| 1 | Try the present disc on a real G4 and a real G5 | the self-test's result is there: screen, fans, disks, network |
-| 2 | Debian under our kernels, with XFCE, on the one disc | an emulated G4 and G5 both reach the desktop, and `apt install` works |
+| 1 | Try the alpha on a real G4 and a real G5 | the self-test's result is there: screen, fans, disks, network |
+| 2 | Debian under our kernels, with XFCE, on the one disc | an emulated G4 and G5 both reach the desktop, and `apt install` works: **done** |
 | 3 | Our installer for that system | both start from their own disk |
-| 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both |
+| 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both: **done**, but for LibreOffice and Qt programs |
 | 5 | Dated packages and our own signed package source | an update from one date to the next works |
 | 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
 | 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later; 3D and the G3 are left out for now |
 
-Step 1 comes first because nothing here has run on a real Mac yet. Steps 2 to 4 don't have to wait for it.
+Step 1 matters most, because nothing here has run on a real Mac yet. Step 3 doesn't have to wait for it.
 
 ## To decide later
 
-- **A name.** This would no longer be G4 Linux, and shouldn't be called that when it is given to others.
+- **A name for the system.** The disc is called PPC-Mac-Linux for now, like this project.
 - **Where the packages are kept**, once others are to use it.
 - **The smallest Mac:** for example 512 MB of memory as the least, and 1 GB as advised. LibreOffice and the browser need the 1 GB.
 

@@ -1,0 +1,66 @@
+#!/bin/busybox sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The first program that the kernel runs from the disc: finds the disc (or the USB stick that its image was written to), lays a writable
+# layer in memory over its system, and starts that. From G4 Linux's (live/initramfs/init), made for this system. More is explained there.
+/bin/busybox --install -s /bin
+export PATH=/bin
+mkdir -p /etc && ln -sf /proc/mounts /etc/mtab
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev 2>/dev/null
+rescue() { ppc-splash --text; echo; echo "ppc: $*"; echo "ppc: starting a rescue shell (type 'exit' to go on)"; setsid cttyhack sh; }
+# This Mac's letters in grey, while the disc is looked for. (Never waited for.)
+ppc-splash --still 2>/dev/null &
+quiet=0; grep -qw quiet /proc/cmdline && quiet=1
+say() { [ "$quiet" = 1 ] || echo "ppc: $*"; }
+
+# An ISO 9660 image on the device? Looked at before mounting: a drive that is still spinning up is passed over quietly.
+# (true, never ":": a special built-in whose redirection fails would end this shell, the first program: the kernel panics.)
+iso() { { true < "$1"; } 2>/dev/null || return 1; dd if="$1" bs=2048 skip=16 count=1 2>/dev/null | dd bs=1 skip=1 count=5 2>/dev/null | grep -q CD001; }
+# A disc that macOS burned has only the image's HFS+ side, in an Apple partition map; on a disk's partition: the volume itself
+hfs() { { true < "$1"; } 2>/dev/null || return 1
+	case "$1" in
+	/dev/sr*) [ "$(dd if="$1" bs=512 count=1 2>/dev/null | dd bs=1 count=2 2>/dev/null)" = ER ] ;;
+	*) dd if="$1" bs=512 skip=2 count=1 2>/dev/null | dd bs=1 count=2 2>/dev/null | grep -qE '^H[+X]' ;;
+	esac; }
+hfs_modules() { [ -z "$hfs_loaded" ] || return 0; hfs_loaded=1; insmod /lib/nls_utf8.ko && insmod /lib/hfsplus.ko; }
+# A drive on FireWire: only when a few seconds have shown no disc anywhere else
+firewire_modules() { [ -z "$firewire_loaded" ] || return 0; firewire_loaded=1; for m in crc-itu-t firewire-core firewire-ohci firewire-sbp2; do insmod "/lib/$m.ko" || return; done; say "looking on FireWire too"; }
+# The system that this kernel came with: the first bytes of its file say when it was made and how big it is
+own() { [ ! -s /system ] || cmp -s -n 96 /system /mnt/cdrom/linux/system.sfs; }
+try_disc() {   # try_disc DEVICE TYPE: mounted, if it is our disc; another one of ours only after half a minute
+	case "$others" in *" $1 "*) [ "$try" -ge 30 ] || return 1 ;; esac
+	mount -t "$2" -o ro "$1" /mnt/cdrom 2>/dev/null || return 1
+	if [ -f /mnt/cdrom/linux/system.sfs ]; then own || [ "$try" -ge 30 ] && return 0; others="$others $1 "; say "another disc of this kind is on $1"; fi
+	umount /mnt/cdrom; return 1; }
+
+say "looking for the disc"
+found= others= hfs_loaded= firewire_loaded=
+while [ -z "$found" ]; do          # (again after the rescue shell: the disc may be there by then)
+for try in $(seq 1 60); do
+	[ "$try" -lt 5 ] || firewire_modules
+	for dev in /dev/sr* /dev/sd* /dev/hd* /dev/vd*; do [ -b "$dev" ] || continue; iso "$dev" && try_disc "$dev" iso9660 && found="$dev" && break 2; done
+	# then HFS+: CDs at once, disks (the Mac's own among them, read only) if no CD has come up in a few seconds
+	hdevs="/dev/sr*"; [ "$try" -lt 8 ] || hdevs="/dev/sr* /dev/sd* /dev/hd* /dev/vd*"
+	for dev in $hdevs; do [ -b "$dev" ] || continue; hfs "$dev" && hfs_modules && try_disc "$dev" hfsplus && found="$dev" && break 2; done
+	sleep 1
+done
+[ -n "$found" ] || rescue "no disc or USB stick of this system found (\"exit\" looks for it again)"
+[ -n "$found" ] || [ ! -f /mnt/cdrom/linux/system.sfs ] || found="/mnt/cdrom, mounted by hand"
+done
+say "found it on $found"
+
+# /run goes on into the system, and with it the disc and the two layers, for an installer: /run/live
+mount -t tmpfs -o mode=0755,nosuid,nodev run /run; mkdir -p /run/live/cdrom /run/live/lower /run/live/rw
+mount --move /mnt/cdrom /run/live/cdrom
+mount -t squashfs -o loop,ro /run/live/cdrom/linux/system.sfs /run/live/lower || rescue "could not mount the system"
+mount -t tmpfs -o mode=0755,size=60% tmpfs /run/live/rw; mkdir -p /run/live/rw/upper /run/live/rw/work
+mount -t overlay overlay -o lowerdir=/run/live/lower,upperdir=/run/live/rw/upper,workdir=/run/live/rw/work /mnt/root || rescue "could not set up the writable layer"
+
+# Safe graphics without a screen from the firmware: this Mac's own driver makes one
+if [ ! -e /dev/fb0 ] && grep -q ppc.graphics=safe /proc/cmdline; then
+	for d in proc sys dev; do mount --bind /$d /mnt/root/$d; done; chroot /mnt/root /usr/libexec/ppc/screen; for d in proc sys dev; do umount -n /mnt/root/$d; done
+fi
+init=/sbin/init; for arg in $(cat /proc/cmdline); do case "$arg" in init=*) init="${arg#init=}" ;; esac; done
+chroot /mnt/root /usr/bin/test -x "$init" || rescue "The system has no $init."
+for d in proc sys dev run; do mount --move /$d /mnt/root/$d; done
+# "uname -m" says ppc, not ppc64, to every program from here on, on a G5 too: they are 32-bit ones
+exec linux32 switch_root /mnt/root "$init"

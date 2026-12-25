@@ -1,0 +1,46 @@
+=== g5, started from the alpha disc without the menu, in QEMU
+TEST PowerMac3,1 | G5 | Linux 7.3.9-g5linux ppc |  PPC970FX, altivec supported | processors: 1 | 1447 MB, 1267 free
+TEST ok    the programs see a 32-bit PowerPC
+TEST ok    cache lines are a G5's
+TEST ok    clearing and copying memory, every size and place: every byte right
+TEST ok    SHA-256
+TEST ok    encryption there and back
+TEST ok    xz and gzip there and back
+TEST ok    Python: 446616
+TEST ok    the screen:  dimensions: 1024x768 pixels (271x203 millimeters)  depth of root window: 24 planes 
+TEST screen: OFfb QEMU,VGA | safe; none 0x1234:0x1111 | fbdev 
+TEST ok    the letters are this Mac's: marks/g5 
+TEST ok    the desktop: linux light
+TEST ok    every service started
+TEST ok    network: enp240s15:ethernet:connected 
+TEST ok    Wi-Fi drivers know this Mac: no such card
+TEST skip  sound: no sound chip found
+TEST ok    no program was killed by a bad instruction or address
+TEST kernel complaints: 
+TEST ok    the internal disks are left alone
+TEST fans and sensors: 
+TEST skip  the fans are under control: not a real G5
+TEST finished, 0 failed
+
+=== g4, started from the alpha disc without the menu, in QEMU
+TEST PowerMac3,1 | G4 | Linux 7.3.9-g4linux-r6 ppc |  7450, altivec supported | processors: 1 | 994 MB, 842 free
+TEST ok    the programs see a 32-bit PowerPC
+TEST ok    cache lines are a G4's
+TEST ok    clearing and copying memory, every size and place: every byte right
+TEST ok    SHA-256
+TEST ok    encryption there and back
+TEST ok    xz and gzip there and back
+TEST ok    Python: 446616
+TEST ok    the screen:  dimensions: 1024x768 pixels (271x203 millimeters)  depth of root window: 24 planes 
+TEST screen: OFfb QEMU,VGA | 2d; none 0x1234:0x1111 | fbdev 
+TEST ok    the letters are this Mac's: marks/g4 
+TEST ok    the desktop: linux light
+TEST ok    every service started
+TEST ok    network: enp0s15:ethernet:connected 
+TEST ok    Wi-Fi drivers know this Mac: no such card
+TEST skip  sound: no sound chip found
+TEST ok    no program was killed by a bad instruction or address
+TEST kernel complaints: 
+TEST skip  fans and sensors: this Mac looks after them itself, or Linux has no driver for them
+TEST finished, 0 failed
+

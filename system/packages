@@ -1,0 +1,12 @@
+# The programs of the disc's system: Debian's names, for 32-bit PowerPC (G4 and G5 alike). build/system.sh adds what they need.
+# start and basic tools
+systemd systemd-sysv libpam-systemd systemd-timesyncd dbus dbus-user-session dbus-x11 udev kmod polkitd pkexec apt ca-certificates debian-ports-archive-keyring
+passwd login sudo mount locales console-setup kbd less nano procps psmisc file iproute2 iputils-ping pciutils usbutils fdisk e2fsprogs dosfstools hfsprogs hfsutils mac-fdisk parted rsync openssh-client powerpc-utils curl xz-utils
+# screen and desktop
+xserver-xorg-core xserver-xorg-legacy xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-radeon xserver-xorg-video-nouveau xserver-xorg-video-r128 xinit x11-xserver-utils x11-utils libgl1-mesa-dri
+lightdm lightdm-gtk-greeter xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-notifyd xfce4-taskmanager xfce4-screenshooter xfce4-power-manager xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-docklike-plugin xfce4-appmenu-plugin appmenu-gtk3-module appmenu-registrar xfce-polkit
+pcmanfm gvfs gvfs-backends udisks2 plank xdotool wmctrl hsetroot xdg-utils xdg-user-dirs librsvg2-common libmtp-runtime greybird-gtk-theme elementary-xfce-icon-theme adwaita-icon-theme fonts-dejavu-core fonts-inter fonts-open-sans
+# network, sound, printer
+network-manager network-manager-applet wpasupplicant alsa-utils pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol
+# programs
+xfce4-terminal mousepad ristretto galculator netsurf-gtk claws-mail abiword gnumeric mpv synaptic xarchiver python3

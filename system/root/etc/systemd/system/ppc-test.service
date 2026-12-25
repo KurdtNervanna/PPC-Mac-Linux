@@ -1,0 +1,8 @@
+[Unit]
+Description=Self-test for tests in QEMU: ppc.test=DEVICE on the kernel's command line
+After=graphical.target
+ConditionKernelCommandLine=ppc.test
+[Service]
+ExecStart=/usr/libexec/ppc/test
+[Install]
+WantedBy=graphical.target

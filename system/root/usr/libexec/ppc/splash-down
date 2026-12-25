@@ -1,0 +1,4 @@
+#!/bin/sh
+# The shut-down picture, from its service. The "@" in front of its name tells systemd to leave it alone when it ends all programs.
+bash -c 'exec -a @ppc-splash-down /usr/bin/ppc-splash-down "$@"' x "$@" < /dev/null > /dev/null 2>&1 &
+echo $! > /run/ppc-splash-down.pid

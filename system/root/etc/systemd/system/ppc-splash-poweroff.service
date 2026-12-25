@@ -1,0 +1,14 @@
+[Unit]
+Description=Shut-down picture: this Mac's letters
+DefaultDependencies=no
+After=lightdm.service
+Before=systemd-poweroff.service
+ConditionKernelCommandLine=splash
+[Service]
+Type=forking
+PIDFile=/run/ppc-splash-down.pid
+ExecStart=/usr/libexec/ppc/splash-down
+RemainAfterExit=yes
+KillMode=none
+[Install]
+WantedBy=poweroff.target halt.target

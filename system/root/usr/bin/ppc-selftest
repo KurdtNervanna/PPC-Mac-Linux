@@ -17,6 +17,7 @@ t "Python" python3 -c 'import json,math,re,sqlite3,ctypes; assert sum(i*i for i 
 export DISPLAY=${DISPLAY:-:0}; [ -n "${XAUTHORITY:-}" ] || XAUTHORITY=$(ls /home/*/.Xauthority 2> /dev/null | head -n1); export XAUTHORITY
 t "the screen" sh -c 'xdpyinfo 2>&1 | grep -E "dimensions|depth of root" | tr -s " " | tr "\n" " " | grep dimensions || { xdpyinfo 2>&1 | head -n2; exit 1; }'
 echo "TEST screen: $(cat /sys/class/graphics/fb0/name 2>&1) | $(sed -n '1s/.*(\(.*\)).*/\1/p' /etc/X11/xorg.conf.d/10-ppc-graphics.conf 2> /dev/null) | $(grep -aoE 'LoadModule: "(fbdev|modesetting|radeon|nouveau|r128)"' /var/log/Xorg.0.log 2> /dev/null | cut -d'"' -f2 | sort -u | tr '\n' ' ')"
+export GALLIUM_DRIVER=softpipe; if xdpyinfo 2> /dev/null | grep -x ' *GLX' > /dev/null; then t "3D" sh -c 'timeout 90 glxinfo -B > gl 2>&1 && sed -n "s/^OpenGL renderer string: *//p" gl | grep . || { tail -n 2 gl; exit 1; }'; else echo "TEST skip  3D: off in this start-up; the menu's entry 'with 3D' has it on"; fi
 t "the letters are this Mac's" sh -c "grep -rhoE 'marks/g[345]' /home/*/.config/xfce4 2> /dev/null | sort -u | tr '\n' ' ' | grep -x 'marks/$g '"
 t "the desktop" sh -c 'for p in xfwm4 xfsettingsd xfce4-panel pcmanfm; do pgrep -x $p > /dev/null || { echo "$p is not running"; exit 1; }; done; cat /home/*/.config/ppc-style | head -n1'
 t "every service started" sh -c 'l=$(systemctl list-units --failed --plain --no-legend | cut -d" " -f1 | tr "\n" " "); [ -z "$l" ] || { echo "failed: $l"; exit 1; }'

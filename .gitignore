@@ -1,4 +1,4 @@
-# The disc is 547 MiB: build/disc.sh makes it
+# The disc, more than 500 MB: system/disc.sh makes it
 out/
 __pycache__/
 *.iso

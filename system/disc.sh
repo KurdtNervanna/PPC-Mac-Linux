@@ -1,6 +1,6 @@
 #!/bin/bash
 # In the container of build/: the disc for G4 and G5 with this system. FOLDER as in finish.sh; needs iso/ and sys/ (G4 Linux 27's disc: its kernel for a G4, GRUB
-# and firmware files) and kout/ (build/kernel.sh: ours for a G5).
+# and firmware files), kout/ (build/kernel.sh: ours for a G5) and amber/root (graphics/amber.sh: the GeForce2's 3D driver).
 #	disc.sh parts FOLDER	before finish.sh: what goes into the system, FOLDER/parts/root
 #	disc.sh disc FOLDER	after it: out/ppc-mac-linux-test.iso, and out/p.iso, the same with a serial console and tests for boot.py
 set -eo pipefail
@@ -12,6 +12,7 @@ if [ "$1" = parts ]; then
   # G4 Linux's screen drivers, for the same X server (21.1.26) as Debian's: they draw on a screen that the firmware left with 256 colours, as a real Mac's
   # does (Debian's stays black there), and have repairs for old Radeons and GeForces (its forge/portage/patches/x11-drivers)
   D=usr/lib/xorg/modules/drivers; mkdir -p $P/root/$D; for d in fbdev ati radeon nouveau; do cp sys/$D/${d}_drv.so $P/root/$D/; chmod 644 $P/root/$D/${d}_drv.so; done
+  cp -r amber/root/. $P/root/	# 3D for the GeForce2 to GeForce4: used only with ppc.graphics=3d on such a card (root/usr/libexec/ppc/graphics)
   # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "sudo apt install firmware-b43-installer" fetches it. The rest may be passed on
   rm -r $P/root/usr/lib/firmware/b43; mkdir -p $P/root/usr/share/doc/ppc-mac-linux; cp -r $H/firmware-licences $P/root/usr/share/doc/ppc-mac-linux/; cp $H/SOURCES.md $P/root/usr/share/doc/ppc-mac-linux/
   ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $P/root/usr/libexec/ppc/memtest $L/memtest.c

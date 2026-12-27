@@ -30,7 +30,11 @@ systemctl -q --global disable filter-chain.service 2> /dev/null || true
 systemctl -q disable apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer 2> /dev/null || true
 for k in $(ls /usr/lib/modules); do depmod $k; done
 for i in /usr/share/icons/*/; do [ ! -e $i/index.theme ] || gtk-update-icon-cache -q -f -t $i 2> /dev/null || true; done
+# XFCE's keyboard shortcuts name some programs that aren't here: its own menu, search and file window. Ours instead, else a key only brings an error
+K=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml; sed -i -E 's/value="(xfce4-popup-applicationsmenu|xfce4-appfinder[^"]*|xfdesktop --menu)"/value="xfce4-popup-whiskermenu"/; s/value="thunar"/value="pcmanfm"/; /value="orca"/d' $K
+for c in $(grep -oE '&gt;[^"]*" type="string" value="[^" ]*|name="[A-Z][A-Za-z0-9]*" type="string" value="[^" ]*' $K | sed 's/.*value="//' | grep -v _key | sort -u); do command -v $c > /dev/null || { echo "a keyboard shortcut calls $c, which isn't here"; exit 1; }; done
 glib-compile-schemas /usr/share/glib-2.0/schemas; update-desktop-database -q; fc-cache -f; ldconfig
+L=/usr/lib/powerpc-linux-gnu; if ldd $L/libGLX_amber.so.0 $L/dri/nouveau_vieux_dri.so | grep 'not found'; then exit 1; fi	# (the GeForce2's 3D driver isn't a Debian package: has it all it needs?)
 rm -rf /var/cache/apt/*.bin /var/lib/apt/lists/* /var/log/* /root/.cache /tmp/*; mkdir -p /var/lib/apt/lists/partial /var/log/lightdm; : > /etc/machine-id; rm -f /var/lib/dbus/machine-id /etc/resolv.conf /etc/ssh/ssh_host_*; ln -s /etc/machine-id /var/lib/dbus/machine-id; : > /etc/resolv.conf
 visudo -cq; ls -l /etc/systemd/system/display-manager.service | sed 's/.* -> /login window: /'; ppc-start --help > /dev/null 2>&1 || true
 S

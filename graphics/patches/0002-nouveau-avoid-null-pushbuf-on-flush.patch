@@ -1,0 +1,18 @@
+nouveau_vieux (Mesa Amber 21.3.9): no crash when a program ends
+
+Mesa's own fix, 49279914 "nouveau: Avoid NULL deref of pushbuf on flush" (October 2023), from
+its amber branch, after 21.3.9. Without it glxinfo prints everything and then crashes.
+
+Checked only on an emulated GeForce2 MX (NV11, big-endian).
+
+--- a/src/mesa/drivers/dri/nouveau/nouveau_driver.c
++++ b/src/mesa/drivers/dri/nouveau/nouveau_driver.c
+@@ -69,7 +69,7 @@
+ 	struct nouveau_context *nctx = to_nouveau_context(ctx);
+ 	struct nouveau_pushbuf *push = context_push(ctx);
+ 
+-	PUSH_KICK(push);
++	if (push) PUSH_KICK(push);
+ 
+ 	if (ctx->DrawBuffer && _mesa_is_winsys_fbo(ctx->DrawBuffer) &&
+ 	    ctx->DrawBuffer->_ColorDrawBufferIndexes[0] == BUFFER_FRONT_LEFT) {

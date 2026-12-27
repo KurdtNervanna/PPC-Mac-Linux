@@ -1,0 +1,198 @@
+nouveau_vieux (Mesa Amber 21.3.9): coordinates given as shorts
+
+The driver took every vertex array of bytes, shorts or ints as fractions of 1. That is right
+for colours and normals, but coordinates given as shorts (glVertexPointer(2, GL_SHORT, ...),
+glTexCoordPointer) shrank to nothing. The GPU's own 16-bit kind is a fraction as well, so such
+arrays go through the CPU, which now scales only arrays that are "normalized". Arrays of
+doubles are read too. Not a matter of byte order: going by the source, it is the same on any
+computer with an NV1x or NV2x.
+
+Goes on top of 0001-nouveau-vieux-big-endian.patch. Its rule for big-endian (only floats are
+fetched by the GPU) is kept, moved into gpu_can_fetch().
+
+Checked only on an emulated GeForce2 MX (NV11, big-endian).
+
+diff --git a/src/mesa/drivers/dri/nouveau/nouveau_array.c b/src/mesa/drivers/dri/nouveau/nouveau_array.c
+index 114e98d..d428744 100644
+--- a/src/mesa/drivers/dri/nouveau/nouveau_array.c
++++ b/src/mesa/drivers/dri/nouveau/nouveau_array.c
+@@ -40,22 +40,34 @@ static out_t EXTRACT(in_t, out_t)			\
+ 	return (out_t)x / (k);				\
+ }
+ 
++/* To float: only a normalized array is scaled to 0..1 or -1..1. Coordinates given as shorts, say, are taken as they are. */
++#define EXTRACT_FUNC_F(in_t, k)				\
++static float EXTRACT(in_t, float)			\
++(struct nouveau_array *a, int i, int j) {		\
++	in_t x = ((in_t *)(a->buf + i * a->stride))[j];	\
++							\
++	return a->normalized ? (float)x / (k) : (float)x; \
++}
++
+ EXTRACT_FUNC(GLchar, unsigned, 1);
+-EXTRACT_FUNC(GLchar, float, SCHAR_MAX);
++EXTRACT_FUNC_F(GLchar, SCHAR_MAX);
+ EXTRACT_FUNC(GLubyte, unsigned, 1);
+-EXTRACT_FUNC(GLubyte, float, UCHAR_MAX);
++EXTRACT_FUNC_F(GLubyte, UCHAR_MAX);
+ EXTRACT_FUNC(GLshort, unsigned, 1);
+-EXTRACT_FUNC(GLshort, float, SHRT_MAX);
++EXTRACT_FUNC_F(GLshort, SHRT_MAX);
+ EXTRACT_FUNC(GLushort, unsigned, 1);
+-EXTRACT_FUNC(GLushort, float, USHRT_MAX);
++EXTRACT_FUNC_F(GLushort, USHRT_MAX);
+ EXTRACT_FUNC(GLint, unsigned, 1);
+-EXTRACT_FUNC(GLint, float, INT_MAX);
++EXTRACT_FUNC_F(GLint, INT_MAX);
+ EXTRACT_FUNC(GLuint, unsigned, 1);
+-EXTRACT_FUNC(GLuint, float, UINT_MAX);
++EXTRACT_FUNC_F(GLuint, UINT_MAX);
+ EXTRACT_FUNC(GLfloat, unsigned, 1.0 / UINT_MAX);
+ EXTRACT_FUNC(GLfloat, float, 1);
++EXTRACT_FUNC(GLdouble, unsigned, 1.0 / UINT_MAX);
++EXTRACT_FUNC(GLdouble, float, 1);
+ 
+ #undef EXTRACT_FUNC
++#undef EXTRACT_FUNC_F
+ 
+ static void
+ get_array_extract(struct nouveau_array *a, extract_u_t *extract_u,
+@@ -90,6 +102,10 @@ get_array_extract(struct nouveau_array *a, extract_u_t *extract_u,
+ 		*extract_u = EXTRACT(GLfloat, unsigned);
+ 		*extract_f = EXTRACT(GLfloat, float);
+ 		break;
++	case GL_DOUBLE:
++		*extract_u = EXTRACT(GLdouble, unsigned);
++		*extract_f = EXTRACT(GLdouble, float);
++		break;
+ 	default:
+ 		assert(0);
+ 	}
+@@ -98,7 +114,8 @@ get_array_extract(struct nouveau_array *a, extract_u_t *extract_u,
+ 
+ void
+ nouveau_init_array(struct nouveau_array *a, int attr, int stride,
+-		   int fields, int type, struct gl_buffer_object *obj,
++		   int fields, int type, GLboolean normalized,
++		   struct gl_buffer_object *obj,
+ 		   const void *ptr, GLboolean map, struct gl_context *ctx)
+ {
+ 	struct nouveau_client *client = context_client(ctx);
+@@ -107,6 +124,7 @@ nouveau_init_array(struct nouveau_array *a, int attr, int stride,
+ 	a->stride = stride;
+ 	a->fields = fields;
+ 	a->type = type;
++	a->normalized = normalized;
+ 	a->buf = NULL;
+ 
+ 	if (nouveau_bufferobj_hw(obj)) {
+diff --git a/src/mesa/drivers/dri/nouveau/nouveau_array.h b/src/mesa/drivers/dri/nouveau/nouveau_array.h
+index 8df0785..75b31d7 100644
+--- a/src/mesa/drivers/dri/nouveau/nouveau_array.h
++++ b/src/mesa/drivers/dri/nouveau/nouveau_array.h
+@@ -34,7 +34,8 @@ typedef float (*extract_f_t)(struct nouveau_array *, int, int);
+ 
+ struct nouveau_array {
+ 	int attr;
+-	int stride, fields, type;
++	int stride, fields, type;
++	GLboolean normalized;
+ 
+ 	struct nouveau_bo *bo;
+ 	unsigned offset;
+@@ -46,7 +47,8 @@ struct nouveau_array {
+ 
+ void
+ nouveau_init_array(struct nouveau_array *a, int attr, int stride,
+-		   int fields, int type, struct gl_buffer_object *obj,
++		   int fields, int type, GLboolean normalized,
++		   struct gl_buffer_object *obj,
+ 		   const void *ptr, GLboolean map, struct gl_context *ctx);
+ 
+ void
+diff --git a/src/mesa/drivers/dri/nouveau/nouveau_vbo_t.c b/src/mesa/drivers/dri/nouveau/nouveau_vbo_t.c
+index 51f0476..99eed91 100644
+--- a/src/mesa/drivers/dri/nouveau/nouveau_vbo_t.c
++++ b/src/mesa/drivers/dri/nouveau/nouveau_vbo_t.c
+@@ -75,7 +75,7 @@ vbo_init_arrays(struct gl_context *ctx, const struct _mesa_index_buffer *ib,
+ 			ib_type = GL_UNSIGNED_BYTE;
+ 
+ 		nouveau_init_array(&render->ib, 0, 0, ib->count, ib_type,
+-				   ib->obj, ib->ptr, GL_TRUE, ctx);
++				   GL_FALSE, ib->obj, ib->ptr, GL_TRUE, ctx);
+ 	}
+ 
+ 	FOR_EACH_BOUND_ATTR(render, i, attr) {
+@@ -88,6 +88,7 @@ vbo_init_arrays(struct gl_context *ctx, const struct _mesa_index_buffer *ib,
+ 		nouveau_init_array(&render->attrs[attr], attr,
+ 				   get_array_stride(ctx, array),
+ 				   attrib->Format.Size, attrib->Format.Type,
++				   attrib->Format.Normalized,
+ 				   imm ? binding->BufferObj : NULL,
+ 				   p, imm, ctx);
+ 	}
+@@ -116,6 +117,29 @@ vbo_deinit_arrays(struct gl_context *ctx, const struct _mesa_index_buffer *ib,
+ 	render->attr_count = 0;
+ }
+ 
++/*
++ * Can the GPU fetch this vertex array by itself? If not, the CPU reads it and sends
++ * floats (the immediate path, which every attribute has). The GPU knows floats, and
++ * bytes and signed shorts as fractions of 1 only: not as plain numbers, as in
++ * glVertexPointer(2, GL_SHORT, ...).
++ */
++static GLboolean
++gpu_can_fetch(const struct gl_vertex_format *format)
++{
++	if (format->Type == GL_FLOAT)
++		return GL_TRUE;
++#if UTIL_ARCH_BIG_ENDIAN
++	/* G4 Linux: on big-endian the GPU fetches vertex arrays a 32-bit word at a
++	 * time, byte-swapped (the 3D object is bound big-endian). Floats come out
++	 * right; bytes and shorts packed into a word come out reversed (an
++	 * unsigned-byte RGBA colour as ABGR, two shorts swapped). */
++	return GL_FALSE;
++#else
++	return format->Normalized && (format->Type == GL_UNSIGNED_BYTE ||
++				      format->Type == GL_SHORT);
++#endif
++}
++
+ /* Make some rendering decisions from the GL context. */
+ 
+ static void
+@@ -126,23 +150,15 @@ vbo_choose_render_mode(struct gl_context *ctx, const struct tnl_vertex_array *ar
+ 
+ 	render->mode = VBO;
+ 
+-#if UTIL_ARCH_BIG_ENDIAN
+-	/* G4 Linux: the GPU fetches vertex arrays a 32-bit word at a time,
+-	 * byte-swapped (the 3D object is bound big-endian). Floats come out
+-	 * right; bytes and shorts packed into a word come out reversed (an
+-	 * unsigned-byte RGBA colour as ABGR, two shorts swapped). Arrays of
+-	 * those are read by the CPU and sent as floats (the immediate path,
+-	 * which every attribute has) instead of fetched by the GPU. */
+ 	for (i = 0; i < VERT_ATTRIB_MAX; i++) {
+ 		if (i >= VERT_ATTRIB_MAT(0) || !TAG(vertex_attrs)[i].imm_method)
+ 			continue;
+ 		if (arrays[i].BufferBinding->Stride &&
+-		    arrays[i].VertexAttrib->Format.Type != GL_FLOAT) {
++		    !gpu_can_fetch(&arrays[i].VertexAttrib->Format)) {
+ 			render->mode = IMM;
+ 			return;
+ 		}
+ 	}
+-#endif
+ 
+ 	if (ctx->Light.Enabled) {
+ 		for (i = 0; i < VERT_ATTRIB_MAT_MAX; i++) {
+@@ -174,7 +190,8 @@ vbo_emit_attr(struct gl_context *ctx, const struct tnl_vertex_array *arrays,
+ 
+ 		/* Constant attribute. */
+ 		nouveau_init_array(a, attr, binding->Stride, attrib->Format.Size,
+-				   attrib->Format.Type, binding->BufferObj, p,
++				   attrib->Format.Type, attrib->Format.Normalized,
++				   binding->BufferObj, p,
+ 				   GL_TRUE, ctx);
+ 		EMIT_IMM(ctx, a, 0);
+ 		nouveau_deinit_array(a);

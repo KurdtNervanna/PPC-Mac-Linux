@@ -4,7 +4,8 @@
 # window this Mac's letters. After G4 Linux's g4-graphics. The start-up menu chooses with ppc.graphics= (the last one counts):
 #	safe	the picture that the firmware left, or one that the chip's own driver makes (screen, beside this file): X only draws on it
 #	2d	the chip's own driver, without 3D: what the menu starts, as long as nobody has worked on 3D
-#	3d	with 3D, where today's Mesa has a driver for the chip: from the Radeon 9500 and the GeForce FX on
+#	3d	with 3D: from the Radeon 9500 and the GeForce FX on by today's Mesa, and on the GeForce2 to GeForce4 by Mesa Amber with our repairs (graphics/). Of these only
+#		a GeForce2 MX was tried, in an emulator
 # A Device section of your own in another file of /etc/X11/xorg.conf.d is left alone, and then none is written here, except for "safe".
 O=/etc/X11/xorg.conf.d/10-ppc-graphics.conf; mkdir -p ${O%/*}; mode=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.graphics=//p' | tail -n 1)
 case $mode in safe|3d) ;; *) mode=2d ;; esac
@@ -17,7 +18,12 @@ case $mode:$c in
 safe:*) x=$fb; case $(readlink -f /sys/class/graphics/fb0) in */pci*) x=$ms ;; esac ;;
 *:nouveau*) x='	Driver "nouveau"' ;; *:radeon*) x='	Driver "radeon"' ;; *:bochs*) x=$ms ;;
 *) x=$fb ;; esac	# Rage 128, which the kernel draws on itself, and any other chip
-[ $mode != 3d ] || case $c in nouveau*|radeon*) x="$x
+[ $mode != 3d ] || case $c in
+nouveau*:0x010[0-3]|nouveau*:0x011?|nouveau*:0x01[578]?|nouveau*:0x01[af]0|nouveau*:0x02[058]?) x="$x
+	Option \"DRI\" \"2\"
+	Option \"GlxVendorLibrary\" \"amber\"
+	Option \"PageFlip\" \"off\"" ;;	# NV10 to NV28: Amber's drivers know only DRI2
+nouveau*|radeon*) x="$x
 	Option \"DRI\" \"3\"
 	Option \"PageFlip\" \"off\"" ;; esac
 gl='Section "Extensions"
@@ -27,7 +33,7 @@ if [ $mode != safe ] && grep -lis '^[[:space:]]*Section[[:space:]]*"Device"' ${O
 else printf '# Written at every start by /usr/libexec/ppc/graphics (%s; %s)\nSection "Device"\n\tIdentifier "This Mac"\n%s\nEndSection\n%s\n' "$mode" "$c" "$x" "$gl" > $O; fi
 echo "ppc: graphics $mode, $c: $(echo "$x" | sed -n 's/.*Driver "\(.*\)".*/\1/p')" > /dev/kmsg
 # the login window
-mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; s=$(tr ' ' - < /etc/ppc/style 2> /dev/null); [ -f "$D/wallpapers/$s.jpg" ] || s=linux-light; case $s in *-dark) k=-dark m=light ;; *) k= m=dark ;; esac; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
+mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; s=$(tr ' ' - 2> /dev/null < /etc/ppc/style); [ -f "$D/wallpapers/$s.jpg" ] || s=linux-light; case $s in *-dark) k=-dark m=light ;; *) k= m=dark ;; esac; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
 [greeter]
 background=$D/wallpapers/$s.jpg
 theme-name=Greybird$k

@@ -14,13 +14,13 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Download
 
-**[PPC-Mac-Linux 0.1.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.1.0-alpha)**, 581 MB, for a CD or DVD.
+**[PPC-Mac-Linux 0.2.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.2.0-alpha)**, 589 MB, for a CD or DVD. New in it: the [installer](#installing-it), and [3D for the GeForce2 MX](graphics/README.md) as an experiment.
 
-> **This is an alpha: a first version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and doesn't touch the Mac's disks. The [installer](#installing-it) was made after it and comes with the next one. What you save is gone when you switch the Mac off, unless you save it to a USB stick.
+> **This is an alpha: a version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and leaves the Mac's disks alone unless you install it. Before you do, copy everything you want to keep to another disk. Without installing, what you save is gone when you switch the Mac off, unless you save it to a USB stick.
 
 ## Project status
 
-As of 26 December 2026.
+As of 27 December 2026.
 
 | | G4 | G5 | G3 |
 |---|---|---|---|
@@ -28,16 +28,15 @@ As of 26 December 2026.
 | Start-up picture, login window, menu and *About This Mac* with the Mac's own letters | "G4" | "G5" | "G3", in the message |
 | Three styles, light and dark, and the window *Appearance* | works in QEMU | works in QEMU | - |
 | Installing more programs with `apt` | works in QEMU | works in QEMU | - |
-| [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU, not in the alpha yet | works in QEMU, not in the alpha yet | - |
+| [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
 | Fans, sound, Wi-Fi, real network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
-| 3D graphics | not worked on yet | not worked on yet | - |
+| 3D graphics | GeForce2 MX: [works in an emulator](graphics/README.md), off unless you choose it. Other chips: not worked on yet | not worked on yet | - |
 
 | Next steps | State |
 |---|---|
 | Try the disc on a real G4 and G5 | next, [reports are welcome](#reports) |
-| A new alpha, with the installer | next |
 | The same three looks for LibreOffice and Qt programs | planned |
-| Browser upkeep, missing programs, 3D, the G3 | planned, see [PLAN.md](PLAN.md) |
+| Browser upkeep, missing programs, 3D on other chips, the G3 | planned, see [PLAN.md](PLAN.md) |
 
 ## Starting it
 
@@ -61,9 +60,9 @@ At least 512 MB of memory is needed, and 1 GB is better.
 ### Before trying it on a real Mac
 
 - **Watch a G5's fans the first time.** If they race for more than a few minutes, or stay silent while the Mac gets hot, switch it off.
-- **The internal disks are left alone.** On a G5, their driver doesn't load at all.
+- **The internal disks are left alone** until you confirm an installation on its last page. On a G5, their driver doesn't even load before the installer is opened.
 - **AirPort Extreme needs a file that isn't free** and so isn't on the disc. With a network cable in: `sudo apt update`, then `sudo apt install firmware-b43-installer`. The first AirPort cards and some USB adapters work without.
-- **No 3D work has been done.** The menu entry with 3D is there to see what happens, nothing more.
+- **3D is off** unless you pick *with 3D* in the menu. On a G4 with a GeForce2 MX that is [an experiment worth trying](graphics/README.md). On other chips nobody has worked on it, and the entry only shows what happens.
 
 ### Reports
 
@@ -89,7 +88,7 @@ NetSurf is a small browser, and many modern web pages don't work in it. A better
 
 ![The installer on an emulated G5 and G4](shots/installer-qemu.png)
 
-**Not in the alpha yet.** The installer puts the system on the Mac's own disk, on a G4 and a G5 alike. It asks for the place, the disk, a name and password, and the look. The Mac's letters fill with colour as it installs.
+**Never tried on a real Mac, so copy what you want to keep first.** The installer puts the system on the Mac's own disk, on a G4 and a G5 alike. It asks for the place, the disk, a name and password, and the look. The Mac's letters fill with colour as it installs.
 
 - **Beside Mac OS X,** in free space of at least 8.6 GB. Mac OS X stays as it is, and a short menu lets you choose at each start.
 - **On the whole disk,** which erases it.
@@ -98,7 +97,21 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 
 ## Test results
 
-In QEMU, on 24 December 2026, with the alpha disc.
+In QEMU, on 27 December 2026, with the very file of the 0.2.0 alpha or its twin with a serial console.
+
+| Mac | How it was started | Desktop | Self-test |
+|---|---|---|---|
+| G5 | from the menu | yes | all right |
+| G4 | from the menu | yes | all right |
+| G4 with a GeForce2 MX | *with 3D* | yes | all right but for the network, and [43 of 43 test scenes](graphics/README.md) |
+| G4 with a GeForce2 MX | as in the menu's first entry | yes | all right but for the network |
+| G4 with another chip | *with 3D* | yes | the processor draws |
+
+The emulated Mac with the GeForce2 MX has no network card. The last test was made with a build that differs only in the keyboard shortcuts.
+
+### The first alpha
+
+In QEMU, on 24 December 2026, with the 0.1.0 alpha. What isn't in the table above was not repeated with 0.2.0.
 
 | Mac | How it was started | Desktop | Self-test |
 |---|---|---|---|
@@ -118,7 +131,7 @@ The self-test checks clearing and copying memory at every size and place, encryp
 
 ### The installer
 
-In QEMU, on 26 December 2026, with a disc made after the alpha.
+In QEMU. The last two with the 0.2.0 alpha itself, on 27 December 2026, the others the day before with discs made on the way to it.
 
 | Mac | Disk before | Installed | Starts from its own disk | Self-test there |
 |---|---|---|---|---|
@@ -128,10 +141,12 @@ In QEMU, on 26 December 2026, with a disc made after the alpha.
 | G5 | empty, and once more with that Linux on it | whole disk | yes | the first time, the windows had no frames; mended, and all right the second time |
 | G5 | Mac OS X 10.5 and Linux | whole disk, both deleted | yes | all right |
 | G5 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| G5 | empty | whole disk | yes | all right |
 
-Beside Mac OS X, its partition was the same bit for bit after installing, on both Macs. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
+Beside Mac OS X, its partition was the same bit for bit after installing, each time. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
 
-The last of these installations was made with the newest state of the installer. After it, only the ring that shows where the keyboard is and the icon on the disc's desktop were changed, and both were looked at again. The disc's own start-up menu led into the installer on both Macs.
+The disc's own start-up menu led into the installer on both Macs.
 
 Two things the emulator can't show, because its firmware isn't Apple's. It doesn't keep the new start-up disk, so the tests gave it that by hand. And it lacks a word that the short start-up menu needs, which the tests added.
 
@@ -150,6 +165,7 @@ The emulated Macs took four to seven minutes to the desktop, four or five at onc
 
 - **One set of programs:** Debian's 32-bit PowerPC packages, unchanged, from one dated copy (`system/date`). They run on a G5 too.
 - **Three screen drivers from G4 Linux,** for Radeon, GeForce and plain screens. Debian's stay black on a screen that the firmware left with 256 colours, as a real Mac's does.
+- **One 3D driver of its own,** for the GeForce2 MX: Debian's Mesa no longer has one. It is used only on such a card, and only with the menu's entry *with 3D*.
 - **Two kernels:** the G4's is G4 Linux's. The G5's is Linux 7.3.9 with those of G4 Linux's patches that make sense on a G5 and two of our own (`kernel/patches`), which give the iMac G5 fan control and a picture with safe graphics. More on both in [the earlier disc's page](docs/installer-disc.md#two-faults-fixed).
 - **The start-up picture** is G4 Linux's (`splash/`), with the letters of the Mac it runs on. The *3* and the *5* are drawn with the strokes and corners of G4 Linux's *G*. The kernel tells the program the processor's family, and that picks the letters: 740 to 750GX give G3, 7400 to 7448 give G4, 970 to 970GX give G5. A G3 can't be started yet, so its picture comes from the menu.
 - **The letters are the same everywhere:** `ppc-generation` picks them for the login window, the menu and *About This Mac* too.
@@ -163,6 +179,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, starte
 |---|---|
 | `build/fetch.sh`, `tools.sh`, `unpack.sh`, `kernel.sh` | G4 Linux's disc, the tools and the G5's kernel, as for [the earlier disc](docs/installer-disc.md#building-it) |
 | `styles/build.sh` | the three styles and the installer's window, as `looks.tar` |
+| `graphics/amber.sh` | the GeForce2 MX's 3D driver |
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |
@@ -177,10 +194,11 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, starte
 - The wallpaper in the earlier disc's screenshots: Aoraki / Mount Cook at sunset, by Pseudopanax (English Wikipedia), CC BY 3.0, from G4 Linux.
 - The typeface on the start-up pictures: Inter, SIL Open Font License 1.1.
 - In the three styles: the Greybird theme and elementary Xfce icons from Debian, the WhiteSur icons, Fluent theme and Fluent icons by Vince Liuice, and the typefaces Inter and Open Sans. Their licences are in [styles](styles/README.md). The wallpapers there are this project's own.
+- [Mesa](https://mesa3d.org/) 21.3.9 "Amber": the GeForce2 MX's 3D driver, with repairs by G4 Linux and this project.
 - The Linux kernel, GRUB, XFCE and Gentoo.
 - Firmware for Radeon chips and USB Wi-Fi adapters, from linux-firmware, under the licences in `system/firmware-licences`. It isn't free software for the most part, but may be passed on.
 - Where the source code of everything on the disc is: [SOURCES.md](system/SOURCES.md).
 
-The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c`, which is GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), and the pictures: `live/splash/g3.svg`, `g5.svg` and those in `styles/marks` are G4 Linux's mark, with another digit for the G3 and G5, and like it, and the screenshots, CC BY-SA 4.0.
+The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c`, which is GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), `graphics/patches`, which are MIT like Mesa, and the pictures: `live/splash/g3.svg`, `g5.svg` and those in `styles/marks` are G4 Linux's mark, with another digit for the G3 and G5, and like it, and the screenshots, CC BY-SA 4.0.
 
 Developed with Claude, an AI from Anthropic. An independent project, not affiliated with G4 Linux, Debian, Apple or Microsoft. Mac, Power Mac and iMac are trademarks of Apple.

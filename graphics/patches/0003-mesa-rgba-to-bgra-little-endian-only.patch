@@ -1,0 +1,72 @@
+Mesa Amber 21.3.9: RGBA textures' colours in their right places on big-endian
+
+Mesa's own fix, 677a3053 "mesa: Fix format transform on big endian platforms" (merged January
+2023, issue 6001), which the amber branch never got. convert_ubyte_rgba_to_bgra() exchanges
+red and blue by shifting 32-bit words, which is right only where red is the lowest byte. On
+big-endian the channels of GL_RGBA, GL_UNSIGNED_BYTE pictures ended up in the wrong places when
+the driver stores them as MESA_FORMAT_B8G8R8A8_UNORM, as nouveau_vieux does. Added to Mesa's
+fix: the function itself is left out on big-endian, where nothing uses it any more.
+
+This file is shared with r100 and r200. Going by the source they store textures in another
+format on big-endian, so storing one doesn't take this path; not tried on them.
+
+Checked only on an emulated GeForce2 MX (NV11, big-endian).
+
+diff --git a/src/mesa/main/format_utils.c b/src/mesa/main/format_utils.c
+index 75f6b67..6eee5c9 100644
+--- a/src/mesa/main/format_utils.c
++++ b/src/mesa/main/format_utils.c
+@@ -26,6 +26,7 @@
+ 
+ #include "errors.h"
+ #include "format_utils.h"
++#include "util/u_endian.h"
+ #include "glformats.h"
+ #include "format_pack.h"
+ #include "format_unpack.h"
+@@ -195,6 +196,7 @@ _mesa_compute_rgba2base2rgba_component_mapping(GLenum baseFormat, uint8_t *map)
+  * Special case conversion function to swap r/b channels from the source
+  * image to the dest image.
+  */
++#if UTIL_ARCH_LITTLE_ENDIAN
+ static void
+ convert_ubyte_rgba_to_bgra(size_t width, size_t height,
+                            const uint8_t *src, size_t src_stride,
+@@ -245,6 +247,7 @@ convert_ubyte_rgba_to_bgra(size_t width, size_t height,
+       }
+    }
+ }
++#endif
+ 
+ 
+ /**
+@@ -356,11 +359,13 @@ _mesa_format_convert(void *void_dst, uint32_t dst_format, size_t dst_stride,
+                dst += dst_stride;
+             }
+             return;
++#if UTIL_ARCH_LITTLE_ENDIAN
+          } else if (dst_array_format == BGRA8_UBYTE &&
+                     src_format == MESA_FORMAT_R8G8B8A8_UNORM) {
+              convert_ubyte_rgba_to_bgra(width, height, src, src_stride,
+                                         dst, dst_stride);
+              return;
++#endif
+          } else if (dst_array_format == RGBA32_UINT &&
+                     _mesa_is_format_unsigned(src_format)) {
+             assert(_mesa_is_format_integer_color(src_format));
+@@ -387,11 +392,14 @@ _mesa_format_convert(void *void_dst, uint32_t dst_format, size_t dst_stride,
+          } else if (src_array_format == RGBA8_UBYTE) {
+             assert(!_mesa_is_format_integer_color(dst_format));
+ 
++#if UTIL_ARCH_LITTLE_ENDIAN
+             if (dst_format == MESA_FORMAT_B8G8R8A8_UNORM) {
+                convert_ubyte_rgba_to_bgra(width, height, src, src_stride,
+                                           dst, dst_stride);
+             }
+-            else {
++            else
++#endif
++            {
+                for (row = 0; row < height; ++row) {
+                   _mesa_pack_ubyte_rgba_row(dst_format, width, src, dst);
+                   src += src_stride;

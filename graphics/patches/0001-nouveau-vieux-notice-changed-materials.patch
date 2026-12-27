@@ -1,0 +1,26 @@
+nouveau_vieux (Mesa Amber 21.3.9): notice a material that has changed
+
+A glMaterial call between two draws was missed: the second was drawn with the first one's
+material. Mesa's core says that a material changed with _NEW_MATERIAL. The driver waits for
+_NEW_CURRENT_ATTRIB together with _NEW_LIGHT, and since Mesa's 93c74193 (February 2021, "be
+precise about when to set _NEW_CURRENT_ATTRIB and _NEW_MATERIAL") a material no longer sets
+the first of these. Not a matter of byte order: going by the source, it is the same on any
+computer with an NV1x or NV2x.
+
+Checked only on an emulated GeForce2 MX (NV11, big-endian): g4gltest's vbo-lit was wrong in
+24% of the picture, and is right after.
+
+--- a/src/mesa/drivers/dri/nouveau/nouveau_state.c
++++ b/src/mesa/drivers/dri/nouveau/nouveau_state.c
+@@ -478,8 +478,9 @@
+ 	if (new_state & _NEW_VIEWPORT)
+ 		context_dirty(ctx, VIEWPORT);
+ 
+-	if (new_state & _NEW_CURRENT_ATTRIB &&
+-	    new_state & _NEW_LIGHT) {
++	if (new_state & _NEW_MATERIAL ||
++	    (new_state & _NEW_CURRENT_ATTRIB &&
++	     new_state & _NEW_LIGHT)) {
+ 		context_dirty(ctx, MATERIAL_FRONT_AMBIENT);
+ 		context_dirty(ctx, MATERIAL_BACK_AMBIENT);
+ 		context_dirty(ctx, MATERIAL_FRONT_DIFFUSE);

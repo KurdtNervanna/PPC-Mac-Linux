@@ -45,7 +45,9 @@ As of 27 December 2026.
 
 1. Burn the `.iso` file to a CD-R or DVD-R. A DVD is faster.
 2. Put it in the Mac and hold **C** while it starts.
-3. Leave the menu on its first entry. It starts by itself after 15 seconds.
+3. Choose in the menu:
+   - *install* opens [the installer](#installing-it). It starts by itself after 15 seconds, changes nothing before its last page, and *Look around first* leads to the desktop.
+   - *try/install*, one down, starts the desktop from the disc. *Install Linux* is there too.
 
 The desktop comes up without a password. The first start takes some minutes, as everything is read from the disc.
 

@@ -54,8 +54,8 @@ mkdir -p $T/bin $T/small/boot/grub; cp -r iso/System iso/ppc iso/mach_kernel $T/
 printf '#!/bin/sh\nfor a; do c="$a/boot/grub/powerpc-ieee1275/core.elf"; [ ! -f "$c" ] || cp -r %s/. "$a/" || exit 1; done\nexec /usr/bin/xorriso "$@"\n' $T/small > $T/bin/xorriso; chmod 755 $T/bin/xorriso
 disc() { # NAME MORE-ARGUMENTS
   local s=$T/cd-$1 g; mkdir -p $s/boot/grub/powerpc-ieee1275 $s/boot/g4 $s/boot/g5 $s/linux; ln $F/system.sfs $s/linux/; cp $H/SOURCES.md $s/; ln iso/boot/vmlinux $s/boot/g4/; ln kout/vmlinux $s/boot/g5/; for g in g4 g5; do ln $T/$g.xz $s/boot/$g/initramfs.xz; sed "s|^\(\s*linux .*\)\$|\1${2:+ $2}|" $H/$g.cfg > $s/boot/grub/$g.cfg; done
-  cp $H/grub.cfg $s/boot/grub/; cp $T/g5cpu.mod $s/boot/grub/powerpc-ieee1275/; cp $P/g3.png $s/boot/grub/; [ -z "$2" ] || sed -i 's/^set timeout=.*/set timeout=2/' $s/boot/grub/g?.cfg
-  for g in g4 g5; do start $g $s/start$g "$(sed -n 's|^\s*linux /boot/g./vmlinux ||p' $s/boot/grub/$g.cfg | head -1)"; done
+  cp $H/grub.cfg $s/boot/grub/; cp $T/g5cpu.mod $s/boot/grub/powerpc-ieee1275/; cp $P/g3.png $s/boot/grub/; [ -z "$2" ] || sed -i 's/^set timeout=.*/set timeout=2/; s/^set default=.*/set default=1/' $s/boot/grub/g?.cfg
+  for g in g4 g5; do start $g $s/start$g "$(sed -n '/ppc.install/d; s|^\s*linux /boot/g./vmlinux ||p' $s/boot/grub/$g.cfg | head -1)"; done
   grub-mkrescue -d sys/usr/lib/grub/powerpc-ieee1275 --compress=xz --xorriso=$T/bin/xorriso -o out/$1.part $s -- -volid PPCMACLINUX -find /startg4 -exec sort_weight 5 -- -find /startg5 -exec sort_weight 4 -- > $T/$1.log 2>&1 || { tail -5 $T/$1.log; return 1; }
   python3 -I g4src/forge/usb-map.py out/$1.part; mv out/$1.part out/$1; }
 disc ppc-mac-linux-test.iso "" & a=$!; disc p.iso "console=ttyS0 console=tty0 ppc.test=/dev/ttyS0 modprobe.blacklist=bochs ${TESTARGS:-}" & b=$!; wait $a; wait $b; say "discs written"

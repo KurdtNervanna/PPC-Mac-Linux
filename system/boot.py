@@ -1,7 +1,7 @@
 # In the container of build/: starts the disc in emulated Macs, several at once. boot.py SECONDS NAME[@IMAGE][=STEPS]...: pictures and logs in boot/n-NAME/.
 # NAME says which Mac and how: g4... or g5... or g3..., and in it "grub" (the disc's own menu), "file" (startg4, startg5), "usb" (the image as a USB stick),
 # "eight" (256 colours, as a real Mac's firmware leaves the screen), "nofb" (the firmware makes no picture), "final" (the disc as it is given out, no serial console),
-# "install" (the menu's entry that starts the installer), "own" (no disc: the Mac starts from its disk, by the words in boot/IMAGE.boot), "ask" (a root shell on the serial console, for ask.py), else the kernel directly, with the 2d or safe picture of the menu's first entry. IMAGE: the Mac's own disk, a file in boot/. STEPS: what to try once the desktop is up (root/usr/libexec/ppc/test).
+# "install" (the menu's entry that starts the installer), "own" (no disc: the Mac starts from its disk, by the words in boot/IMAGE.boot), "ask" (a root shell on the serial console, for ask.py), else the kernel directly, with the words of the menu's "try/install". IMAGE: the Mac's own disk, a file in boot/. STEPS: what to try once the desktop is up (root/usr/libexec/ppc/test).
 import os, re, socket, subprocess, sys, threading, time
 G = "/w/ppc/g5l"; T = G + "/deb3/tmp"
 def word(f):    # The menu beside Mac OS X starts everything with $boot. A Mac's firmware has that word, the emulator's hasn't: so it's put into the menu, over the lines about the menu itself
@@ -27,7 +27,7 @@ def one(a, secs):
     elif "file" in n: q += ["-prom-env", "auto-boot?=true", "-prom-env", "boot-device=cd:,\\start" + g]
     elif g == "g3" or "ask" not in n and re.search("grub|final|eight|nofb", n): q += ["-boot", "d"]
     else:
-        arg = re.search(r"linux \S+ (.*)", open("%s/proj/system/%s.cfg" % (G, g)).read()).group(1) + " console=ttyS0 console=tty0" + ("" if "ask" in n else " ppc.test=/dev/ttyS0") + " modprobe.blacklist=bochs" + (" systemd.debug_shell=ttyS0 systemd.mask=serial-getty@ttyS0.service" if "ask" in n else "") + (" ppc.install" if "install" in n else "") + (" ppc.steps=" + steps if steps else "")
+        arg = [a for a in re.findall(r"linux \S+ (.*)", open("%s/proj/system/%s.cfg" % (G, g)).read()) if "ppc.install" not in a][0] + " console=ttyS0 console=tty0" + ("" if "ask" in n else " ppc.test=/dev/ttyS0") + " modprobe.blacklist=bochs" + (" systemd.debug_shell=ttyS0 systemd.mask=serial-getty@ttyS0.service" if "ask" in n else "") + (" ppc.install" if "install" in n else "") + (" ppc.steps=" + steps if steps else "")
         q += ["-kernel", G + ("/iso/boot/vmlinux" if g == "g4" else "/kout/vmlinux"), "-initrd", "%s/%s.xz" % (T, g), "-append", arg]
     p = subprocess.Popen(q, stdout=open(d + "/qemu.out", "w"), stderr=subprocess.STDOUT); t0 = time.time(); done = 0; seen = 0; end = "time is up"
     def hmp(c):

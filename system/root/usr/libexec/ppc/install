@@ -177,9 +177,9 @@ menu() {
 	local c=$CD/boot/grub/$GEN.cfg extra= w; for w in $(cat /proc/cmdline); do case $w in console=*|modprobe.blacklist=*|systemd.debug_shell=*|systemd.mask=*) extra="$extra $w" ;; esac; done	# (tests in QEMU)
 	awk -v k="/boot/vmlinux-$KR" -v i="/boot/initramfs-$KR.xz" -v root="root=UUID=$UUID ro" -v extra="$extra" -v now=" $(cat /proc/cmdline) " '
 		function same(l, w, n, j, c) {n = split(l, w, " "); for (j = 3; j <= n; j++) if (w[j] ~ /^(ppc.graphics|maxcpus|video|radeon.tv|.*modeset)=/) {if (!index(now, " " w[j] " ")) return -1; c++}; return c + 0}
-		/^menuentry/ {e = $0; next} e != "" && /^}/ {if (e !~ /ppc.install/) {all[n] = e "\n}"; if (score > best) {best = score; first = n}; n++}; e = ""; next}
+		/^menuentry/ {sub(/try\/install[^"]*/, "start"); e = $0; next} e != "" && /^}/ {if (e !~ /ppc.install/) {all[n] = e "\n}"; if (score > best) {best = score; first = n}; n++}; e = ""; next}
 		e != "" && $1 == "linux" {score = same($0); sub(/\/boot\/[^ ]*\/vmlinux/, k " " root); if (extra != "" && !index($0, extra)) $0 = $0 extra} e != "" && $1 == "initrd" {sub(/\/boot\/[^ ]*$/, i)} e != "" {e = e "\n" $0}
-		BEGIN {best = -1; first = 0} END {print "# The start-up menu, written by the installer. It can be changed by hand: nothing writes it again.\nset timeout=4\nset default=0\n" all[first]; for (j = 0; j < n; j++) if (j != first) print all[j]}' "$c" > $T/boot/grub/grub.cfg
+		BEGIN {best = -1; first = n = 0} END {print "# The start-up menu, written by the installer. It can be changed by hand: nothing writes it again.\nset timeout=4\nset default=0\n" all[first]; for (j = 0; j < n; j++) if (j != first) print all[j]}' "$c" > $T/boot/grub/grub.cfg
 	grep -q "root=UUID=$UUID" $T/boot/grub/grub.cfg || fail "The start-up menu couldn't be written."
 }
 boot() {

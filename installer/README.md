@@ -16,7 +16,7 @@ It puts the system of the disc on the Mac's own disk, on a G4 and a G5 alike. Li
 4. **Look:** Linux, Mac or Windows 11, light or dark.
 5. **Install:** everything once more on one page. Only the button there changes the disk.
 
-There are two ways to open it: *install Linux on this Mac's disk* in the disc's start-up menu (go down with the arrow key, or with `v` if that does nothing), or *Install Linux* on the desktop.
+There are two ways to open it: *install Linux on this Mac's disk*, the first entry of the disc's start-up menu, or *Install Linux* on the desktop (*try/install*, the second entry). *Look around first* on its first page leads from there to the desktop.
 
 ### Beside Mac OS X
 

@@ -1,6 +1,6 @@
 # Graphics: which driver a Mac gets, and 3D
 
-The disc looks at the Mac's graphics chip and chooses by itself, on a G4 and on a G5: the kernel's driver, the screen server's, and the one that draws 3D. **None of it has run on a real Mac yet.** The GeForce2 MX was tried in an emulator, which has none of the other chips. For those, only the choice itself was tested.
+The disc looks at the Mac's graphics chip and chooses by itself, on a G4 and on a G5: the kernel's driver, the screen server's, and the one that draws 3D. **None of it has run on a real Mac yet.** The GeForce2 MX and the Rage 128 were tried in an emulator, which has none of the other chips. For those, only the choice itself was tested.
 
 | Chip | Some of the Macs | 3D driver | How sure is it? |
 |---|---|---|---|
@@ -11,7 +11,7 @@ The disc looks at the Mac's graphics chip and chooses by itself, on a G4 and on 
 | Radeon 7000 to 9200 | Mac mini, most iBook G4s, some eMacs, PowerBooks and Power Mac G4s | Mesa Amber, with a repair by G4 Linux | not tried, and the repair neither |
 | Radeon 9500 to 9800, X600 | later PowerBooks, iBooks and eMacs, iMac G5, Power Mac G5 | today's Mesa | not tried |
 | Radeon X800, X850, X1900 | cards for the Power Mac G5 | today's Mesa; the two firmware files they need are on the disc | not tried |
-| Rage 128 | first Power Mac G4s, the Cube, first Titanium | none exists any more: the processor draws, slowly | works in an emulator, on another chip |
+| Rage 128 | first Power Mac G4s, the Cube, first Titanium | none exists any more: the processor draws, slowly | works in an emulator |
 
 **If the screen stays dark or looks wrong,** start again with *safe graphics*, the third entry of the menu. If only windows or programs look wrong, take *without 3D*.
 

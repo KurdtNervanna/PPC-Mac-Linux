@@ -2,6 +2,8 @@
 
 **A modern Linux for Power PC Macs with a G4 or a G5: one disc that reads which processor the Mac has and starts the right system by itself.**
 
+Working name: **project0G**. The final name is still open.
+
 <p align="center">
   <img src="shots/start-g3.png" width="32%" alt="Start-up picture on a G3">
   <img src="shots/start-g4.png" width="32%" alt="Start-up picture on a G4">
@@ -171,7 +173,7 @@ The emulated Macs took four to seven minutes to the desktop, four or five at onc
 
 ## Building it
 
-Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, started with `~/xnux86` mounted as `/w`, and a Debian one named `ppcsys`, with this folder as `/p` and `~/xnux86/ppc/g5l` as `/g`. PowerPC programs run there through `qemu-user` 11.1 or newer; with 8.2, systemd's own tools break off.
+Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, started with `~/project0G` mounted as `/w`, and a Debian one named `ppcsys`, with this folder as `/p` and `~/project0G/ppc/g5l` as `/g`. PowerPC programs run there through `qemu-user` 11.1 or newer; with 8.2, systemd's own tools break off.
 
 | Step | What it does |
 |---|---|

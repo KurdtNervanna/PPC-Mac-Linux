@@ -1,8 +1,8 @@
 #!/bin/bash
-# In WSL: fetch G4 Linux 27's disc and sources, and the kernel's, into ~/xnux86/ppc/g5l/dl, and check each one:
+# In WSL: fetch G4 Linux 27's disc and sources, and the kernel's, into ~/project0G/ppc/g5l/dl, and check each one:
 # the disc against G4 Linux's signed list, the kernel against kernel.org's. Safe to run again: whole files are kept.
 set -euo pipefail
-W=~/xnux86/ppc/g5l; mkdir -p $W/dl; cd $W/dl
+W=~/project0G/ppc/g5l; mkdir -p $W/dl; cd $W/dl
 B=https://github.com/G4-Linux/G4-Linux/releases/download/v2027; K=https://cdn.kernel.org/pub/linux/kernel/v7.x; V=7.3.9
 FPR=791FFE9BCB8C8890542AA3528A4FBFA962F6DEBC	# from G4 Linux's README
 get() { [ -s "$2" ] || { curl -fsSL --retry 3 --max-time 1000 -o "$2.part" "$1" && mv "$2.part" "$2"; }; }

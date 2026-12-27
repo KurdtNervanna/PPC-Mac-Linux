@@ -131,7 +131,7 @@ One thing differs for programs: a G5's cache lines are 128 bytes, a G4's 32. An 
 
 ## Building it
 
-Needs Linux (or WSL) and an Ubuntu container in Docker named `xnux86`, started with `~/xnux86` mounted as `/w`. Each step's log is in `~/xnux86/ppc/g5l/logs`.
+Needs Linux (or WSL) and an Ubuntu container in Docker named `project0G`, started with `~/project0G` mounted as `/w`. Each step's log is in `~/project0G/ppc/g5l/logs`.
 
 | Step | What it does |
 |---|---|
@@ -140,9 +140,9 @@ Needs Linux (or WSL) and an Ubuntu container in Docker named `xnux86`, started w
 | `bash build/in.sh unpack.sh` | unpacks G4 Linux's disc |
 | `bash build/in.sh kernel.sh` | the kernel. Never run two at once: they share a folder |
 | `bash build/in.sh pre.sh` | quick checks without starting anything |
-| `bash build/in.sh disc.sh` | the disc (25 seconds), in `~/xnux86/ppc/g5l/out` |
+| `bash build/in.sh disc.sh` | the disc (25 seconds), in `~/project0G/ppc/g5l/out` |
 | `bash build/in.sh faults.sh`, then `faults-boot.py` | the two faults, with and without the fixes. Run `kernel.sh` again afterwards |
-| `bash build/in.sh boot.py 900 grub usb` | starts the disc in QEMU as a G5, with pictures in `~/xnux86/ppc/g5l/boot`; `start` is without the menu |
+| `bash build/in.sh boot.py 900 grub usb` | starts the disc in QEMU as a G5, with pictures in `~/project0G/ppc/g5l/boot`; `start` is without the menu |
 | `bash build/in.sh boot.py 9000 inst` | installs on an emulated G5 by itself, 25 to 45 minutes. `gui` is for the graphical installer, by hand |
 | `bash build/in.sh chkdisk.sh inst` | reads the installed disk without starting it, and checks what is on it |
 | `bash build/in.sh boot.py 1500 disk` | starts an emulated G5 from that disk |

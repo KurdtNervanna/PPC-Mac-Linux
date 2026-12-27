@@ -115,7 +115,7 @@ Step 1 matters most, because nothing here has run on a real Mac yet.
 
 ## To decide later
 
-- **A name for the system.** The disc is called PPC-Mac-Linux for now, like this project.
+- **A name for the system.** Its working name is *project0G*. The disc and this page are called PPC-Mac-Linux until the name is settled.
 - **Where the packages are kept**, once others are to use it.
 - **The smallest Mac:** for example 512 MB of memory as the least, and 1 GB as advised. LibreOffice and the browser need the 1 GB.
 

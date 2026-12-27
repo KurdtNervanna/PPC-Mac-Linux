@@ -12,7 +12,7 @@ if [ "$want" != "$(cat $S/.patched 2>/dev/null)" ]; then
     patch -d $S -p1 -s --no-backup-if-mismatch < $p && echo "applied:  $n"; done
   echo "$want" > $S/.patched
 fi
-export CCACHE_DIR=$G/ccache CCACHE_MAXSIZE=6G KBUILD_BUILD_USER=g5linux KBUILD_BUILD_HOST=xnux86
+export CCACHE_DIR=$G/ccache CCACHE_MAXSIZE=6G KBUILD_BUILD_USER=g5linux KBUILD_BUILD_HOST=project0G
 mkdir -p $O; M="make -C $S O=$O ARCH=powerpc CROSS_COMPILE=powerpc-linux-gnu-"
 F=$(ls $H/config/*.config | grep -v 10-lowmem)
 $M -s g5_defconfig; $S/scripts/kconfig/merge_config.sh -m -O $O $O/.config $F $P/config/*.config > $O/merge.log

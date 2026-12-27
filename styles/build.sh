@@ -15,5 +15,6 @@ for m in ":G4" "-dark:G4-Dark"; do mkdir -p $I/PPC-Mac${m%:*}; sed "s/^Name=.*/N
 for m in ":light" "-dark:dark"; do cp -r $S/icons/Fluent-${m#*:} $I/PPC-Fluent${m%:*}; sed -i "s/^Name=.*/Name=PPC-Fluent${m%:*}/" $I/PPC-Fluent${m%:*}/index.theme; done
 find $I -name icon-theme.cache -delete; sh icons.sh $I
 C="${CC:-cc} -O2 -Wall -Wno-unused-parameter ${GTKFLAGS:-$(pkg-config --cflags gtk+-3.0 gio-unix-2.0)}"; B=${GTKLIBS:-$(pkg-config --libs gtk+-3.0 gio-unix-2.0 gmodule-2.0)}
-$C -o $O/usr/bin/ppc-start ppc-start.c $B; $C -o $O/usr/bin/ppc-appearance ppc-appearance.c $B; $C -o $O/usr/bin/ppc-set ppc-set.c $B; $C -shared -fPIC -o $L/libppc-panel-module.so ppc-panel-module.c $B
+$C -o $O/usr/bin/ppc-start ppc-start.c $B; $C -o $O/usr/bin/ppc-appearance ppc-appearance.c $B; $C -o $O/usr/bin/ppc-set ppc-set.c $B; N=$(mktemp -d); python3 -I ../installer/world.py $N/world.h; $C -I$N -o $O/usr/bin/ppc-installer ../installer/ppc-installer.c $B -lm; rm -r $N
+$C -shared -fPIC -o $L/libppc-panel-module.so ppc-panel-module.c $B
 echo "built: $(find $O -type f | wc -l) files, $(du -sh $O | cut -f1)"

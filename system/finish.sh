@@ -21,7 +21,8 @@ cat > $R/finish.sh <<'S'
 set -e; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 HOME=/root
 echo mac > /etc/hostname; printf '127.0.0.1\tlocalhost\n127.0.1.1\tmac\n::1\tlocalhost ip6-localhost ip6-loopback\n' > /etc/hosts; printf '# On the disc: nothing to mount\n' > /etc/fstab
 sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen; locale-gen > /dev/null; echo LANG=en_US.UTF-8 > /etc/default/locale; ln -sf ../default/locale /etc/locale.conf
-for g in sudo audio video input netdev plugdev cdrom render; do getent group $g > /dev/null && G=${G:+$G,}$g; done; useradd -m -c "Live" -s /bin/bash -G $G live; passwd -d live > /dev/null; passwd -l root > /dev/null
+for g in sudo audio video input netdev plugdev cdrom render; do getent group $g > /dev/null && G=${G:+$G,}$g; done; useradd -m -c "Live" -s /bin/bash -G $G live; passwd -d live > /dev/null; install -d -o live -g live /home/live/Desktop; install -o live -g live -m 755 /usr/share/applications/ppc-installer.desktop /home/live/Desktop/; install -d -o live -g live /home/live/.config /home/live/.config/libfm; printf '[config]\nquick_exec=1\n' > /home/live/.config/libfm/libfm.conf; chown live:live /home/live/.config/libfm/libfm.conf;	# (it opens at once, without a question about running it)
+passwd -l root > /dev/null
 systemctl -q enable ppc-splash ppc-splash-poweroff ppc-splash-reboot ppc-hardware ppc-graphics ppc-test lightdm NetworkManager systemd-timesyncd; systemctl -q set-default graphical.target
 systemctl -q mask proc-sys-fs-binfmt_misc.automount NetworkManager-wait-online.service e2scrub_reap.service	# (this kernel has no autofs; nothing here has to wait for the network; the disc has no LVM)
 sed 's/ network.target//' /usr/lib/systemd/system/systemd-user-sessions.service > /etc/systemd/system/systemd-user-sessions.service	# the desktop doesn't wait for the network either

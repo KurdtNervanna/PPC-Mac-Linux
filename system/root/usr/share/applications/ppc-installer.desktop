@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Linux
+Comment=Put Linux on this Mac's own disk
+Exec=ppc-installer
+Icon=ppc-installer
+Categories=System;
+Keywords=install;disk;setup;

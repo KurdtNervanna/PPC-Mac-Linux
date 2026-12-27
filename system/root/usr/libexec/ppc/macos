@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Mac OS X and Mac OS 9 beside Linux, and the choice of them as the Mac starts. From G4 Linux's g4-macos-boot, where more is explained: GRUB can start only
+# Linux on these Macs, but the firmware can start all of them, from a small script. So with a Mac OS on the disk, that script is a short menu.
+#	macos --detect DISK		each Mac OS on the disk: "macosx|macos9 DEVICE NUMBER NAME"
+#	macos --script BOOT DISK	that menu, for those lines from standard input. BOOT: Linux's start-up partition, DISK: the disk, both in the firmware's words ("hd:3", "hd")
+#	macos --plain			the script without a menu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+name() {	# "Mac OS X 10.5.8 (Leopard)"
+	v=$(sed -n '/<key>ProductVersion<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' "$1/System/Library/CoreServices/SystemVersion.plist" 2> /dev/null | head -n 1)
+	case $v in 10.0*) c=Cheetah ;; 10.1*) c=Puma ;; 10.2*) c=Jaguar ;; 10.3*) c=Panther ;; 10.4*) c=Tiger ;; 10.5*) c=Leopard ;; *) c= ;; esac; echo "Mac OS X${v:+ $v}${c:+ ($c)}"
+}
+# Mac OS 9 starts by itself only on the G4s of before 2003
+os9() { case $({ tr -d '\0' < /proc/device-tree/model; } 2> /dev/null) in PowerBook[123],*|PowerMac[235],*|PowerMac4,[12]) return 0 ;; esac; return 1; }
+detect() {
+	m=$(mktemp -d) || return 1
+	for p in "$1"[0-9]*; do [ -b "$p" ] || continue; n=${p##*[!0-9]}; [ "$n" -ge 2 ] || continue; t=$(blkid -p -o value -s TYPE "$p" 2> /dev/null); case $t in hfsplus|hfs) ;; *) continue ;; esac
+		mount -t $t -o ro "$p" "$m" > /dev/null 2>&1 || continue; c=$m/System/Library/CoreServices
+		if [ -e "$c/grub.elf" ] || [ -e "$m/yaboot" ] || [ -e "$m/ofboot.b" ]; then :	# (a Linux's start-up partition)
+		elif [ -e "$c/BootX" ] && [ -e "$c/SystemVersion.plist" ]; then echo "macosx $p $n $(name "$m")"; elif [ -e "$m/System Folder/Mac OS ROM" ] && os9; then echo "macos9 $p $n Mac OS 9"; fi
+		umount "$m"; done; rmdir "$m"; return 0
+}
+# Plain ASCII, and "<" written as "&lt;": the file is a kind of SGML, and a bare one would swallow the rest. Each start is a word that is made before anything is shown;
+# free-script gives back the memory that this file was read into, before the firmware reads the next one to the same place
+word() { printf ': start-%s " Starting %s..." type cr 100 ms free-script " %s" $boot ;\n' "$1" "$2" "$3"; }
+script() {
+	x= nine=; while read -r k d n t; do case $k in macosx) [ -n "$x" ] || { x=$n; xt=$t; } ;; macos9) [ -n "$nine" ] || nine=$n ;; esac; done
+	printf '%s\n' '<CHRP-BOOT>' '<COMPATIBLE>' 'MacRISC MacRISC3 MacRISC4' '</COMPATIBLE>' '<DESCRIPTION>' Linux '</DESCRIPTION>' '<BOOT-SCRIPT>' ': free-script " release-load-area" $find if load-base swap execute else 2drop then ;'
+	word linux Linux "$1,\\System\\Library\\CoreServices\\grub.elf"; [ -z "$x" ] || word macosx "$xt" "$2:$x,\\\\:tbxi"; [ -z "$nine" ] || word macos9 "Mac OS 9" "$2:$nine,\\\\:tbxi"
+	printf '%s\n' '" screen" output' 'cr cr' '" Linux starts in 3 seconds." type cr'; [ -z "$x" ] || echo "\" Press X for $xt.\" type cr"; [ -z "$nine" ] || echo '" Press 9 for Mac OS 9." type cr'
+	printf '%s\n' '" Press Return for Linux now, or hold Option as the Mac chimes for every disk." type cr' 'get-msecs d# 3000 +' begin 'key? if' 'key case'; [ -z "$x" ] || printf 'ascii %s of start-macosx endof\n' x X; [ -z "$nine" ] || echo 'ascii 9 of start-macos9 endof'
+	printf '%s\n' 'd# 13 of start-linux endof' endcase then 'dup get-msecs &lt;' until drop start-linux '</BOOT-SCRIPT>' '</CHRP-BOOT>'
+}
+case $1 in --detect) detect "$2" ;; --script) script "$2" "$3" ;;
+--plain) printf '%s\n' '<CHRP-BOOT>' '<COMPATIBLE>' 'MacRISC MacRISC3 MacRISC4' '</COMPATIBLE>' '<DESCRIPTION>' Linux '</DESCRIPTION>' '<BOOT-SCRIPT>' 'boot &device;:\System\Library\CoreServices\grub.elf' '</BOOT-SCRIPT>' '</CHRP-BOOT>' ;;
+*) echo "macos --detect DISK | --script BOOT DISK | --plain" >&2; exit 2 ;; esac

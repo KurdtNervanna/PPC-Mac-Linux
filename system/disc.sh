@@ -21,6 +21,14 @@ if [ "$1" = parts ]; then
   $S/mkwords sys/etc/os-release $i say "$(words SLOW)" "$(words STAYS_ON)" "$(words NO_RESTART)" > $S/down.h
   C="${X}gcc -m32 -mcpu=powerpc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -static -s"
   $C -o $P/root/usr/bin/ppc-splash $S/g4-splash.c -lm; $C -o $P/root/usr/bin/ppc-splash-down $S/g4-splash-down.c -lm; $C -DNO_WORDS -o $S/first $S/g4-splash.c -lm
+  # for the installer (root/usr/libexec/ppc/install): what an installed system starts with. GRUB with the modules that find it (its ID takes the zeros' place there),
+  # and for each kernel a small archive: init-disk, the first picture, and the driver of a G5's own disks (all others are in the kernels)
+  B=$P/root/usr/lib/ppc/boot; M=sys/usr/lib/grub/powerpc-ieee1275; mkdir -p $B/grub $P/root/usr/share/ppc; cp $M/*.mod $M/*.lst $B/grub/; printf 'search.fs_uuid 00000000-0000-4000-8000-000000000000 root\nset prefix=($root)/boot/grub\n' > $P/disk.cfg
+  grub-mkimage -d $M -O powerpc-ieee1275 -c $P/disk.cfg -p /boot/grub -o $B/grub.elf part_apple ext2 search_fs_uuid normal configfile linux echo test sleep true boot; grep -qa 00000000-0000-4000 $B/grub.elf
+  for g in g4 g5; do I=$P/disk-$g; mkdir -p $I/{bin,dev,proc,sys,lib,mnt/root}; cp ird/bin/busybox $I/bin/; cp $S/first $I/bin/ppc-splash; cp $H/init-disk $I/init; chmod 755 $I/init; cp -a ird/dev/. $I/dev/ 2>/dev/null || true; [ $g = g4 ] || cp $(find $P/root/usr/lib/modules/$g5 -name sata_svw.ko) $I/lib/
+    qemu-ppc-static $I/bin/busybox sh -n $I/init; b=" $(qemu-ppc-static $I/bin/busybox --list | tr "\n" " ")"; for c in cttyhack switch_root linux32 setsid insmod findfs chroot; do [[ $b == *" $c "* ]] || { echo "busybox has no $c"; exit 1; }; done
+    (cd $I && find . -print0 | sort -z | cpio --null -o -H newc --quiet --owner 0:0) | xz --check=crc32 --lzma2=preset=6,dict=1MiB > $B/$g.xz; done
+  cat $L/models.txt sys/usr/share/g4linux/models.txt > $P/root/usr/share/ppc/models.txt
   # a G3 can't be started yet: the same picture with its letters, shown by GRUB (grub.cfg)
   gcc -std=gnu99 -O2 -DNO_WORDS -Wno-unused-function -o $S/render $S/render.c -lm; G4LINUX_MARK=3 $S/render 1024 768 32 100 $S/g3.ppm; python3 -I $L/g3.py $S/g3.ppm $i $P/g3.png
   say "parts: modules $g4 and $g5"; exit; fi

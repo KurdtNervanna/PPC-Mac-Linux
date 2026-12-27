@@ -1,7 +1,11 @@
 # The desktop's three styles (/usr/share/ppc-styles). Read by /etc/X11/Xsession before the desktop starts.
 export GTK_MODULES=appmenu-gtk-module:ppc-panel-module UBUNTU_MENUPROXY=1 NO_AT_BRIDGE=1 XDG_CONFIG_DIRS=/etc/xdg/ppc:/etc/xdg XDG_CURRENT_DESKTOP=XFCE
 xdg-user-dirs-update 2>/dev/null || true
-[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ppc-style" ] || ppc-style linux light || true
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ppc-style" ] || ppc-style $(cat /etc/ppc/style 2>/dev/null || echo linux light) || true	# (the installer writes down what was chosen)
 ppc-evening now || true
+# "Install" in the disc's start-up menu: the installer comes first, alone, and the desktop after it if it's closed. (On a bus of its own, so that nothing is left of it.)
+if grep -qw ppc.install /proc/cmdline && [ -x /usr/bin/ppc-installer ] && [ ! -e "$XDG_RUNTIME_DIR/ppc-installer" ]; then
+	: > "$XDG_RUNTIME_DIR/ppc-installer"; hsetroot -solid '#12141a' || true; dbus-run-session -- sh -c '/usr/libexec/ppc/frames --compositor=off > /dev/null 2>&1 & ppc-installer; kill $!; wait' || true
+fi
 # the wallpaper at once: the desktop's programs take a while on an old Mac
 w=$(sed -n 's/^wallpaper=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm/default/desktop-items-0.conf" 2>/dev/null); [ ! -f "$w" ] || hsetroot -cover "$w" || true

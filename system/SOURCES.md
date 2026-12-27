@@ -8,7 +8,7 @@ This system is free software. It is put together from the parts below; each keep
 | Kernel for a G5: Linux 7.3.9 with patches | `boot/g5` | https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.9.tar.xz, with the patches and settings in `kernel/` of this project and those of G4 Linux |
 | Kernel for a G4, GRUB, busybox: from G4 Linux 27, unchanged | `boot/g4`, `boot/grub` | https://github.com/G4-Linux/G4-Linux |
 | Screen drivers for Radeon, GeForce and plain screens (xf86-video-ati, -nouveau, -fbdev, MIT licence): from G4 Linux 27, unchanged | in `linux/system.sfs` | https://github.com/G4-Linux/G4-Linux, folder `forge/portage` |
-| Start-up pictures, desktop styles, Appearance, self-test and the scripts that build the disc | in `linux/system.sfs` | https://github.com/KurdtNervanna/PPC-Mac-Linux |
+| Start-up pictures, desktop styles, Appearance, installer, self-test and the scripts that build the disc | in `linux/system.sfs` | https://github.com/KurdtNervanna/PPC-Mac-Linux |
 | Mac style's theme | in `linux/system.sfs` | https://github.com/G4-Linux/G4-Linux |
 | Icons and theme by Vince Liuice (GPL-3.0) | in `linux/system.sfs` | https://github.com/vinceliuice/WhiteSur-icon-theme, https://github.com/vinceliuice/Fluent-icon-theme, https://github.com/vinceliuice/Fluent-gtk-theme |
 | Firmware for ATI Radeon chips and USB Wi-Fi adapters | in `linux/system.sfs` | programs for those chips, not free software for the most part, passed on under the licences in `/usr/share/doc/ppc-mac-linux/firmware-licences`. Two are free, with source code: https://github.com/chunkeey/carl9170fw (GPL-2.0) and https://github.com/qca/open-ath9k-htc-firmware |

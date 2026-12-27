@@ -27,13 +27,13 @@ if [ $mode != safe ] && grep -lis '^[[:space:]]*Section[[:space:]]*"Device"' ${O
 else printf '# Written at every start by /usr/libexec/ppc/graphics (%s; %s)\nSection "Device"\n\tIdentifier "This Mac"\n%s\nEndSection\n%s\n' "$mode" "$c" "$x" "$gl" > $O; fi
 echo "ppc: graphics $mode, $c: $(echo "$x" | sed -n 's/.*Driver "\(.*\)".*/\1/p')" > /dev/kmsg
 # the login window
-mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
+mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; s=$(tr ' ' - < /etc/ppc/style 2> /dev/null); [ -f "$D/wallpapers/$s.jpg" ] || s=linux-light; case $s in *-dark) k=-dark m=light ;; *) k= m=dark ;; esac; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
 [greeter]
-background=$D/wallpapers/linux-light.jpg
-theme-name=Greybird
-icon-theme-name=elementary-xfce
+background=$D/wallpapers/$s.jpg
+theme-name=Greybird$k
+icon-theme-name=elementary-xfce$k
 font-name=Open Sans 11
-default-user-image=$D/marks/$(ppc-generation)-dark.svg
+default-user-image=$D/marks/$(ppc-generation)-$m.svg
 round-user-image=false
 indicators=~spacer;~clock;~spacer;~power
 clock-format=%a %b %-d   %-I:%M %p

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<!-- The installer's icon: an arrow in the start-up picture's colours, going down onto a disk -->
+<defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b303c"/><stop offset="1" stop-color="#101218"/></linearGradient>
+<linearGradient id="p" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="52" y2="0"><stop offset="0" stop-color="#1fc1a0"/><stop offset=".5" stop-color="#1e8fe8"/><stop offset="1" stop-color="#7c5ce8"/></linearGradient></defs>
+<rect x="4" y="4" width="56" height="56" rx="13" fill="url(#d)"/><rect x="4.5" y="4.5" width="55" height="55" rx="12.5" fill="none" stroke="#ffffff" stroke-opacity=".16"/>
+<path d="M27 13h10v14h9.5L32 41.5 17.5 27H27Z" fill="url(#p)"/><rect x="13" y="45" width="38" height="7" rx="3.5" fill="url(#p)"/><circle cx="46.500" cy="48.500" r="1.600" fill="#ffffff"/>
+</svg>

@@ -104,14 +104,14 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 |---|---|---|
 | 1 | Try the alpha on a real G4 and a real G5 | the self-test's result is there: screen, fans, disks, network |
 | 2 | Debian under our kernels, with XFCE, on the one disc | an emulated G4 and G5 both reach the desktop, and `apt install` works: **done** |
-| 3 | Our installer for that system | both start from their own disk |
+| 3 | Our [installer](installer/README.md) for that system | both start from their own disk, alone and beside Mac OS X: **done**, in QEMU |
 | 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both: **done**, but for LibreOffice and Qt programs |
 | 5 | Dated packages and our own signed package source | an update from one date to the next works |
 | 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
 | 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later; 3D and the G3 are left out for now |
 
-Step 1 matters most, because nothing here has run on a real Mac yet. Step 3 doesn't have to wait for it.
+Step 1 matters most, because nothing here has run on a real Mac yet. The next alpha brings the installer.
 
 ## To decide later
 

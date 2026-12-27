@@ -1,6 +1,6 @@
 # The earlier disc: G4 Linux on a G4 and G5, with an installer for the G5
 
-This disc came first. It starts [G4 Linux 27](https://github.com/G4-Linux/G4-Linux) as it is on a G4, and on a G5 the same programs and desktop with a 64-bit kernel. It is **the only one with an installer so far**, and isn't offered for download: [building it](#building-it) takes a Linux computer and Docker. The [newer disc](../README.md) has Debian's programs and the desktop with three styles.
+This disc came first. It starts [G4 Linux 27](https://github.com/G4-Linux/G4-Linux) as it is on a G4, and on a G5 the same programs and desktop with a 64-bit kernel. It isn't offered for download: [building it](#building-it) takes a Linux computer and Docker. The [newer disc](../README.md) has Debian's programs and the desktop with three styles.
 
 Everything here was tried in an emulator (QEMU) on 24 December 2026, and nothing on a real Mac.
 

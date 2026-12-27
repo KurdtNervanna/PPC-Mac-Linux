@@ -1,0 +1,225 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Puts the disc's system on this Mac's own disk, G4 or G5. After G4 Linux's g4-install, whose knowledge of these Macs this is: how their firmware
+# starts from a disk, what it calls the disk, and which disks it can't reach. The window ppc-installer drives it:
+#	install --probe		what is here, as tab-separated lines (see probe below). Changes nothing
+#	install --answers	installs, with the answers (KEY=VALUE lines) from standard input, and says how it goes: PROGRESS PERCENT TEXT, ETA SECONDS,
+#				NOTE TEXT, then DONE, or ERROR TEXT. Nothing is touched unless CONFIRM= names the way and the very disk that the person agreed to
+# On the disk: an Apple partition map with a small HFS partition, from which the firmware starts GRUB, and one Linux partition with everything else. On a Mac
+# whose firmware reads only a disk's first 128 GB, and with a bigger disk, a third one for /home.
+set -uo pipefail; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8
+LIVE=/run/live/lower CD=/run/live/cdrom T=/mnt/target LOG=/var/log/ppc-install.log LOCK=/run/ppc-install.lock B=/usr/lib/ppc/boot SYS=${PPC_SYS:-/sys} DT=${PPC_DT:-/proc/device-tree}
+NEED=8192		# MiB, the least room
+FW_LINE=131072		# MiB: what the firmware of the older G4s can read of a disk
+SYSTEM=40960 HOME_LEAST=8192	# such a disk's share for the system, and what a /home of its own is worth
+[ "$(id -u)" = 0 ] || { echo "install: only for the administrator (sudo)" >&2; exit 1; }
+exec 3>> "$LOG"; note() { printf '%s %s\n' "$(date +%T)" "$*" >&3; }
+GEN=$(ppc-generation); KR=$(uname -r); MODEL=$({ tr -d '\0' < $DT/model; } 2> /dev/null)
+NAME=$(awk -F'|' -v m="$MODEL" '$1 == m {print $3 ($4 == "" ? "" : ", " $4); exit}' /usr/share/ppc/models.txt 2> /dev/null)
+fail() { note "FAILED: $*"; printf 'ERROR %s\n' "$*${LEFT:+ $LEFT}"; clean; exit 1; }
+clean() { ! mountpoint -q $T || umount -R $T 2>&3 || umount -lR $T 2>&3; }
+progress() { note "$1% $2"; printf 'PROGRESS %s %s\n' "$1" "$2"; }
+
+# ---- The disks ----
+mib() { echo $(($(blockdev --getsize64 "$1") / 1048576)); }
+part_of() { case $1 in *[0-9]) echo "${1}p$2" ;; *) echo "$1$2" ;; esac; }
+# Which disk it is, whatever its name: serial number, size, and the kernel's own count, a new one for each disk that is plugged in
+disk_id() {
+	local z s n; z=$(blockdev --getsize64 "$1" 2> /dev/null) && [ "${z:-0}" -gt 0 ] || return 1; s=$(cat "$SYS/class/block/${1##*/}/diskseq" 2> /dev/null) && [ -n "$s" ] || return 1
+	n=$(lsblk -dno SERIAL "$1" 2> /dev/null | tr -cd 'A-Za-z0-9._-'); [ -n "$n" ] || n=$(lsblk -dno WWN "$1" 2> /dev/null | tr -cd 'A-Za-z0-9._-'); echo "${n:-none}:$z:$s"
+}
+same_disk() {	# asked again just before anything is written
+	[ -n "$DISK_ID" ] && [ "$(disk_id "$DISK")" = "$DISK_ID" ] || fail "$DISK isn't the disk you chose any more. Was a disk unplugged, or plugged in? It was left alone. Start the installer again."
+}
+disks() {	# NAME MODEL ID for each disk but the one that this system runs from
+	local medium parent n m i
+	medium=$(findmnt -no SOURCE $CD 2> /dev/null); parent=$(lsblk -no PKNAME "$medium" 2> /dev/null | head -n 1); [ -z "$parent" ] || medium=/dev/$parent; udevadm settle -t 20 2> /dev/null
+	lsblk -dnpo NAME,TYPE,RO | awk -v m="$medium" '$2 == "disk" && $3 == 0 && $1 != m && $1 !~ /^\/dev\/(zram|loop|sr|fd|ram)/ {print $1}' | while read -r n; do
+		i=$(disk_id "$n") || continue; m=$(cat "$SYS/class/block/${n##*/}/device/model" 2> /dev/null | tr -s ' \t\n' ' ' | sed 's/^ //; s/ $//'); printf '%s\t%s\t%s\n' "$n" "${m:-Disk}" "$i"; done
+}
+device_dir() { readlink -f "$SYS/class/block/${1##*/}/device" 2> /dev/null; }
+# The driver that a disk hangs on, if it is one that isn't in the kernel itself: the start-up archive has only the one of a G5's own disks
+disk_module() {
+	local d m; d=$(device_dir "$1") && [ -d "$d" ] || return 1
+	while [ -n "$d" ] && [ "$d" != / ] && [ "$d" != "$SYS" ]; do m=$(readlink -f "$d/driver/module" 2> /dev/null) && [ -e "$m/initstate" ] && [ "${m##*/}" != sata_svw ] && { echo "${m##*/}"; return 0; }; d=${d%/*}; done; return 1
+}
+fit() {	# ok, small, big (an Apple partition map counts in 32 bits: 2 TB), or outside (USB, FireWire, a SCSI card: it couldn't start from there)
+	local z s; z=$(blockdev --getsize64 "$1" 2> /dev/null) || z=0; s=$(blockdev --getss "$1" 2> /dev/null) || s=512
+	case $(lsblk -dno TRAN "$1" 2> /dev/null) in usb|sbp|fc) echo outside; return ;; esac
+	if disk_module "$1" > /dev/null; then echo outside; elif [ $((z / 1048576)) -lt $((NEED + 16)) ]; then echo small; elif [ $((z / s)) -gt 4294967295 ]; then echo big; else echo ok; fi
+}
+# KeyLargo's own ATA, in the G4s before the ATA-100 ones: their firmware reads only a disk's first 128 GiB, and GRUB reads through it. So the system goes below
+# that line, and the rest becomes /home. Told by the driver of the disk's controller, not by the Mac's model
+fw_line() {
+	local d; [ $GEN = g4 ] && [ "$(mib "$1" 2> /dev/null || echo 0)" -gt $FW_LINE ] || return 1; d=$(device_dir "$1") && [ -d "$d" ] || return 1
+	while [ -n "$d" ] && [ "$d" != / ] && [ "$d" != "$SYS" ]; do case $(basename "$(readlink "$d/driver" 2> /dev/null)") in pata-macio|pata_cmd64x) return 0 ;; esac; d=${d%/*}; done; return 1
+}
+home_split() {	# DISK START END (MiB): nothing if one partition will do; else where the system's ends, "only N" if the rest isn't worth a /home, "far" if there's no room below the line
+	local first=$(($2 + 8)) last; fw_line "$1" && [ "$3" -gt $FW_LINE ] || return 0; last=$((first + SYSTEM)); [ $last -le $FW_LINE ] || last=$FW_LINE
+	if [ $((last - first)) -lt $NEED ]; then echo far; elif [ $(($3 - last)) -lt $HOME_LEAST ]; then echo "only $FW_LINE"; else echo $last; fi
+}
+FAR="The free space is past the disk's first 128 GB, which is all that this Mac's firmware can start from. Make the room nearer to the start of the disk, or erase the whole disk."
+map() { LC_ALL=C parted -sm "$1" print 2> /dev/null | awk -F: 'NR == 2 {print $6}'; }
+free_space() {	# the largest run of free space, "START END" in MiB, or nothing
+	LC_ALL=C parted -sm "$1" unit MiB print free 2> /dev/null | awk -F: '$5 == "free;" {s = $2; e = $3; sub(/MiB/, "", s); sub(/MiB/, "", e); if (e - s > best) {best = e - s; bs = s; be = e}} END {if (best > 10) printf "%d %d\n", bs + 1, be - 1}'
+}
+
+# ---- What is here (--probe) ----
+#	machine MODEL NAME		"PowerMac8,1", "iMac G5, 2004"
+#	power yes|no|unknown		on the mains?
+#	need MIB
+#	disk DEVICE BYTES NAME MAP FREE_MIB ID FIT	MAP: parted's word (mac, msdos...); FREE_MIB: the room beside what is there, 0 if it can't be used
+#	home DEVICE erase|free		using the disk so gives /home a partition of its own
+#	part DEVICE NUMBER START_MIB MIB KIND NAME	KIND: macosx, macos9, mac, linux, free, other
+#	end
+probe() {
+	local f ac=unknown i rest; printf 'machine\t%s\t%s\n' "$MODEL" "${NAME:-Power Mac}"
+	for f in $SYS/class/power_supply/*; do [ "$(cat "$f/type" 2> /dev/null)" = Mains ] || continue; [ "$(cat "$f/online" 2> /dev/null)" = 1 ] && ac=yes || ac=no; done; printf 'power\t%s\nneed\t%s\n' $ac $NEED
+	for i in 1 2 3; do rest=$(probe_disks) && { [ -z "$rest" ] || printf '%s\n' "$rest"; echo end; return; }; sleep 1; done; echo "The disks changed while they were being looked at." >&2; return 3
+}
+probe_disks() {
+	local list n m i label free f z found split num s e size fs name flags kind
+	list=$(disks)
+	while IFS=$'\t' read -r n m i; do [ -n "$n" ] || continue
+		label=$(map "$n"); free=0; f=; [ "$label" != mac ] || { f=$(free_space "$n"); [ -z "$f" ] || free=$((${f#* } - ${f% *})); }; z=$(blockdev --getsize64 "$n")
+		split=; [ $free = 0 ] || split=$(home_split "$n" $f); [ "$split" != far ] || free=0
+		printf 'disk\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$z" "$m" "${label:-none}" "$free" "$i" "$(fit "$n")"
+		case $(home_split "$n" 1 $((z / 1048576 - 1))) in [0-9]*) printf 'home\t%s\terase\n' "$n" ;; esac; case $split in [0-9]*) printf 'home\t%s\tfree\n' "$n" ;; esac
+		found=$(/usr/libexec/ppc/macos --detect "$n")
+		LC_ALL=C parted -sm "$n" unit MiB print free 2> /dev/null | sed -n '3,$p' | tr -d ';' | while IFS=: read -r num s e size fs name flags; do
+			s=${s%MiB}; size=${size%MiB}; s=${s%.*}; size=${size%.*}; [ "${size:-0}" -ge 64 ] || continue; kind=other
+			if [ "$fs" = free ]; then kind=free name= num=0; else
+				case $fs in ext*|linux-swap*|btrfs|xfs) kind=linux ;; hfs*) kind=mac ;; esac
+				rest=$(awk -v p="$(part_of "$n" "$num")" '$2 == p {k = $1; $1 = $2 = $3 = ""; sub(/^ +/, ""); print k "\t" $0}' <<< "$found"); [ -z "$rest" ] || { kind=${rest%%$'\t'*}; name=${rest#*$'\t'}; }; fi
+			printf 'part\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$num" "$s" "$size" "$kind" "$name"; done
+	done <<< "$list"
+	[ "$(disks)" = "$list" ]
+}
+
+# ---- The answers ----
+#	DISK= LAYOUT=erase|free CONFIRM=LAYOUT DISK ID	(the ID is --probe's: a name alone can become another disk's)
+#	FULLNAME= USERNAME= PASSWORD= HOST= KEYBOARD=LAYOUT:VARIANT TIMEZONE= STYLE=linux|mac|windows MODE=light|dark
+declare -A A=(); a() { printf %s "${A[$1]:-}"; }
+read_answers() { local l; while IFS= read -r l || [ -n "$l" ]; do case ${l%%=*} in DISK|LAYOUT|CONFIRM|FULLNAME|USERNAME|PASSWORD|HOST|KEYBOARD|TIMEZONE|STYLE|MODE) A[${l%%=*}]=${l#*=} ;; esac; done; }	# (a value is only ever a value: never run)
+check_answers() {
+	local n m i f k; DISK=$(a DISK) LAYOUT=$(a LAYOUT) DISK_ID=; while IFS=$'\t' read -r n m i; do [ "$n" != "$DISK" ] || DISK_ID=$i; done < <(disks); [ -n "$DISK_ID" ] || fail "There is no disk ${DISK:-(none chosen)} to install to."
+	case $(fit "$DISK") in small) fail "$DISK is too small: a little more than $((NEED / 1024)) GB are needed." ;; big) fail "$DISK is bigger than 2 TB, more than these Macs can start from." ;; outside) fail "This Mac couldn't start from $DISK: one of its own disks is needed, not one on USB, FireWire or a SCSI card." ;; esac
+	case $LAYOUT in erase) ;; free) [ "$(map "$DISK")" = mac ] || fail "$DISK has no Mac partition map, so there is no free space beside Mac OS X to use."
+		f=$(free_space "$DISK"); [ -n "$f" ] && [ $((${f#* } - ${f% *})) -ge $NEED ] || fail "$DISK has less than $((NEED / 1024)) GB of free space in one piece."; [ "$(home_split "$DISK" $f)" != far ] || fail "$FAR" ;; *) fail "No way of using $DISK was chosen." ;; esac
+	[ "$(a CONFIRM)" = "$LAYOUT $DISK $DISK_ID" ] || fail "Nothing was changed: the installer wasn't told to go ahead with this disk."
+	USERNAME=$(a USERNAME) FULLNAME=$(a FULLNAME | tr -d ':,\n') PASSWORD=$(a PASSWORD) HOST=$(a HOST); [[ $USERNAME =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && ! grep -q "^$USERNAME:" <(grep -v '^live:' $LIVE/etc/passwd) && [ "$USERNAME" != live ] || fail "\"$USERNAME\" can't be a login name."
+	[ -n "$PASSWORD" ] || fail "There is no password."; [[ ${HOST:=mac} =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || fail "\"$HOST\" can't be a computer's name."
+	KEYBOARD=$(a KEYBOARD); [[ ${KEYBOARD:=us:} =~ ^(us,)?[a-z]{2,8}:[a-z_-]{0,20}$ ]] && k=${KEYBOARD%:*} && [ -f "/usr/share/X11/xkb/symbols/${k#us,}" ] || fail "There is no keyboard called $KEYBOARD."
+	ZONE=$(a TIMEZONE); [[ ${ZONE:=Etc/UTC} =~ ^[A-Za-z0-9_+/-]+$ ]] && [ -f "/usr/share/zoneinfo/$ZONE" ] || fail "There is no time zone called $ZONE."
+	STYLE=$(a STYLE) MODE=$(a MODE); case ${STYLE:=linux}-${MODE:=light} in linux-light|linux-dark|mac-light|mac-dark|windows-light|windows-dark) ;; *) fail "There is no style called $STYLE $MODE." ;; esac
+	for k in "$CD/boot/$GEN/vmlinux" "$B/$GEN.xz" "$B/grub.elf" "$B/grub/linux.mod" "$LIVE/usr/lib/modules/$KR/modules.dep"; do [ -s "$k" ] || fail "This disc isn't complete: ${k##*/} is missing."; done
+}
+
+# ---- Doing it ----
+# The disc is read to the end of the system's file before anything is changed: a spot that the drive can't read would otherwise only stop the copy, with the disk already erased
+check_disc() {
+	local f=$CD/linux/system.sfs z at=0; z=$(stat -c %s "$f")
+	while [ $at -lt "$z" ]; do progress $((at * 14 / z)) "Checking the disc"; dd if="$f" of=/dev/null bs=1M count=16 iflag=skip_bytes skip=$at status=none 2>&3 || fail "Part of the disc can't be read, so nothing was changed. Burn it again at a low speed, or on another disc."; at=$((at + 16 * 1048576)); done
+}
+starts() { LC_ALL=C parted -sm "$1" unit s print | awk -F: '$1 ~ /^[0-9]+$/ {print $2}'; }
+new_part() {	# DISK NAME STARTS-BEFORE: the number of the one partition of that name that wasn't there before. Never by its name alone: a disk can hold an older Linux
+	LC_ALL=C parted -sm "$1" unit s print | awk -F: -v name="$2" -v before="${3//$'\n'/ }" 'BEGIN {n = split(before, b, / +/); for (i = 1; i <= n; i++) old[b[i]] = 1} $1 ~ /^[0-9]+$/ && $6 == name && !($2 in old) {c++; num = $1} END {if (c == 1) print num}'
+}
+partition() {
+	local start end n m h= before= split p
+	exec {OPEN}< "$DISK" || fail "$DISK couldn't be opened."; same_disk	# (kept open: an open disk's name can't become another's)
+	for p in $(lsblk -lnpo NAME "$DISK"); do swapoff "$p" 2> /dev/null; while findmnt -n -S "$p" > /dev/null; do umount "$p" 2>&3 || fail "$p is in use. Close the windows that show its files, and try again."; done; done
+	case $LAYOUT in
+	erase) wipefs -aq "$DISK" >&3 2>&1; parted -s "$DISK" mklabel mac >&3 2>&1 || fail "The disk couldn't be given a new partition map."; start=1 end=$(($(mib "$DISK") - 1)) ;;
+	free) read -r start end <<< "$(free_space "$DISK")"; before=$(starts "$DISK") && [ -n "$before" ] || fail "The disk's partitions couldn't be read."; LEFT="Some new, empty partitions may have been left on the disk. Nothing that was there was changed." ;; esac
+	split=$(home_split "$DISK" "$start" "$end"); [ "$split" != far ] || fail "$FAR"; case $split in only*) end=${split#only } split= ;; esac
+	parted -s -a optimal "$DISK" unit MiB mkpart bootstrap hfs "$start" $((start + 8)) >&3 2>&1 && parted -s -a optimal "$DISK" unit MiB mkpart linux ext4 $((start + 8)) "${split:-$end}" >&3 2>&1 &&
+		{ [ -z "$split" ] || parted -s -a optimal "$DISK" unit MiB mkpart home ext4 "$split" "$end" >&3 2>&1; } || fail "The new partitions couldn't be made."
+	n=$(new_part "$DISK" bootstrap "$before") m=$(new_part "$DISK" linux "$before"); [ -z "$split" ] || h=$(new_part "$DISK" home "$before")
+	[ -n "$n" ] && [ -n "$m" ] && { [ -z "$split" ] || [ -n "$h" ]; } || fail "It couldn't be told which partitions are the new ones, so nothing was formatted."
+	parted -s "$DISK" set "$n" boot on >&3 2>&1	# (Apple_Bootstrap)
+	BOOTPART=$(part_of "$DISK" "$n") BOOTNUM=$n ROOTPART=$(part_of "$DISK" "$m") HOMEPART=; [ -z "$h" ] || HOMEPART=$(part_of "$DISK" "$h"); partprobe "$DISK" >&3 2>&1; udevadm settle -t 20 2> /dev/null; sleep 1
+	note "boot: $BOOTPART, system: $ROOTPART${HOMEPART:+, home: $HOMEPART}"; for p in $BOOTPART $ROOTPART $HOMEPART; do [ -b "$p" ] || fail "The new partition $p didn't appear."; done; LC_ALL=C parted -s "$DISK" unit MiB print free >&3 2>&1
+}
+format() {
+	local p; LEFT=; same_disk; UUID=$(cat /proc/sys/kernel/random/uuid)
+	# (without two newer things of ext4's, which a GRUB may not know)
+	mkfs.ext4 -q -F -L linux -U "$UUID" -O ^metadata_csum_seed,^orphan_file "$ROOTPART" >&3 2>&1 || fail "The system's partition couldn't be formatted."; [ -z "$HOMEPART" ] || mkfs.ext4 -q -F -L home "$HOMEPART" >&3 2>&1 || fail "The partition for everyone's files couldn't be formatted."
+	hformat -l Linux "$BOOTPART" >&3 2>&1 || fail "The start-up partition couldn't be formatted."
+}
+copy() {
+	local o p r f=0 last=0 t0= rc x; mkdir -p $T; mount -o noatime "$ROOTPART" $T || fail "The new partition couldn't be opened."
+	# (the folder under it can't be written to: should /home ever not be mounted, nobody's files land on the system's partition)
+	[ -z "$HOMEPART" ] || { mkdir -p $T/home && { chattr +i $T/home 2>&3 || true; } && mount -o noatime "$HOMEPART" $T/home; } || fail "The partition for everyone's files couldn't be opened."
+	x=(); for o in $LIVE/usr/lib/modules/*; do [ "${o##*/}" = "$KR" ] || x+=(--exclude="/usr/lib/modules/${o##*/}"); done	# (the other generation's)
+	for o in usr/bin/ppc-installer usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop home/live etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/lib/ppc/boot usr/share/icons/hicolor/scalable/apps/ppc-installer.svg; do x+=(--exclude="/$o"); done	# (what is only for the disc)
+	rsync -aHx --numeric-ids --no-inc-recursive --info=progress2 "${x[@]}" $LIVE/ $T/ 2>&3 | while read -r -d $'\r' _ p r; do p=${p%\%}; [[ $p =~ ^[0-9]+$ ]] || continue; : ${t0:=$SECONDS}; if [[ $r =~ to-chk=([0-9]+)/([0-9]+) ]]; then f=$((100 - 100 * BASH_REMATCH[1] / BASH_REMATCH[2])); fi; p=$(((p + f) / 2));	# (half by size, half by number: small files take longer than their size says)
+		[ "$p" -le 99 ] || p=99; [ "$p" -gt $last ] || continue; last=$p
+		[ "$p" -lt 3 ] || printf 'ETA %d\n' $(((SECONDS - t0) * (100 - p) / p)); progress $((18 + p * 70 / 100)) "Copying the system"; done; rc=${PIPESTATUS[0]}; [ "$rc" = 0 ] || fail "Copying the system failed (rsync $rc)."
+}
+configure() {
+	local g gs= d
+	{ echo "# What is mounted at start-up. Written by the installer."; echo "UUID=$UUID / ext4 noatime,commit=60 0 1"; [ -z "$HOMEPART" ] || echo "UUID=$(blkid -s UUID -o value "$HOMEPART") /home ext4 noatime,commit=60 0 2"; echo "/swapfile none swap sw,pri=10 0 0"; } > $T/etc/fstab
+	fallocate -l 1G $T/swapfile && chmod 600 $T/swapfile && mkswap -q $T/swapfile >&3 2>&1 || { rm -f $T/swapfile; sed -i '/swapfile/d' $T/etc/fstab; }
+	echo "$HOST" > $T/etc/hostname; sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$HOST/" $T/etc/hosts; ln -sfn "/usr/share/zoneinfo/$ZONE" $T/etc/localtime; echo "$ZONE" > $T/etc/timezone
+	sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"${KEYBOARD%:*}\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"${KEYBOARD#*:}\"/" $T/etc/default/keyboard
+	case $KEYBOARD in *,*) sed -i 's/^XKBOPTIONS=.*/XKBOPTIONS="grp:alt_shift_toggle"/' $T/etc/default/keyboard ;; esac	# (letters of another alphabet beside the Latin ones: Option and Shift change over)
+	mkdir -p $T/etc/ppc $T/var/log/journal $T/etc/systemd/journald.conf.d; echo "$STYLE $MODE" > $T/etc/ppc/style; printf '[Journal]\nSystemMaxUse=64M\n' > $T/etc/systemd/journald.conf.d/50-size.conf
+	# from this session: the wireless networks that it knows, and AirPort Extreme's firmware if somebody fetched it
+	cp -a /etc/NetworkManager/system-connections/. $T/etc/NetworkManager/system-connections/ 2> /dev/null; [ ! -d /usr/lib/firmware/b43 ] || cp -a /usr/lib/firmware/b43 $T/usr/lib/firmware/
+	for d in dev proc sys; do mount --rbind /$d $T/$d && mount --make-rslave $T/$d; done
+	chroot $T userdel live >&3 2>&1; for g in sudo audio video input netdev plugdev cdrom render; do chroot $T getent group $g > /dev/null && gs=${gs:+$gs,}$g; done
+	chroot $T useradd -m -K HOME_MODE=0700 -c "$FULLNAME" -s /bin/bash -G "$gs" "$USERNAME" >&3 2>&1 || fail "The account $USERNAME couldn't be made."; printf '%s:%s\n' "$USERNAME" "$PASSWORD" | chroot $T chpasswd >&3 2>&1 || fail "The password couldn't be set."
+	note "account: $USERNAME ($gs)"
+}
+# GRUB's menu: the disc's for this kind of Mac, with this kernel and disk. First comes the entry that has the graphics which this session was started with
+menu() {
+	local c=$CD/boot/grub/$GEN.cfg extra= w; for w in $(cat /proc/cmdline); do case $w in console=*|modprobe.blacklist=*|systemd.debug_shell=*|systemd.mask=*) extra="$extra $w" ;; esac; done	# (tests in QEMU)
+	awk -v k="/boot/vmlinux-$KR" -v i="/boot/initramfs-$KR.xz" -v root="root=UUID=$UUID ro" -v extra="$extra" -v now=" $(cat /proc/cmdline) " '
+		function same(l, w, n, j, c) {n = split(l, w, " "); for (j = 3; j <= n; j++) if (w[j] ~ /^(ppc.graphics|maxcpus|video|radeon.tv|.*modeset)=/) {if (!index(now, " " w[j] " ")) return -1; c++}; return c + 0}
+		/^menuentry/ {e = $0; next} e != "" && /^}/ {if (e !~ /ppc.install/) {all[n] = e "\n}"; if (score > best) {best = score; first = n}; n++}; e = ""; next}
+		e != "" && $1 == "linux" {score = same($0); sub(/\/boot\/[^ ]*\/vmlinux/, k " " root); if (extra != "" && !index($0, extra)) $0 = $0 extra} e != "" && $1 == "initrd" {sub(/\/boot\/[^ ]*$/, i)} e != "" {e = e "\n" $0}
+		BEGIN {best = -1; first = 0} END {print "# The start-up menu, written by the installer. It can be changed by hand: nothing writes it again.\nset timeout=4\nset default=0\n" all[first]; for (j = 0; j < n; j++) if (j != first) print all[j]}' "$c" > $T/boot/grub/grub.cfg
+	grep -q "root=UUID=$UUID" $T/boot/grub/grub.cfg || fail "The start-up menu couldn't be written."
+}
+boot() {
+	local h r f dev w; mkdir -p $T/boot/grub/powerpc-ieee1275 $T/boot/grub/fonts; install -m 644 "$CD/boot/$GEN/vmlinux" "$T/boot/vmlinux-$KR" 2>&3 && install -m 644 "$B/$GEN.xz" "$T/boot/initramfs-$KR.xz" 2>&3 && cp $B/grub/* $T/boot/grub/powerpc-ieee1275/ 2>&3 || fail "Linux's kernel couldn't be copied."; menu
+	# The start-up partition, as a Mac's firmware looks for it: GRUB, and a script of type "tbxi" in a blessed folder. With hfsutils and nothing mounted: Linux's own HFS undoes the blessing.
+	# GRUB finds the system by its ID, which stands in it as a row of zeros until now.
+	same_disk; h=$(mktemp -d); LC_ALL=C sed "s/00000000-0000-4000-8000-000000000000/$UUID/" $B/grub.elf > $h/grub.elf; LC_ALL=C grep -qa "$UUID" $h/grub.elf || fail "GRUB couldn't be prepared."
+	printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n\t<key>ProductBuildVersion</key>\n\t<string></string>\n\t<key>ProductName</key>\n\t<string>Linux</string>\n\t<key>ProductVersion</key>\n\t<string></string>\n</dict>\n</plist>\n' > $h/version; : > $h/empty
+	dev=$(boot_device); BOOT="${dev:-hd}:$BOOTNUM"; f='\System\Library\CoreServices\grub.elf'
+	MACOS=$(/usr/libexec/ppc/macos --detect "$DISK"); if [ -n "$MACOS" ]; then sed -i 's/^set timeout=.*/set timeout=2/' $T/boot/grub/grub.cfg; /usr/libexec/ppc/macos --script "$BOOT" "${dev:-hd}" <<< "$MACOS" > $h/BootX; f='\System\Library\CoreServices\BootX'; else /usr/libexec/ppc/macos --plain > $h/BootX; fi
+	export HOME=$h; r=:System:Library:CoreServices
+	{ hmount "$BOOTPART" && hmkdir :System && hmkdir :System:Library && hmkdir $r && hcopy -r $h/grub.elf $r:grub.elf && hcopy -r $h/version $r:SystemVersion.plist && hcopy -r $h/BootX $r:BootX && hcopy -r $h/empty :mach_kernel && hattrib -t tbxi -c chrp $r:BootX && hattrib -b $r && hls -la $r; } >&3 2>&1 || { humount >&3 2>&1; fail "The start-up partition couldn't be written."; }
+	humount >&3 2>&1; rm -rf $h; note "blessed folder: $(od -An -tu4 --endian=big -j 1116 -N 4 "$BOOTPART" | tr -d ' ')"
+	# and the firmware is told, and asked whether it took it. Into its memory at once: the kernel would only do that when the Mac is switched off in the proper way
+	BOOT="$BOOT,$f"; note "boot-device: $BOOT"; w=; if [ -n "$dev" ] && nvsetenv boot-device "$BOOT" >&3 2>&1; then w=$(nvsetenv boot-device 2> /dev/null); w=${w#boot-device=}; fi
+	if [ "$w" = "$BOOT" ]; then python3 -c 'import fcntl, os; fcntl.ioctl(os.open("/dev/nvram", os.O_RDWR), 0x20007043)' >&3 2>&1 || note "(not into the firmware's memory yet)"
+	else note "the firmware has: $w"; echo "FIRMWARE setenv boot-device $BOOT"; fi
+	[ -z "$MACOS" ] || { set -- $MACOS; shift 3; echo "MACOS $(head -n 1 <<< "$MACOS" | cut -d' ' -f4-)"; }
+}
+
+# What the firmware calls the disk. "hd" is its own name for the first one, if that is where it is; else its whole path
+node() { local p d=$DT f n; while IFS= read -r -d / p; do [ -n "$p" ] || continue; n=; for f in "$d/$p" "$d/$p"@*; do [ -d "$f" ] && { n=$f; break; }; done; [ -n "$n" ] || return 1; d=$n; done <<< "$1/"; echo "$d"; }	# (its names may leave out the addresses)
+serial_ata() {	# a G5's own disks: the controller, k2-sata@PORT, disk@0
+	local d m port ctl dev hd; d=$(device_dir "$DISK"); case $d in */ata[0-9]*/*) ;; *) return 1 ;; esac; m=${d%%/ata[0-9]*} port=${d#"${d%%/ata[0-9]*}"/} port=${port%%/*}; [ "$(basename "$(readlink -f "$m/driver")")" = sata_svw ] || return 1
+	ctl=$({ tr -d '\0' < "$m/devspec"; } 2> /dev/null) && [ -n "$ctl" ] && port=$(cat "$m/$port/ata_port/$port/port_no" 2> /dev/null) && [ "${port:-0}" -ge 1 ] || return 1; dev="$ctl/k2-sata@$((port - 1))/disk@0"; hd=$({ tr -d '\0' < $DT/aliases/hd; } 2> /dev/null)
+	note "firmware: $dev, hd ${hd:-?}"; [ -n "$hd" ] && [ -n "$(node "$dev")" ] && [ "$(node "$hd")" = "$(node "$dev")" ] && dev=hd; echo "$dev"
+}
+boot_device() {
+	local d ctl= unit= hd dev= x v; serial_ata && return; d=$(device_dir "$DISK"); x=${d##*/}; case $x in *:*:*:*) x=${x#*:} x=${x#*:} unit=${x%%:*} ;; esac	# (0 the master, 1 the slave)
+	while [ -n "$d" ] && [ "$d" != "$SYS" ] && [ "$d" != / ]; do [ ! -r "$d/devspec" ] || { ctl=$(tr -d '\0' < "$d/devspec"); break; }; d=${d%/*}; done; hd=$({ tr -d '\0' < $DT/aliases/hd; } 2> /dev/null); note "firmware: controller ${ctl:-?}, unit ${unit:-?}, hd ${hd:-?}, ofpathname $(ofpathname "$DISK" 2> /dev/null || echo ?)"
+	if [ -n "$ctl" ] && [ -n "$hd" ] && [ "${hd#"$ctl"/}" != "$hd" ] && [ "${hd##*@}" = "${unit:-0}" ]; then echo hd; return; fi
+	dev=$(ofpathname "$DISK" 2> /dev/null); case $dev in */disk@*|*/sd@*) echo "$dev"; return ;; esac; [ -n "$ctl" ] && [ -n "$unit" ] || return 1
+	for x in $DT/aliases/*; do v=$({ tr -d '\0' < "$x"; } 2> /dev/null); case $v in "$ctl/disk@$unit"|"$ctl/@$unit") echo "$v"; return ;; esac; done; echo "$ctl/@$unit"
+}
+
+case ${1:-} in
+--probe) [ $GEN != g5 ] || modprobe sata_svw 2>&3; probe ;;	# (the disc leaves a G5's own disks alone until somebody opens the installer)
+--boot-device) DISK=$2; boot_device ;;	# (for tests)
+--answers) read_answers; { exec {LOCKED}>> $LOCK; } 2> /dev/null && ! flock -n $LOCKED && { echo "ERROR The installer is already at work."; exit 1; }; [ -d $LIVE/etc ] || fail "This isn't the disc."
+	LEFT= DISK_ID=; note "---- $(date), $MODEL, $GEN, $KR"; trap '' HUP PIPE; check_answers; note "$DISK $LAYOUT, $USERNAME on $HOST, $KEYBOARD, $ZONE, $STYLE $MODE"
+	check_disc; progress 15 "Making room on the disk"; partition; progress 16 "Formatting"; format; progress 18 "Copying the system"; copy; progress 89 "Making your account"; configure; progress 93 "Setting up how this Mac starts"; boot
+	progress 96 "Finishing"; cp $LOG $T/var/log/ 2> /dev/null; sync; umount -R $T 2>&3 || { sleep 2; umount -R $T 2>&3 || umount -lR $T; }; sync; progress 100 "Done"; echo DONE ;;
+*) sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

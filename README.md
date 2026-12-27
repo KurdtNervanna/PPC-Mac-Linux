@@ -16,11 +16,11 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 **[PPC-Mac-Linux 0.1.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.1.0-alpha)**, 581 MB, for a CD or DVD.
 
-> **This is an alpha: a first version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and has no installer yet. It doesn't touch the Mac's disks. What you save is gone when you switch the Mac off, unless you save it to a USB stick.
+> **This is an alpha: a first version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and doesn't touch the Mac's disks. The [installer](#installing-it) was made after it and comes with the next one. What you save is gone when you switch the Mac off, unless you save it to a USB stick.
 
 ## Project status
 
-As of 24 December 2026.
+As of 26 December 2026.
 
 | | G4 | G5 | G3 |
 |---|---|---|---|
@@ -28,14 +28,14 @@ As of 24 December 2026.
 | Start-up picture, login window, menu and *About This Mac* with the Mac's own letters | "G4" | "G5" | "G3", in the message |
 | Three styles, light and dark, and the window *Appearance* | works in QEMU | works in QEMU | - |
 | Installing more programs with `apt` | works in QEMU | works in QEMU | - |
-| Install on the Mac's disk | not yet | not yet; the [earlier disc](docs/installer-disc.md) can, in QEMU | - |
+| [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU, not in the alpha yet | works in QEMU, not in the alpha yet | - |
 | Fans, sound, Wi-Fi, real network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
 | 3D graphics | not worked on yet | not worked on yet | - |
 
 | Next steps | State |
 |---|---|
 | Try the disc on a real G4 and G5 | next, [reports are welcome](#reports) |
-| An installer for this system | next; the one of the earlier disc is the start |
+| A new alpha, with the installer | next |
 | The same three looks for LibreOffice and Qt programs | planned |
 | Browser upkeep, missing programs, 3D, the G3 | planned, see [PLAN.md](PLAN.md) |
 
@@ -85,6 +85,17 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 NetSurf is a small browser, and many modern web pages don't work in it. A better one is [planned](PLAN.md#the-browser-is-the-weak-spot).
 
+## Installing it
+
+![The installer on an emulated G5 and G4](shots/installer-qemu.png)
+
+**Not in the alpha yet.** The installer puts the system on the Mac's own disk, on a G4 and a G5 alike. It asks for the place, the disk, a name and password, and the look. The Mac's letters fill with colour as it installs.
+
+- **Beside Mac OS X,** in free space of at least 8.6 GB. Mac OS X stays as it is, and a short menu lets you choose at each start.
+- **On the whole disk,** which erases it.
+
+Nothing is changed before the last page. What it can't do, and how it works: [installer](installer/README.md).
+
 ## Test results
 
 In QEMU, on 24 December 2026, with the alpha disc.
@@ -105,6 +116,25 @@ On both, these were tried too: the menu, *About This Mac*, files, text editor an
 
 The self-test checks clearing and copying memory at every size and place, encryption, compression and Python, that every service started, that the letters are the Mac's own, and that no program was killed by a bad instruction. [Its full output](shots/alpha-selftest-qemu.txt).
 
+### The installer
+
+In QEMU, on 26 December 2026, with a disc made after the alpha.
+
+| Mac | Disk before | Installed | Starts from its own disk | Self-test there |
+|---|---|---|---|---|
+| G4 | empty | whole disk | yes | all right |
+| G4 | empty, 200 GB: more than an older G4's firmware can read | whole disk, `/home` on a partition of its own | yes | all right |
+| G4 | Mac OS X 10.5 and free space | beside it | yes, and Mac OS X with X | all right |
+| G5 | empty, and once more with that Linux on it | whole disk | yes | the first time, the windows had no frames; mended, and all right the second time |
+| G5 | Mac OS X 10.5 and Linux | whole disk, both deleted | yes | all right |
+| G5 | Mac OS X 10.5 and free space | beside it | yes | all right |
+
+Beside Mac OS X, its partition was the same bit for bit after installing, on both Macs. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
+
+The last of these installations was made with the newest state of the installer. After it, only the ring that shows where the keyboard is and the icon on the disc's desktop were changed, and both were looked at again. The disc's own start-up menu led into the installer on both Macs.
+
+Two things the emulator can't show, because its firmware isn't Apple's. It doesn't keep the new start-up disk, so the tests gave it that by hand. And it lacks a word that the short start-up menu needs, which the tests added.
+
 The emulated Macs took four to seven minutes to the desktop, four or five at once on one PC. That says nothing about a real Mac.
 
 ## How it's put together
@@ -115,7 +145,7 @@ The emulated Macs took four to seven minutes to the desktop, four or five at onc
 | `boot/grub/powerpc-ieee1275/g5cpu.mod` | reads the processor's version register (`live/g5cpu.c`) |
 | `boot/g4`, `boot/g5` | kernel and start-up archive for each |
 | `startg4`, `startg5` | the same, for starting without the menu |
-| `linux/system.sfs` | the system, one for both Macs |
+| `linux/system.sfs` | the system, one for both Macs, with the installer and what it puts on a disk |
 | `SOURCES.md` | what is on the disc, and where its source code is |
 
 - **One set of programs:** Debian's 32-bit PowerPC packages, unchanged, from one dated copy (`system/date`). They run on a G5 too.
@@ -132,7 +162,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, starte
 | Step | What it does |
 |---|---|
 | `build/fetch.sh`, `tools.sh`, `unpack.sh`, `kernel.sh` | G4 Linux's disc, the tools and the G5's kernel, as for [the earlier disc](docs/installer-disc.md#building-it) |
-| `styles/build.sh` | the three styles, as `looks.tar` |
+| `styles/build.sh` | the three styles and the installer's window, as `looks.tar` |
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |
@@ -143,7 +173,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, starte
 ## Credits and licences
 
 - [Debian](https://www.debian.org/ports/) and the volunteers of its PowerPC edition: the programs.
-- [G4 Linux](https://github.com/G4-Linux/G4-Linux): the G4's kernel, many of the G5's patches, three screen drivers, the start-up picture and the Mac style's theme; on the earlier disc also the programs, the desktop and the installer. Its code is GPL-2.0-or-later. Its artwork, seen in the screenshots, is [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+- [G4 Linux](https://github.com/G4-Linux/G4-Linux): the G4's kernel, many of the G5's patches, three screen drivers, the start-up picture, the installer's disk part and the Mac style's theme; on the earlier disc also the programs, the desktop and the installer. Its code is GPL-2.0-or-later. Its artwork, seen in the screenshots, is [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
 - The wallpaper in the earlier disc's screenshots: Aoraki / Mount Cook at sunset, by Pseudopanax (English Wikipedia), CC BY 3.0, from G4 Linux.
 - The typeface on the start-up pictures: Inter, SIL Open Font License 1.1.
 - In the three styles: the Greybird theme and elementary Xfce icons from Debian, the WhiteSur icons, Fluent theme and Fluent icons by Vince Liuice, and the typefaces Inter and Open Sans. Their licences are in [styles](styles/README.md). The wallpapers there are this project's own.

@@ -1,37 +1,46 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# At every start (ppc-graphics.service): tells X which driver this Mac's graphics chip needs, from the driver that the kernel chose for it, and gives the login
-# window this Mac's letters. After G4 Linux's g4-graphics. The start-up menu chooses with ppc.graphics= (the last one counts):
-#	safe	the picture that the firmware left, or one that the chip's own driver makes (screen, beside this file): X only draws on it
-#	2d	the chip's own driver, without 3D: what the menu starts, as long as nobody has worked on 3D
-#	3d	with 3D: from the Radeon 9500 and the GeForce FX on by today's Mesa, and on the GeForce2 to GeForce4 by Mesa Amber with our repairs (graphics/). Of these only
-#		a GeForce2 MX was tried, in an emulator
+# At every start (ppc-graphics.service): tells X which driver this Mac's graphics chip needs, from the driver that the kernel chose for it, and which Mesa draws in
+# 3D on it; and gives the login window this Mac's letters. After G4 Linux's g4-graphics. The start-up menu can choose with ppc.graphics= (the last one counts):
+#	auto	or nothing: the chip's own driver, with 3D wherever a driver for that exists. Else the processor draws 3D
+#	3d	the same, also where "auto" keeps the firmware's picture because the kernel's driver doesn't know the Mac's screen (screen, beside this file)
+#	2d	the chip's own driver, without 3D
+#	safe	the picture that the firmware left, or one that the chip's own driver makes: X only draws on it
+# "graphics again" comes before each start of the login window (lightdm.service.d/ppc.conf). If X was started before and never came up, it's "safe" from then on.
 # A Device section of your own in another file of /etc/X11/xorg.conf.d is left alone, and then none is written here, except for "safe".
 O=/etc/X11/xorg.conf.d/10-ppc-graphics.conf; mkdir -p ${O%/*}; mode=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.graphics=//p' | tail -n 1)
-case $mode in safe|3d) ;; *) mode=2d ;; esac
+case $mode in safe|2d|3d) ;; *) mode=auto ;; esac
+if [ "$1" = again ]; then	# (first-picture makes ppc-x-works, as soon as X runs)
+	[ -e /run/ppc-x-tried ] && [ ! -e /run/ppc-x-works ] || { : > /run/ppc-x-tried; exit 0; }
+	[ $mode != safe ] || exit 0; mode=safe; echo "ppc: X didn't start with this chip's driver" > /dev/kmsg
+fi
 chip() { for d in /sys/bus/pci/devices/*; do case $(cat $d/class) in 0x03*) k=none; [ ! -L $d/driver ] || k=$(basename $(readlink $d/driver)); echo "$k $(cat $d/vendor):$(cat $d/device)"; return ;; esac; done; }
-c=$(chip); i=0; while [ $mode != safe ] && [ $i -lt 10 ]; do case $c in none*) sleep .5; c=$(chip) ;; *) break ;; esac; i=$((i + 1)); done	# (its driver may still be on its way)
+c=$(chip); i=0; [ ! -e /run/modprobe.d/ppc-graphics.conf ] || i=10
+while [ $mode != safe ] && [ $i -lt 10 ]; do case $c in none*) sleep .5; c=$(chip) ;; *) break ;; esac; i=$((i + 1)); done	# (its driver may still be on its way)
 fb='	Driver "fbdev"
 	Option "fbdev" "/dev/fb0"'; ms='	Driver "modesetting"
 	Option "AccelMethod" "none"'
 case $mode:$c in
-safe:*) x=$fb; case $(readlink -f /sys/class/graphics/fb0) in */pci*) x=$ms ;; esac ;;
+safe:*) x=$fb; case $(readlink -f /sys/class/graphics/fb0) in */pci*) ! ls /dev/dri/card* > /dev/null 2>&1 || x=$ms ;; esac ;;	# (a Rage 128's driver is an old one, without /dev/dri)
 *:nouveau*) x='	Driver "nouveau"' ;; *:radeon*) x='	Driver "radeon"' ;; *:bochs*) x=$ms ;;
 *) x=$fb ;; esac	# Rage 128, which the kernel draws on itself, and any other chip
-[ $mode != 3d ] || case $c in
-nouveau*:0x010[0-3]|nouveau*:0x011?|nouveau*:0x01[578]?|nouveau*:0x01[af]0|nouveau*:0x02[058]?) x="$x
-	Option \"DRI\" \"2\"
-	Option \"GlxVendorLibrary\" \"amber\"
-	Option \"PageFlip\" \"off\"" ;;	# NV10 to NV28: Amber's drivers know only DRI2
-nouveau*|radeon*) x="$x
-	Option \"DRI\" \"3\"
-	Option \"PageFlip\" \"off\"" ;; esac
-gl='Section "Extensions"
+# 3D: today's Mesa from the Radeon 9500 and the GeForce FX on, through DRI3; Mesa Amber (graphics/) for the older ones that it dropped, through DRI2
+amber='
+	Option "DRI" "2"
+	Option "GlxVendorLibrary" "amber"' today='
+	Option "DRI" "3"' off='
+	Option "PageFlip" "off"' gl=
+case $mode in auto|3d) case $c in
+	nouveau*:0x010[0-3]|nouveau*:0x011?|nouveau*:0x01[578]?|nouveau*:0x01[af]0|nouveau*:0x02[058]?) x=$x$amber$off gl=amber ;;	# NV10 to NV28
+	radeon*:0x514[4-7]|radeon*:0x4c5[9a]|radeon*:0x515[9ae]|radeon*:0x5969|radeon*:0x4[13]36|radeon*:0x4c5[78]|radeon*:0x515[78]|radeon*:0x4[1234]37) x=$x$amber gl=amber ;;	# R100, RV100, RS100, RV200, RS200
+	radeon*:0x4242|radeon*:0x514[8cd]|radeon*:0x496[67]|radeon*:0x4c6[467]|radeon*:0x596[01245]|radeon*:0x5c6[13]|radeon*:0x[57]83[45]) x=$x$amber gl=amber ;;	# R200, RV250, RV280, RS300
+	nouveau*|radeon*) x=$x$today$off gl=mesa ;; *) gl=processor ;; esac; glx= ;;
+*)	glx='Section "Extensions"
 	Option "GLX" "Disable"
-EndSection'; [ $mode != 3d ] || gl=
+EndSection' ;; esac
 if [ $mode != safe ] && grep -lis '^[[:space:]]*Section[[:space:]]*"Device"' ${O%/*}/*.conf | grep -vqx $O; then rm -f $O
-else printf '# Written at every start by /usr/libexec/ppc/graphics (%s; %s)\nSection "Device"\n\tIdentifier "This Mac"\n%s\nEndSection\n%s\n' "$mode" "$c" "$x" "$gl" > $O; fi
-echo "ppc: graphics $mode, $c: $(echo "$x" | sed -n 's/.*Driver "\(.*\)".*/\1/p')" > /dev/kmsg
+else printf '# Written at every start by /usr/libexec/ppc/graphics (%s; %s)\nSection "Device"\n\tIdentifier "This Mac"\n%s\nEndSection\n%s\n' "$mode" "$c" "$x" "$glx" > $O; fi
+echo "ppc: graphics $mode, $c: $(echo "$x" | sed -n 's/.*Driver "\(.*\)".*/\1/p'), 3D ${gl:-off}" > /dev/kmsg; [ "$1" != again ] || exit 0
 # the login window
 mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d; D=/usr/share/ppc-styles; s=$(tr ' ' - 2> /dev/null < /etc/ppc/style); [ -f "$D/wallpapers/$s.jpg" ] || s=linux-light; case $s in *-dark) k=-dark m=light ;; *) k= m=dark ;; esac; cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/50-ppc.conf <<G
 [greeter]

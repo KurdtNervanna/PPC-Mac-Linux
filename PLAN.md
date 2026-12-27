@@ -1,6 +1,6 @@
 # Plan: a complete, modern Linux for G4 and G5 Macs
 
-Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed, and is in the [0.2.0 alpha](README.md#download).
+Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the [0.3.0 alpha](README.md#download).
 
 ## In short
 
@@ -86,7 +86,7 @@ G4 Linux's own desktop looks very good, but it can only be Mac-like. It stays on
 - **Only the letters while starting:** no version name under them, on a G4 either. For that, a G4 gets this project's start-up picture too, no longer G4 Linux's own.
 - **The Mac's own letters everywhere:** the login window, the menu and "About This Mac" show G3, G4 or G5 like the start-up picture.
 - **Every program follows:** GTK and Qt programs, LibreOffice and window frames all get the same colours.
-- **Old graphics chips:** see-through and blurred parts are off by default, since 3D is off unless somebody chooses it.
+- **Old graphics chips:** see-through and blurred parts are off by default, until real Macs have shown how fast their chips draw them.
 - **No logos, icons or fonts of Apple's or Microsoft's.** The styles only look alike. The themes named here are free ones: Fluent and WhiteSur icons are GPL, and Microsoft's own Fluent symbols are published under the MIT licence.
 
 ## Keeping it working
@@ -109,7 +109,7 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 | 5 | Dated packages and our own signed package source | an update from one date to the next works |
 | 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
-| 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later. 3D has begun with the [GeForce2 MX](graphics/README.md), tried only in an emulator; the G3 is left out for now |
+| 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later. 3D is [chosen by itself](graphics/README.md) now, but only the GeForce2 MX was tried, in an emulator; the G3 is left out for now |
 
 Step 1 matters most, because nothing here has run on a real Mac yet.
 

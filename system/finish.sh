@@ -34,7 +34,7 @@ for i in /usr/share/icons/*/; do [ ! -e $i/index.theme ] || gtk-update-icon-cach
 K=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml; sed -i -E 's/value="(xfce4-popup-applicationsmenu|xfce4-appfinder[^"]*|xfdesktop --menu)"/value="xfce4-popup-whiskermenu"/; s/value="thunar"/value="pcmanfm"/; /value="orca"/d' $K
 for c in $(grep -oE '&gt;[^"]*" type="string" value="[^" ]*|name="[A-Z][A-Za-z0-9]*" type="string" value="[^" ]*' $K | sed 's/.*value="//' | grep -v _key | sort -u); do command -v $c > /dev/null || { echo "a keyboard shortcut calls $c, which isn't here"; exit 1; }; done
 glib-compile-schemas /usr/share/glib-2.0/schemas; update-desktop-database -q; fc-cache -f; ldconfig
-L=/usr/lib/powerpc-linux-gnu; if ldd $L/libGLX_amber.so.0 $L/dri/nouveau_vieux_dri.so | grep 'not found'; then exit 1; fi	# (the GeForce2's 3D driver isn't a Debian package: has it all it needs?)
+L=/usr/lib/powerpc-linux-gnu; for f in libgallium-26.3.3-1.so libGLX_mesa.so.0 libEGL_mesa.so.0 libgbm.so.1 gbm/dri_gbm.so libGLX_amber.so.0 dri/nouveau_vieux_dri.so dri/radeon_dri.so dri/r200_dri.so; do [ -e $L/$f ] && ! ldd $L/$f | grep 'not found' || { echo "3D: $f lacks something"; exit 1; }; done	# (these aren't from Debian's packages: have they all they need?)
 rm -rf /var/cache/apt/*.bin /var/lib/apt/lists/* /var/log/* /root/.cache /tmp/*; mkdir -p /var/lib/apt/lists/partial /var/log/lightdm; : > /etc/machine-id; rm -f /var/lib/dbus/machine-id /etc/resolv.conf /etc/ssh/ssh_host_*; ln -s /etc/machine-id /var/lib/dbus/machine-id; : > /etc/resolv.conf
 visudo -cq; ls -l /etc/systemd/system/display-manager.service | sed 's/.* -> /login window: /'; ppc-start --help > /dev/null 2>&1 || true
 S

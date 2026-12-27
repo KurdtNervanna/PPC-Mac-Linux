@@ -55,10 +55,9 @@ mount -t squashfs -o loop,ro /run/live/cdrom/linux/system.sfs /run/live/lower ||
 mount -t tmpfs -o mode=0755,size=60% tmpfs /run/live/rw; mkdir -p /run/live/rw/upper /run/live/rw/work
 mount -t overlay overlay -o lowerdir=/run/live/lower,upperdir=/run/live/rw/upper,workdir=/run/live/rw/work /mnt/root || rescue "could not set up the writable layer"
 
-# Safe graphics without a screen from the firmware: this Mac's own driver makes one
-if [ ! -e /dev/fb0 ] && grep -q ppc.graphics=safe /proc/cmdline; then
-	for d in proc sys dev; do mount --bind /$d /mnt/root/$d; done; chroot /mnt/root /usr/libexec/ppc/screen; for d in proc sys dev; do umount -n /mnt/root/$d; done
-fi
+# Which picture this Mac starts with: the firmware's, or its graphics chip's own driver. It says which driver has to stay away, if one has to
+for d in proc sys dev; do mount --bind /$d /mnt/root/$d; done; hold=$(chroot /mnt/root /usr/libexec/ppc/screen); for d in proc sys dev; do umount -n /mnt/root/$d; done
+[ -z "$hold" ] || { mkdir -p /run/modprobe.d; echo "$hold" > /run/modprobe.d/ppc-graphics.conf; }
 init=/sbin/init; for arg in $(cat /proc/cmdline); do case "$arg" in init=*) init="${arg#init=}" ;; esac; done
 chroot /mnt/root /usr/bin/test -x "$init" || rescue "The system has no $init."
 for d in proc sys dev run; do mount --move /$d /mnt/root/$d; done

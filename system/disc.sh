@@ -1,6 +1,7 @@
 #!/bin/bash
 # In the container of build/: the disc for G4 and G5 with this system. FOLDER as in finish.sh; needs iso/ and sys/ (G4 Linux 27's disc: its kernel for a G4, GRUB
-# and firmware files), kout/ (build/kernel.sh: ours for a G5) and amber/root (graphics/amber.sh: the GeForce2's 3D driver).
+# and firmware files), kout/ (build/kernel.sh: ours for a G5), and mesa/root and amber/root (graphics/: the 3D drivers).
+# And firmware/ (graphics/firmware.sh: what the Radeon X800 to X1900 need).
 #	disc.sh parts FOLDER	before finish.sh: what goes into the system, FOLDER/parts/root
 #	disc.sh disc FOLDER	after it: out/ppc-mac-linux-test.iso, and out/p.iso, the same with a serial console and tests for boot.py
 set -eo pipefail
@@ -8,11 +9,11 @@ G=/w/ppc/g5l; H=$G/proj/system; L=$G/proj/live; X=powerpc-linux-gnu-; F=$(realpa
 say() { echo "[$(($(date +%s) - t0)) s] $*"; }
 if [ "$1" = parts ]; then
   rm -rf $P; mkdir -p $P/root/usr/{bin,lib/modules,lib/firmware,libexec/ppc}
-  cp -r sys/usr/lib/modules/$g4 kout/modules/lib/modules/$g5 $P/root/usr/lib/modules/; cp -r sys/usr/lib/firmware/. $P/root/usr/lib/firmware/
+  cp -r sys/usr/lib/modules/$g4 kout/modules/lib/modules/$g5 $P/root/usr/lib/modules/; cp -r sys/usr/lib/firmware/. firmware/. $P/root/usr/lib/firmware/
   # G4 Linux's screen drivers, for the same X server (21.1.26) as Debian's: they draw on a screen that the firmware left with 256 colours, as a real Mac's
   # does (Debian's stays black there), and have repairs for old Radeons and GeForces (its forge/portage/patches/x11-drivers)
   D=usr/lib/xorg/modules/drivers; mkdir -p $P/root/$D; for d in fbdev ati radeon nouveau; do cp sys/$D/${d}_drv.so $P/root/$D/; chmod 644 $P/root/$D/${d}_drv.so; done
-  cp -r amber/root/. $P/root/	# 3D for the GeForce2 to GeForce4: used only with ppc.graphics=3d on such a card (root/usr/libexec/ppc/graphics)
+  cp -r mesa/root/. amber/root/. $P/root/	# 3D: today's Mesa in the place of Debian's, and Amber beside it for the older chips. root/usr/libexec/ppc/graphics chooses
   # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "sudo apt install firmware-b43-installer" fetches it. The rest may be passed on
   rm -r $P/root/usr/lib/firmware/b43; mkdir -p $P/root/usr/share/doc/ppc-mac-linux; cp -r $H/firmware-licences $P/root/usr/share/doc/ppc-mac-linux/; cp $H/SOURCES.md $P/root/usr/share/doc/ppc-mac-linux/
   ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $P/root/usr/libexec/ppc/memtest $L/memtest.c

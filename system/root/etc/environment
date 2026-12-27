@@ -1,3 +1,4 @@
 # Without a 3D driver for the graphics chip, Mesa draws with the processor. Its faster way of doing that (llvmpipe) ends every program on a 32-bit PowerPC, with "LLVM ERROR:
-# Relocation type not implemented yet"; this one works. The chips' own drivers are chosen as before.
+# Relocation type not implemented yet"; this one works. The chips' own drivers are chosen as before. (The disc's own Mesa,
+# graphics/mesa.sh, has only this one. It is for Debian's, should an update bring that.)
 GALLIUM_DRIVER=softpipe

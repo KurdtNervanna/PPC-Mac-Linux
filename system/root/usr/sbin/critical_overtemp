@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# A G5's fan control (windfarm, in the kernel) calls this each second once something has been too hot for ten; after thirty it cuts the power. So: an
+# orderly shutdown at once. cooling has slowed the processor long before, so this is for what it can't slow down: a disk, or a fan that stands still.
+mkdir /run/ppc-overheated 2>/dev/null || exit 0
+echo 0 > /sys/fs/cgroup/user.slice/cgroup.freeze 2>/dev/null
+echo "<2>ppc: too hot for ten seconds, shutting down" > /dev/kmsg 2>/dev/null
+sync & systemctl --no-block poweroff

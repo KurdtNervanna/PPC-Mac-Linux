@@ -35,6 +35,7 @@ Afterwards the Mac shows a short menu at each start. Linux starts after three se
 | File | What it does |
 |---|---|
 | `ppc-installer.c` | the window. It only asks and shows, and passes the answers on |
+| `tips` | what the window tells while it installs, about a hundred lines: a few that always come first, then the others in a new order each time, one every 11 seconds. Some are only for a G4, a G5 or a Mac that keeps Mac OS X. New ones are welcome, one a line |
 | `world.py` | the map, drawn by hand as coastlines, and turned into dots. `--check` compares it with the cities of the time zone list |
 | `../system/root/usr/libexec/ppc/install` | does the work: `--probe` says what is there and changes nothing, `--answers` installs |
 | `../system/root/usr/libexec/ppc/macos` | finds Mac OS X and Mac OS 9, and writes the start-up menu for them |

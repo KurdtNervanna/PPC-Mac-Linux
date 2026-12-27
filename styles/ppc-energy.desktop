@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Energy and Temperatures
+Comment=The processor's speed, how warm this Mac is, and its fans
+Exec=ppc-energy
+Icon=org.xfce.powermanager
+StartupNotify=true
+StartupWMClass=ppc-energy
+Categories=XFCE;GTK;Settings;HardwareSettings;X-XFCE-SettingsDialog;X-XFCE-HardwareSettings;
+Keywords=energy;temperature;fan;speed;processor;heat;cooling;battery;

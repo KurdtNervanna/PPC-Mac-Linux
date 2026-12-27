@@ -409,10 +409,33 @@ static GtkWidget *ready_page(void)
 
 /* ---- The work ---- */
 static GtkWidget *percent, *doing, *tip, *done_text, *sorry_text; static gboolean finished; static char *wrong, *firmware, *macos, *task; static int left; static guint tipper; static void show(int p);
-static const char *tips[] = {
-	"Thousands of free programs are ready for it: open “Get Programs” in the menu.", "Linux, Mac or Windows 11, light or dark: Appearance changes the whole look at any time.", "Hold the Option key as the Mac chimes to choose what it starts from.",
-	"The desktop is XFCE, one of the lightest there is, so that an old Mac has its strength for your programs.", "“ppc-selftest” in a terminal checks this Mac's processor, memory, fans and sound." };
-static gboolean next_tip(gpointer d) { static guint i; if (page != WORK) { tipper = 0; return FALSE; } gtk_label_set_text(GTK_LABEL(tip), tips[i++ % G_N_ELEMENTS(tips)]); if (i > 1) { v[SHINE].now = v[SHINE].to = 0; go(SHINE, 1, 1300); } return TRUE; }
+/* The tips are lines of the file "tips" (it says how they are marked): those with "first:" in their order, all others in a new one each time. None comes back before all were shown. */
+static GPtrArray *tips; static guint tip_at, tip_first;
+static void read_tips(void)
+{
+	const char *f = g_getenv("PPC_TIPS"); char *t = NULL, **l, **i; GPtrArray *rest = g_ptr_array_new(); guint n; tips = g_ptr_array_new(); tip_at = 0;
+	if (g_file_get_contents(f ? f : "/usr/share/ppc-styles/tips", &t, NULL, NULL)) {
+		for (i = l = g_strsplit(t, "\n", -1); *i; i++) {
+			char *w = g_strstrip(*i); gboolean first = FALSE, here = *w && *w != '#';
+			for (;;) {
+				if (g_str_has_prefix(w, "first:")) { first = TRUE; w += 6; } else if (g_str_has_prefix(w, "beside:")) { here = here && !way && has(disk, "macosx"); w += 7; }
+				else if (w[0] == 'G' && g_ascii_isdigit(w[1]) && w[2] == ':') { here = here && w[1] == gen[1]; w += 3; } else break;
+				w = g_strchug(w);
+			}
+			if (here && *w) g_ptr_array_add(first ? tips : rest, g_strdup(w));
+		}
+		g_strfreev(l); g_free(t);
+	}
+	for (tip_first = tips->len, n = 0; n < rest->len; n++) g_ptr_array_add(tips, rest->pdata[n]);
+	g_ptr_array_free(rest, TRUE); if (!tips->len) g_ptr_array_add(tips, g_strdup("Hold the Option key as the Mac chimes to choose what it starts from."));
+}
+static void mix_tips(guint from) { guint n; for (n = tips->len; n > from + 1; n--) { guint o = from + g_random_int_range(0, n - from); gpointer t = tips->pdata[n - 1]; tips->pdata[n - 1] = tips->pdata[o]; tips->pdata[o] = t; } }
+static gboolean next_tip(gpointer d)
+{
+	if (page != WORK) { tipper = 0; return FALSE; }
+	if (!tips) { read_tips(); mix_tips(tip_first); } else if (tip_at == tips->len) { mix_tips(0); tip_at = 0; }
+	gtk_label_set_text(GTK_LABEL(tip), tips->pdata[tip_at++]); if (d || tip_at > 1) { v[SHINE].now = v[SHINE].to = 0; go(SHINE, 1, 1300); } return TRUE;
+}
 static void say_doing(void) { char *s = left <= 0 ? g_strdup(task ? task : "") : left < 90 ? g_strdup_printf("%s, about a minute left", task) : g_strdup_printf("%s, about %d minutes left", task, (left + 30) / 60); gtk_label_set_text(GTK_LABEL(doing), s); g_free(s); }
 static void line_read(GObject *o, GAsyncResult *r, gpointer p)
 {
@@ -426,7 +449,7 @@ static void line_read(GObject *o, GAsyncResult *r, gpointer p)
 static void start(void)
 {
 	GString *a = g_string_new(NULL); const char *l = way ? "erase" : "free"; GSubprocess *p; GOutputStream *in; gboolean ok; finished = FALSE; g_clear_pointer(&wrong, g_free); left = 0; v[FILL].now = v[FILL].to = 0; v[FILL].ms = 0;
-	gtk_label_set_text(GTK_LABEL(percent), "0%"); gtk_label_set_text(GTK_LABEL(doing), "Getting ready"); show(WORK); if (!tipper) { next_tip(NULL); tipper = g_timeout_add_seconds(9, next_tip, NULL); }
+	gtk_label_set_text(GTK_LABEL(percent), "0%"); gtk_label_set_text(GTK_LABEL(doing), "Getting ready"); show(WORK); if (!tipper) { next_tip(NULL); tipper = g_timeout_add_seconds(11, next_tip, NULL); }
 	g_string_printf(a, "DISK=%s\nLAYOUT=%s\nCONFIRM=%s %s %s\nFULLNAME=%s\nUSERNAME=%s\nPASSWORD=%s\nHOST=%s\nKEYBOARD=%s\nTIMEZONE=%s\nSTYLE=%s\nMODE=%s\n", disk->dev, l, l, disk->dev, disk->id, get(NAME), get(LOGIN), get(PASS), get(HOST), keyboards[layout].layout, here ? here->zone : "Etc/UTC", ids[style], dark ? "dark" : "light");
 	p = run(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, "--answers"); if (!p) { gtk_label_set_text(GTK_LABEL(sorry_text), "The installer couldn't be started."); show(SORRY); g_string_free(a, TRUE); return; }
 	in = g_subprocess_get_stdin_pipe(p); ok = g_output_stream_write_all(in, a->str, a->len, NULL, NULL, NULL); g_output_stream_close(in, NULL, NULL); if (!ok) g_printerr("the answers couldn't be handed over\n"); memset(a->str, 0, a->len); g_string_free(a, TRUE);	/* (never on a command line, where everyone could read the password) */

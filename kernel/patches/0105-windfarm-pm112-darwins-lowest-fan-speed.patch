@@ -1,0 +1,20 @@
+windfarm_pm112: keep to Darwin's lowest fan speed on the Quad
+
+1000 rpm instead of 750. The speed of the pumps is worked out from the speed of the fans.
+---
+--- a/drivers/macintosh/windfarm_pm112.c
++++ b/drivers/macintosh/windfarm_pm112.c
+@@ -158,10 +158,10 @@
+ 
+ 	/*
+ 	 * Darwin has a minimum fan speed of 1000 rpm for the 4-way and
+-	 * 515 for the 2-way.  That appears to be overkill, so for now,
+-	 * impose a minimum of 750 or 515.
++	 * 515 for the 2-way. The 4-way's pumps follow the fans, so it
++	 * also is the least that the coolant moves: keep to Darwin's.
+ 	 */
+-	fmin = (nr_cores > 2) ? 750 : 515;
++	fmin = (nr_cores > 2) ? 1000 : 515;
+ 
+ 	/* Initialize PID loop */
+ 	pid.interval = 1;	/* seconds */

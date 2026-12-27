@@ -1,0 +1,163 @@
+windfarm: all fans to full speed when no control loop runs; show its temperatures
+
+A driver starts its control loop when all sensors and fans of the machine have turned
+up. If one is missing or broken, the fans stay as the firmware left them. The core now
+notices that no CPU loop has run for a minute and sets every fan to its maximum.
+In sysfs: the lowest target and limit of the CPUs, and the seconds since the loop has
+last run, for a program that looks after the temperatures.
+---
+--- a/drivers/macintosh/windfarm.h
++++ b/drivers/macintosh/windfarm.h
+@@ -122,6 +122,12 @@
+ 	return sr->ops->get_value(sr, val);
+ }
+ 
++/* The CPU control loop (windfarm_pid.c) tells the core its temperatures, in
++ * 16.16 fixed point, when it is set up, and that it is alive each time it runs
++ */
++extern void wf_cpu_loop_starts(s32 ttarget, s32 tmax);
++extern void wf_cpu_loop_ran(void);
++
+ /* For use by clients. Note that we are a bit racy here since
+  * notifier_block doesn't have a module owner field. I may fix
+  * it one day ...
+--- a/drivers/macintosh/windfarm_core.c
++++ b/drivers/macintosh/windfarm_core.c
+@@ -82,11 +82,90 @@
+ 				   argv, envp, UMH_WAIT_EXEC);
+ }
+ 
++/*
++ * The CPU control loop's temperatures and its last sign of life. The drivers
++ * for the machines start their loop only when every sensor and fan they know
++ * has turned up; if one never does, the fans stay as the firmware left them,
++ * without a word. So: after a minute without a loop, all fans to full speed.
++ */
++#define WF_LOOP_TIMEOUT		60	/* seconds */
++
++static unsigned long wf_loop_last;
++static bool wf_loop_seen, wf_failsafe;
++static s32 wf_loop_ttarget, wf_loop_tmax;
++
++void wf_cpu_loop_starts(s32 ttarget, s32 tmax)
++{
++	/* Several CPUs: the lowest of each */
++	if (!wf_loop_tmax || tmax < wf_loop_tmax)
++		wf_loop_tmax = tmax;
++	if (!wf_loop_ttarget || ttarget < wf_loop_ttarget)
++		wf_loop_ttarget = ttarget;
++	printk(KERN_INFO "windfarm: CPU temperature: target %d C, limit %d C\n",
++	       ttarget >> 16, tmax >> 16);
++}
++EXPORT_SYMBOL_GPL(wf_cpu_loop_starts);
++
++void wf_cpu_loop_ran(void)
++{
++	wf_loop_last = jiffies;
++	wf_loop_seen = true;
++}
++EXPORT_SYMBOL_GPL(wf_cpu_loop_ran);
++
++static void wf_check_loop(void)
++{
++	struct wf_control *ct;
++
++	if (time_before(jiffies, wf_loop_last + WF_LOOP_TIMEOUT * HZ)) {
++		if (wf_failsafe)
++			printk(KERN_INFO "windfarm: the CPU control loop runs\n");
++		wf_failsafe = false;
++		return;
++	}
++	if (!wf_failsafe)
++		printk(KERN_ERR "windfarm: no CPU control loop has run for %d"
++		       " seconds, all fans to full speed\n", WF_LOOP_TIMEOUT);
++	wf_failsafe = true;
++
++	mutex_lock(&wf_lock);
++	list_for_each_entry(ct, &wf_controls, link)
++		if (ct->type != WF_CONTROL_TYPE_GENERIC)
++			wf_control_set_max(ct);
++	mutex_unlock(&wf_lock);
++}
++
++static ssize_t wf_show_loop(struct device *dev,
++			    struct device_attribute *attr, char *buf);
++
++static struct device_attribute wf_loop_attrs[] = {
++	{ .attr = { .name = "cpu-temp-target", .mode = 0444 }, .show = wf_show_loop },
++	{ .attr = { .name = "cpu-temp-limit", .mode = 0444 }, .show = wf_show_loop },
++	/* seconds since the loop has last run */
++	{ .attr = { .name = "control-loop", .mode = 0444 }, .show = wf_show_loop },
++};
++
++static ssize_t wf_show_loop(struct device *dev,
++			    struct device_attribute *attr, char *buf)
++{
++	if (!wf_loop_seen)
++		return sprintf(buf, "never\n");
++	if (attr == &wf_loop_attrs[2])
++		return sprintf(buf, "%lu\n", (jiffies - wf_loop_last) / HZ);
++	return sprintf(buf, "%d.%03d\n", FIX32TOPRINT(attr == wf_loop_attrs ?
++						      wf_loop_ttarget : wf_loop_tmax));
++}
++
+ static int wf_thread_func(void *data)
+ {
+ 	unsigned long next, delay;
++	int i, ticks = 0;
+ 
+-	next = jiffies;
++	next = wf_loop_last = jiffies;
++	for (i = 0; i < ARRAY_SIZE(wf_loop_attrs); i++)
++		if (device_create_file(&wf_platform_device.dev, &wf_loop_attrs[i]))
++			printk(KERN_WARNING "windfarm: device_create_file failed"
++				" for %s\n", wf_loop_attrs[i].attr.name);
+ 
+ 	DBG("wf: thread started\n");
+ 
+@@ -96,6 +175,8 @@
+ 
+ 		if (time_after_eq(jiffies, next)) {
+ 			wf_notify(WF_EVENT_TICK, NULL);
++			if (++ticks % 10 == 0)
++				wf_check_loop();
+ 			if (wf_overtemp) {
+ 				wf_overtemp_counter++;
+ 				/* 10 seconds overtemp, notify userland */
+@@ -117,6 +198,9 @@
+ 			schedule_timeout_interruptible(delay);
+ 	}
+ 
++	for (i = 0; i < ARRAY_SIZE(wf_loop_attrs); i++)
++		device_remove_file(&wf_platform_device.dev, &wf_loop_attrs[i]);
++
+ 	DBG("wf: thread stopped\n");
+ 
+ 	return 0;
+--- a/drivers/macintosh/windfarm_pid.c
++++ b/drivers/macintosh/windfarm_pid.c
+@@ -12,6 +12,7 @@
+ #include <linux/string.h>
+ #include <linux/module.h>
+ 
++#include "windfarm.h"
+ #include "windfarm_pid.h"
+ 
+ #undef DEBUG
+@@ -82,6 +83,7 @@
+ 	memset(st, 0, sizeof(struct wf_cpu_pid_state));
+ 	st->param = *param;
+ 	st->first = 1;
++	wf_cpu_loop_starts(param->ttarget, param->tmax);
+ }
+ EXPORT_SYMBOL_GPL(wf_cpu_pid_init);
+ 
+@@ -91,6 +93,8 @@
+ 	s32	error, target, sval, adj;
+ 	int	i, hlen = st->param.history_len;
+ 
++	wf_cpu_loop_ran();
++
+ 	/* Calculate error term */
+ 	error = st->param.pmaxadj - new_power;
+ 

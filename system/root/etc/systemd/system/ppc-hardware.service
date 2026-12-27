@@ -1,5 +1,5 @@
 [Unit]
-Description=This Mac's fans, sound and memory
+Description=This Mac's fans, sleep, sound and memory
 After=systemd-udevd.service local-fs.target
 Before=lightdm.service
 [Service]

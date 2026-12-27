@@ -1,0 +1,78 @@
+windfarm: register the cpufreq clamp when there is no speed driver
+
+windfarm_pm81, pm91 and pm121 (iMac G5, PowerMac9,1) wait for the clamp before they
+touch a fan. On a Mac whose speed driver does not start (no power-mode-data, an
+unknown processor version) there was no clamp, so no fan control at all. Register
+one that does nothing instead.
+---
+--- a/drivers/macintosh/windfarm_cpufreq_clamp.c
++++ b/drivers/macintosh/windfarm_cpufreq_clamp.c
+@@ -18,11 +18,16 @@
+ static struct wf_control *clamp_control;
+ static struct freq_qos_request qos_req;
+ static unsigned int min_freq, max_freq;
++static bool have_policy;
+ 
+ static int clamp_set(struct wf_control *ct, s32 value)
+ {
+ 	unsigned int freq;
+ 
++	if (!have_policy) {
++		clamped = value;
++		return 0;
++	}
+ 	if (value) {
+ 		freq = min_freq;
+ 		printk(KERN_INFO "windfarm: Clamping CPU frequency to "
+@@ -69,8 +74,12 @@
+ 
+ 	policy = cpufreq_cpu_get(0);
+ 	if (!policy) {
+-		pr_warn("%s: cpufreq policy not found cpu0\n", __func__);
+-		return -EPROBE_DEFER;
++		/*
++		 * The iMac G5 and PowerMac9,1 drivers wait for this control before
++		 * they touch a fan: one that can't slow the CPU is better than none.
++		 */
++		pr_warn("windfarm: no CPU speed driver, an overheating CPU won't be slowed down\n");
++		goto control;
+ 	}
+ 
+ 	min_freq = policy->cpuinfo.min_freq;
+@@ -87,6 +96,8 @@
+ 		return ret;
+ 	}
+ 
++	have_policy = true;
++
+ 	dev = get_cpu_device(0);
+ 	if (unlikely(!dev)) {
+ 		pr_warn("%s: No cpu device for cpu0\n", __func__);
+@@ -94,6 +105,7 @@
+ 		goto fail;
+ 	}
+ 
++ control:
+ 	clamp = kmalloc_obj(struct wf_control);
+ 	if (clamp == NULL) {
+ 		ret = -ENOMEM;
+@@ -112,7 +124,8 @@
+  free:
+ 	kfree(clamp);
+  fail:
+-	freq_qos_remove_request(&qos_req);
++	if (have_policy)
++		freq_qos_remove_request(&qos_req);
+ 	return ret;
+ }
+ 
+@@ -120,7 +133,8 @@
+ {
+ 	if (clamp_control) {
+ 		wf_unregister_control(clamp_control);
+-		freq_qos_remove_request(&qos_req);
++		if (have_policy)
++			freq_qos_remove_request(&qos_req);
+ 	}
+ }
+ 

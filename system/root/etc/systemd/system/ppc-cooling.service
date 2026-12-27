@@ -1,0 +1,13 @@
+[Unit]
+Description=This Mac's temperatures and speed
+After=ppc-hardware.service
+[Service]
+ExecStart=/usr/libexec/ppc/cooling
+ExecStopPost=/usr/libexec/ppc/cooling thaw
+RuntimeDirectory=ppc-cooling
+Restart=always
+RestartSec=2
+Nice=-10
+OOMScoreAdjust=-900
+[Install]
+WantedBy=multi-user.target

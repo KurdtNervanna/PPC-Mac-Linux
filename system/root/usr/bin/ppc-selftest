@@ -37,7 +37,14 @@ if [ $g = g5 ]; then
   PowerMac7,*|PowerMac8,*|PowerMac9,*|PowerMac11,*|PowerMac12,*|RackMac3,*) t "the fans are under control" sh -c "echo '$(fans)' | grep -oE '[a-z0-9-]*(fan|pump)[a-z0-9-]*=[0-9]+' | tr '\n' ' ' | grep ."
     [ ! -e /sys/devices/system/cpu/cpu0/cpufreq ] || t "the fan control can limit the processor's speed" sh -c 'cat /sys/devices/platform/windfarm*/cpufreq-clamp' ;;
   *) echo "TEST skip  the fans are under control: not a real G5" ;; esac
+  [ ! -e /sys/devices/platform/windfarm.0/control-loop ] || t "the fan control has just run (its last time, in seconds)" sh -c 'x=$(cat /sys/devices/platform/windfarm.0/control-loop); echo "$x; target and limit: $(cat /sys/devices/platform/windfarm.0/cpu-temp-target /sys/devices/platform/windfarm.0/cpu-temp-limit | tr "\n" " ")"; [ "$x" -le 5 ]'
 else
   T=/sys/devices/platform/temperatures; [ -d $T ] && echo "TEST fans and sensors: $(cd $T; for x in *temperature* *limit* *speed*; do [ -f $x ] && echo "$x=$(cat $x)"; done | tr '\n' ' ')" || echo "TEST skip  fans and sensors: this Mac looks after them itself, or Linux has no driver for them"
 fi
+C=/run/ppc-cooling/state; t "the temperatures are watched" sh -c "grep -E '^(speed|level|mhz)' $C | tr '\n' ' '"
+if grep -q '^temp' $C 2> /dev/null; then
+  t "nothing is too warm now" sh -c "grep '^temp' $C | cut -d' ' -f2- | awk -F'|' '{printf \"%s %s (highest %s%s); \", \$1, \$2, \$3, \$4 ? \", slows down at \" \$4 : \"\"} \$4 && \$2 >= \$4 {b = 1} END {print \"\"; exit b}'"
+else echo "TEST skip  temperatures: this Mac has no sensor that Linux can read"; fi
+[ ! -d /sys/devices/system/cpu/cpufreq/policy0 ] || t "the processor's speed changes with its work" sh -c 'cd /sys/devices/system/cpu/cpufreq/policy0; echo "$(cat scaling_governor), $(cat scaling_min_freq) to $(cat scaling_max_freq) kHz"; [ "$(cat scaling_governor)" != performance ] || grep -q "^speed highest" /run/ppc-cooling/state || grep -q "^level 0" /run/ppc-cooling/state'
+t "\"Sleep\" is offered only if this Mac can" sh -c 'c=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanSuspend | cut -d\" -f2); if grep -q deep /sys/power/mem_sleep 2> /dev/null; then echo "it can: $c"; else echo "it cannot: $c"; [ "$c" != yes ] && [ "$c" != challenge ]; fi'
 echo "TEST finished, $f failed"

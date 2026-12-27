@@ -108,6 +108,8 @@ static GtkWidget *recents(void)	/* up to six files used lately */
 	if (!n) gtk_grid_attach(GTK_GRID(g), label("Files that you open show up here.", "dim", 0), 0, 0, 2, 1);
 	return g;
 }
+/* only a Mac that really sleeps offers it (as in ppc-hardware): Linux's other "sleep" would leave the Mac on with its fan control stopped */
+static gboolean can_sleep(void) { char *t = NULL; gboolean ok = g_file_get_contents("/sys/power/mem_sleep", &t, NULL, NULL) && strstr(t, "deep"); g_free(t); return ok; }
 static GtkWidget *start_menu(void)
 {
 	GtkWidget *v = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *p = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *a = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *g = gtk_grid_new(), *f = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *s, *b, *m, *w;
@@ -133,7 +135,7 @@ static GtkWidget *start_menu(void)
 	gtk_style_context_add_class(gtk_widget_get_style_context(f), "foot"); gtk_box_pack_start(GTK_BOX(f), gtk_image_new_from_icon_name("avatar-default-symbolic", GTK_ICON_SIZE_LARGE_TOOLBAR), FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(f), label(who && *who && strcmp(who, "Unknown") ? who : g_get_user_name(), "name", 0), TRUE, TRUE, 0);
 	b = gtk_menu_button_new(); gtk_container_add(GTK_CONTAINER(b), gtk_image_new_from_icon_name("system-shutdown-symbolic", GTK_ICON_SIZE_MENU)); gtk_style_context_add_class(gtk_widget_get_style_context(b), "tile"); gtk_widget_set_tooltip_text(b, "Power"); m = gtk_popover_new(b);
-	w = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2); for (i = 0; i < 4; i++) { GtkWidget *c = gtk_button_new(), *h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); gtk_box_pack_start(GTK_BOX(h), gtk_image_new_from_icon_name(cmds[i][1], GTK_ICON_SIZE_MENU), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(h), label(cmds[i][0], "name", 0), TRUE, TRUE, 0);
+	w = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2); for (i = 0; i < 4; i++) { GtkWidget *c, *h; if (i == 1 && !can_sleep()) continue; c = gtk_button_new(); h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10); gtk_box_pack_start(GTK_BOX(h), gtk_image_new_from_icon_name(cmds[i][1], GTK_ICON_SIZE_MENU), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(h), label(cmds[i][0], "name", 0), TRUE, TRUE, 0);
 		gtk_container_add(GTK_CONTAINER(c), h); gtk_style_context_add_class(gtk_widget_get_style_context(c), "tile"); g_signal_connect(c, "clicked", G_CALLBACK(power), (gpointer)cmds[i][2]); gtk_box_pack_start(GTK_BOX(w), c, FALSE, FALSE, 0); }
 	gtk_widget_show_all(w); gtk_container_add(GTK_CONTAINER(m), w); gtk_menu_button_set_popover(GTK_MENU_BUTTON(b), m); gtk_box_pack_end(GTK_BOX(f), b, FALSE, FALSE, 0); gtk_box_pack_end(GTK_BOX(v), f, FALSE, FALSE, 0);
 	g_free(path); return v;

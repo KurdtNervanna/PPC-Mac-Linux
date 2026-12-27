@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# cooling-notice TEXT: a word about the temperature on the desktop of whoever is logged in (from cooling, as root)
+for b in /run/user/*/bus; do [ -S "$b" ] || continue; u=$(stat -c %U "$b"); case $u in root|lightdm) continue ;; esac
+	timeout 10 setpriv --reuid "$u" --regid "$(id -g "$u")" --init-groups env DBUS_SESSION_BUS_ADDRESS="unix:path=$b" gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+		--method org.freedesktop.Notifications.Notify "Temperature" 0 dialog-warning "This Mac is getting warm" "$1" '[]' '{"urgency": <byte 2>}' 20000 > /dev/null 2>&1
+done; exit 0

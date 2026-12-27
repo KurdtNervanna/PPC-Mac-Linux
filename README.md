@@ -14,7 +14,9 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Download
 
-**[PPC-Mac-Linux 0.3.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.3.0-alpha)**, 585 MB, for a CD or DVD. New in it: the disc [chooses the graphics driver by itself](graphics/README.md), with 3D, on a G4 and on a G5.
+**[PPC-Mac-Linux 0.4.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.4.0-alpha)**, 585 MB, for a CD or DVD. New in it: [it keeps the Mac cool](docs/cooling.md). The processor's speed follows the work, a guard steps in well below the temperature limit, and a window shows temperatures and fans.
+
+**On a G5, don't use *Sleep* with 0.3.0 or older:** it stops the fan control while the Mac stays on.
 
 > **This is an alpha: a version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and leaves the Mac's disks alone unless you install it. Before you do, copy everything you want to keep to another disk. Without installing, what you save is gone when you switch the Mac off, unless you save it to a USB stick.
 
@@ -29,7 +31,8 @@ As of 27 December 2026.
 | Three styles, light and dark, and the window *Appearance* | works in QEMU | works in QEMU | - |
 | Installing more programs with `apt` | works in QEMU | works in QEMU | - |
 | [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
-| Fans, sound, Wi-Fi, real network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
+| [Keeping cool](docs/cooling.md): fans, speed that follows the work, a guard that slows the Mac down in time | works with simulated sensors, **not tried on a real Mac yet** | works with simulated sensors and fans, **not tried on a real Mac yet** | - |
+| Real fans, sound, Wi-Fi, network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
 | [Graphics driver](graphics/README.md) chosen by itself, with 3D | GeForce2 MX: works in an emulator. Other chips: driver on the disc, **not tried yet** | driver on the disc, **not tried yet** | - |
 
 | Next steps | State |
@@ -59,7 +62,7 @@ At least 512 MB of memory is needed, and 1 GB is better.
 
 ### Before trying it on a real Mac
 
-- **Watch a G5's fans the first time.** If they race for more than a few minutes, or stay silent while the Mac gets hot, switch it off.
+- **Watch the fans and the temperature the first time.** *Energy* in the menu shows both. The Mac slows down by itself well below its limit ([how](docs/cooling.md)), but that was never tried on a real one. If a G5's fans race for more than a few minutes, or stay silent while the Mac gets hot, switch it off.
 - **The internal disks are left alone** until you confirm an installation on its last page. On a G5, their driver doesn't even load before the installer is opened.
 - **AirPort Extreme needs a file that isn't free** and so isn't on the disc. With a network cable in: `sudo apt update`, then `sudo apt install firmware-b43-installer`. The first AirPort cards and some USB adapters work without.
 - **The graphics driver is chosen by itself, with 3D,** and [only one chip was tried](graphics/README.md), in an emulator. If the screen stays dark, switch the Mac off, start again and pick *safe graphics*.
@@ -97,28 +100,30 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 
 ## Test results
 
-In QEMU, on 27 December 2026, with the very file of the 0.3.0 alpha or its twin with a serial console.
+In QEMU, on 27 December 2026. The first four rows come from the very file of the 0.4.0 alpha or its twin with a serial console, the others from the 0.3.0 alpha, which has the same graphics.
 
 | Mac | What it used | Desktop | Self-test |
 |---|---|---|---|
+| G4 with the emulator's own chip | the firmware's picture; the processor draws 3D | yes | all right |
+| G5 with the emulator's own chip | the same | yes | all right |
+| G5 as an iMac G5 with [simulated sensors and fans](docs/cooling.md#tests) | the kernel's fan control and the guard together | yes | all right |
+| G5 that says it is an iMac G5, but has no sensors | says that it can't control the fans | yes | not run |
 | G4 with a GeForce2 MX | the chip's own driver, with 3D | yes | all right but for the network, and [43 of 43 test scenes](graphics/README.md) |
 | The same, with *without 3D* | the chip's own driver, no 3D | yes | all right but for the network |
 | The same, with its driver taken away | on the second try the simplest driver | yes | not run |
 | G4 with a Rage 128 Pro | the chip's own driver; the processor draws 3D | yes | all right |
 | The same, with *safe graphics* | the firmware's picture | yes | all right |
-| G4 with the emulator's own chip | the firmware's picture; the processor draws 3D | yes | all right |
-| G5 with the emulator's own chip | the same | yes | all right |
 | G5 on a screen with 256 colours, as a real Mac's firmware leaves it | the firmware's picture; the processor draws 3D | yes | all right |
 | G5 whose firmware makes no picture | the chip's own driver, which makes one | yes | not run |
 | G5 that says it is the iMac of 2005 | keeps the firmware's picture, as it should | yes | not run |
 
-The emulated Mac with the GeForce2 MX has no network card. Five rows come from the disc as it was one line earlier, a line that only counts for *safe graphics* and the second try: *without 3D*, the Rage 128 Pro's own driver, 256 colours, no picture, and the iMac of 2005. The choice was also tested without starting a Mac, against the numbers of all 245 Radeon and 326 GeForce chips that the drivers know.
+The emulated Mac with the GeForce2 MX has no network card. Five of the 0.3.0 alpha's rows come from the disc as it was one line earlier, a line that only counts for *safe graphics* and the second try: *without 3D*, the Rage 128 Pro's own driver, 256 colours, no picture, and the iMac of 2005. The choice was also tested without starting a Mac, against the numbers of all 245 Radeon and 326 GeForce chips that the drivers know.
 
 The self-test checks clearing and copying memory at every size and place, encryption, compression and Python, that every service started, that the letters are the Mac's own, and that no program was killed by a bad instruction. [Its full output](shots/alpha-selftest-qemu.txt), from the first version. What else was tried with the [earlier versions](docs/earlier-tests.md) was not repeated.
 
 ### The installer
 
-In QEMU. The last two with that same earlier disc; the two above them with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
+In QEMU. The last two on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
 
 | Mac | Disk before | Installed | Starts from its own disk | Self-test there |
 |---|---|---|---|---|
@@ -131,6 +136,8 @@ In QEMU. The last two with that same earlier disc; the two above them with the 0
 | G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
 | G5 | empty | whole disk | yes | all right |
 | G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| G5 | empty | whole disk | yes | all right |
+| G4 | empty | whole disk | yes | all right |
 | G5 | empty | whole disk | yes | all right |
 
 Beside Mac OS X, its partition was the same bit for bit after installing, each time. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
@@ -155,7 +162,7 @@ The emulated Macs took four to seven minutes to the desktop, four or five at onc
 - **One set of programs:** Debian's 32-bit PowerPC packages from one dated copy (`system/date`), unchanged but for the graphics drivers. They run on a G5 too.
 - **Three screen drivers from G4 Linux,** for Radeon, GeForce and plain screens. Debian's stay black on a screen that the firmware left with 256 colours, as a real Mac's does.
 - **3D drivers of its own:** Debian's Mesa has none for the older chips, and on a PowerPC it lacks repairs for the GeForce FX. The disc [chooses the right one](graphics/README.md) at every start.
-- **Two kernels:** the G4's is G4 Linux's. The G5's is Linux 7.3.9 with those of G4 Linux's patches that make sense on a G5 and two of our own (`kernel/patches`), which give the iMac G5 fan control and a picture with safe graphics. More on both in [the earlier disc's page](docs/installer-disc.md#two-faults-fixed).
+- **Two kernels:** the G4's is G4 Linux's. The G5's is Linux 7.3.9 with those of G4 Linux's patches that make sense on a G5 and five of our own (`kernel/patches`): four for [the fan control](docs/cooling.md), one for a picture with safe graphics. More on the first two in [the earlier disc's page](docs/installer-disc.md#two-faults-fixed).
 - **The start-up picture** is G4 Linux's (`splash/`), with the letters of the Mac it runs on. The *3* and the *5* are drawn with the strokes and corners of G4 Linux's *G*. The kernel tells the program the processor's family, and that picks the letters: 740 to 750GX give G3, 7400 to 7448 give G4, 970 to 970GX give G5. A G3 can't be started yet, so its picture comes from the menu.
 - **The letters are the same everywhere:** `ppc-generation` picks them for the login window, the menu and *About This Mac* too.
 - **From the first second to the desktop:** a small copy of the picture program starts before the system does, and leaves its last picture for the screen server, which would show black otherwise.
@@ -174,6 +181,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `xnux86`, starte
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |
 | `system/finish.sh FOLDER` | puts it all together as `system.sfs` |
 | `system/disc.sh disc FOLDER` | the disc, and a second one for tests |
+| `system/test-cooling.py`, `build/heat.sh` | tests of [the cooling](docs/cooling.md#tests) with simulated Macs |
 | `system/boot.py SECONDS NAME...` | starts it in emulated Macs, for example `g5grub g4grub`, with pictures and a log of each |
 
 ## Credits and licences

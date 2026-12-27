@@ -17,6 +17,7 @@ if [ "$1" = parts ]; then
   # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "sudo apt install firmware-b43-installer" fetches it. The rest may be passed on
   rm -r $P/root/usr/lib/firmware/b43; mkdir -p $P/root/usr/share/doc/ppc-mac-linux; cp -r $H/firmware-licences $P/root/usr/share/doc/ppc-mac-linux/; cp $H/SOURCES.md $P/root/usr/share/doc/ppc-mac-linux/
   ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $P/root/usr/libexec/ppc/memtest $L/memtest.c
+  ${X}gcc -m32 -mcpu=powerpc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -s -o $P/root/usr/libexec/ppc/cooling $H/cooling.c -lm
   # the pictures with this Mac's letters: G4 Linux's, with each generation's (live/splash.py), following this start system (splash.py)
   python3 -I $L/splash.py g4src $S; python3 -I $H/splash.py $S; i=sys/usr/share/fonts/inter/Inter-Regular.ttf; words() { sed -n "s/^$1 ?= //p" g4src/splash/Makefile; }
   gcc -std=gnu99 -O2 $(pkg-config --cflags freetype2) -o $S/mkwords $S/mkwords.c $(pkg-config --libs freetype2); : > $S/words.h	# nothing under the letters

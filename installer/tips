@@ -1,0 +1,122 @@
+# What the installer tells while it works: one tip a line, up to about 140 characters. Add as many as you like, but only what is true.
+# In front of a tip:  "first:" these come first, in this order. "G4:", "G5:" only on such a Mac. "beside:" only if Mac OS X stays on the disk.
+# All others come in a new order each time, and none comes back before all have been shown.
+first: Hold the Option key as the Mac chimes to choose what it starts from.
+beside: first: As the Mac starts, the X key brings Mac OS X. If you touch nothing, Linux starts after three seconds.
+first: Thousands of free programs are ready for it: open “Get Programs” in the menu.
+first: Linux, Mac or Windows 11, light or dark: Appearance changes the whole look at any time.
+
+# The desktop
+Appearance can make the desktop dark in the evening and light again in the morning, by itself.
+Copy is Ctrl+C here and paste is Ctrl+V, in the Mac look too.
+In the terminal, copy is Ctrl+Shift+C and paste is Ctrl+Shift+V.
+Ctrl+Alt+T opens the terminal.
+Ctrl+Alt+F opens your files. So does Command+E.
+Ctrl+Alt+D clears the desktop: all windows step aside. The same keys bring them back.
+Alt+Tab goes through the open windows.
+Alt+F4 closes a window, Alt+F10 makes it as large as the screen. On an Apple laptop, hold fn as well.
+Ctrl+Shift+Esc shows which programs keep the Mac busy.
+A double-click on its title bar makes a window as large as the screen, and small again.
+Hold Alt and drag: that moves a window, wherever you take hold of it.
+“Screenshot” takes a picture of the whole screen, of one window, or of a part that you choose.
+The desktop is XFCE, one of the lightest there is, so that an old Mac has its strength for your programs.
+XFCE, the desktop, began in 1996. It is older than this Mac.
+G4: The G4 in the corner of the desktop is this Mac's own. On a G5 it says G5.
+G5: The G5 in the corner of the desktop is this Mac's own. On a G4 it says G4.
+
+# On board
+Gnumeric opens and saves Excel files, and AbiWord opens many Word files.
+mpv plays films and music. Drag a file onto its window, or double-click it.
+Ristretto shows your pictures. The arrow keys go to the next one.
+NetSurf, the web browser on board, was made for small computers. Some of today's big pages are too much for it.
+Claws Mail stays quick, even with many thousands of messages.
+A USB stick shows up in Files by itself. Click the little button beside its name before you pull it out.
+The clock sets itself as soon as the Mac is on the network.
+AirPort Extreme needs one more file. With a network cable in, type “sudo apt install firmware-b43-installer” in the terminal.
+Every program here is free, and you may look inside each one, change it and pass it on.
+
+# Speed and temperature
+“Energy” in the menu shows how warm this Mac is and how fast its processor runs.
+If this Mac gets too warm, it slows down by itself, well before anything can happen to it.
+Dust is an old Mac's worst enemy. Now and then, switch it off and clean the vents.
+A Mac needs air: leave a hand's width free behind it.
+A laptop on a blanket or a pillow gets warm quickly. A table lets the air in.
+“ppc-selftest” in a terminal checks this Mac's processor, memory, fans and sound.
+
+# Keys as the Mac starts
+Hold C as the Mac chimes to start from a CD or DVD.
+Hold the mouse button as the Mac starts, and it pushes out a disc that is stuck.
+Hold T as the Mac chimes, and it becomes a FireWire disk for another Mac.
+Command+Option+P+R at the chime makes the Mac forget its start-up disk. Afterwards, hold Option once and choose Linux.
+Command+Option+O+F at the chime opens the Mac's firmware. Type mac-boot there, and it starts as usual.
+
+# More programs, from Get Programs
+LibreOffice is there for letters, tables and presentations. It feels best with 1 GB of memory or more.
+To read PDF files, get “Evince” from Get Programs.
+Inkscape draws logos, posters and maps that stay sharp at any size.
+MyPaint is a sheet of paper without an edge. It is at its best with a drawing tablet.
+Tux Paint is a drawing program for children, with stamps and sounds.
+GCompris has more than a hundred games in which children learn letters, numbers and more.
+gThumb sorts and mends your photos.
+VLC plays almost any film or sound file.
+Audacious plays your music and needs very little of the Mac's strength.
+MuseScore writes sheet music, and plays it to you.
+Hydrogen turns this Mac into a drum machine.
+MilkyTracker makes music the way the Amiga did.
+KeePassXC keeps all your passwords in one locked file.
+Xournal++ lets you write by hand, also on top of PDF files.
+FileZilla moves files to and from a web server.
+GParted divides disks anew. Not the one that the Mac is running from.
+Printers: get “cups” and “system-config-printer” from Get Programs.
+Get “openssh-server”, and you can work on this Mac from any other computer in the house.
+“sudo apt update” fetches the list of programs, and “sudo apt install NAME” gets one of them.
+“sudo apt install build-essential” brings the compilers: this Mac can build its own programs.
+
+# Games
+OpenTTD: build railways, roads and airports, and get rich with them.
+The Battle for Wesnoth is a big game of knights, elves and orcs, one turn at a time.
+ScummVM plays the old point-and-click adventures. You bring the game's own files.
+DOSBox runs the games and programs of old DOS computers.
+Frozen Bubble: three of a colour, and they fall. It has kept people from work since 2002.
+Freedoom is a whole free game for the engine of Doom. Get “freedoom” and “chocolate-doom”.
+Simutrans is about trains, ships and factories that all want to be connected.
+AisleRiot knows more than eighty kinds of solitaire.
+NetHack has no pictures, only letters, and people have been playing it since 1987.
+An Amiga or an Atari ST inside your Mac? FS-UAE and Hatari pretend to be one.
+
+# The terminal
+In the terminal, the Tab key finishes a name that you have begun.
+In the terminal, the up arrow brings back what you typed before.
+“df -h” in the terminal shows how full the disks are.
+“lspci” in the terminal lists the chips inside this Mac.
+“python3” in the terminal is a pocket calculator, and a whole programming language.
+Get “htop”: it shows what each processor is doing right now, in colour.
+Get “sl”, and mistype “ls” one day.
+Get “cowsay”, and type “cowsay moo”.
+Get “cmatrix”, type its name, and let the screen rain green letters.
+
+# History
+Apple, IBM and Motorola began the PowerPC together, in 1991.
+Relatives of this Mac's processor were in the GameCube, the Wii, the Xbox 360 and the PlayStation 3.
+Relatives of this Mac's processor drive on Mars, in the rovers Curiosity and Perseverance.
+This Mac's processor has a part that works on four numbers at once. Apple called it the Velocity Engine.
+Apple itself helped to bring Linux to the Mac: MkLinux, in 1996.
+Linus Torvalds, who began Linux, once had a Power Mac G5 on his own desk.
+Linux began in 1991, as a student's hobby. Today the 500 fastest computers in the world run on it.
+The last Mac OS X for the PowerPC is from 2009. The Linux on this Mac is from 2026.
+In October 2005 Apple showed its last new Macs with a PowerPC. Three months later came the first with Intel.
+Debian, where the programs come from, has its name from its founder and his girlfriend: Debra and Ian.
+Debian names its versions after the toys of Toy Story. This one is “sid”, after the boy who takes toys apart.
+Volunteers still build Debian for the PowerPC, years after its official edition ended. Thank you!
+This Mac writes numbers with the big end first. Most of today's computers do it the other way round.
+G4: In 1999 the first G4 was so fast that it counted as a supercomputer under the export rules of the USA.
+G4: Apple built Macs with a G4 for almost seven years, longer than with any other PowerPC.
+G4: The Power Mac G4 Cube is in the collection of the Museum of Modern Art in New York.
+G4: The iMac G4 has its whole computer in the foot, and a fingertip is enough to move its screen.
+G4: The Linux kernel for the G4 comes from the G4 Linux project, which knows these Macs best.
+G5: In 2003 the G5 brought 64 bits to the Mac.
+G5: The G5 comes from the POWER4, which IBM made for its big servers.
+G5: In 2003, 1,100 Power Mac G5s in Virginia became the third-fastest supercomputer in the world.
+G5: The strongest G5, the Quad of 2005, is cooled with a liquid.
+G5: The first Power Mac G5 had nine fans so that it could be quiet: each one turns only as fast as it has to.
+G5: The iMac G5 has the whole computer behind its screen. It was the first iMac like that.

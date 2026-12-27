@@ -5,7 +5,7 @@ set -eo pipefail; H=$(cd "$(dirname "$0")" && pwd); . "$H/in-root.sh"; enter "$@
 rm -rf up work; mkdir up work; mount -t overlay overlay -o "lowerdir=$F/root,upperdir=$F/up,workdir=$F/work,userxattr" $R
 open_root $R
 # this system's own files, the styles, the kernels' modules
-tar -C "$H/root" --owner=0 --group=0 --mode=u=rwX,go=rX -c . | tar -x -C $R --keep-directory-symlink; (cd "$H/root" && find . -type f -print0) | (cd $R && xargs -0 chmod 644); chmod 755 $R/usr/bin/ppc-* $R/usr/libexec/ppc/* $R/usr/lib/systemd/system-shutdown/*; chmod 440 $R/etc/sudoers.d/90-live
+tar -C "$H/root" --owner=0 --group=0 --mode=u=rwX,go=rX -c . | tar -x -C $R --keep-directory-symlink; (cd "$H/root" && find . -type f -print0) | (cd $R && xargs -0 chmod 644); chmod 755 $R/usr/bin/ppc-* $R/usr/sbin/critical_overtemp $R/usr/libexec/ppc/* $R/usr/lib/systemd/system-shutdown/*; chmod 440 $R/etc/sudoers.d/90-live
 tar -x -C $R --keep-directory-symlink -f looks.tar; cp -a parts/root/. $R/; chown -R 0:0 $R/usr/lib/modules $R/usr/lib/firmware
 D=$(cat "$H/date"); rm -f $R/etc/apt/sources.list; cat > $R/etc/apt/sources.list.d/debian.sources <<A
 # One dated copy of Debian's PowerPC edition: the programs that were tested together. (A newer date is a line's change; test it before relying on it.)
@@ -23,7 +23,7 @@ echo mac > /etc/hostname; printf '127.0.0.1\tlocalhost\n127.0.1.1\tmac\n::1\tloc
 sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen; locale-gen > /dev/null; echo LANG=en_US.UTF-8 > /etc/default/locale; ln -sf ../default/locale /etc/locale.conf
 for g in sudo audio video input netdev plugdev cdrom render; do getent group $g > /dev/null && G=${G:+$G,}$g; done; useradd -m -c "Live" -s /bin/bash -G $G live; passwd -d live > /dev/null; install -d -o live -g live /home/live/Desktop; install -o live -g live -m 755 /usr/share/applications/ppc-installer.desktop /home/live/Desktop/; install -d -o live -g live /home/live/.config /home/live/.config/libfm; printf '[config]\nquick_exec=1\n' > /home/live/.config/libfm/libfm.conf; chown live:live /home/live/.config/libfm/libfm.conf;	# (it opens at once, without a question about running it)
 passwd -l root > /dev/null
-systemctl -q enable ppc-splash ppc-splash-poweroff ppc-splash-reboot ppc-hardware ppc-graphics ppc-test lightdm NetworkManager systemd-timesyncd; systemctl -q set-default graphical.target
+systemctl -q enable ppc-splash ppc-splash-poweroff ppc-splash-reboot ppc-hardware ppc-cooling ppc-graphics ppc-test lightdm NetworkManager systemd-timesyncd; systemctl -q set-default graphical.target
 systemctl -q mask proc-sys-fs-binfmt_misc.automount NetworkManager-wait-online.service e2scrub_reap.service	# (this kernel has no autofs; nothing here has to wait for the network; the disc has no LVM)
 sed 's/ network.target//' /usr/lib/systemd/system/systemd-user-sessions.service > /etc/systemd/system/systemd-user-sessions.service	# the desktop doesn't wait for the network either
 systemctl -q --global disable filter-chain.service 2> /dev/null || true

@@ -1,6 +1,6 @@
 # Plan: a complete, modern Linux for G4 and G5 Macs
 
-Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The [0.4.0 alpha](README.md#download) [keeps the Mac cool](docs/cooling.md).
+Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The 0.4.0 alpha [keeps the Mac cool](docs/cooling.md), and the [0.5.0 alpha](README.md#download) [can be updated](updates/README.md): that is step 5.
 
 ## In short
 
@@ -106,7 +106,7 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 | 2 | Debian under our kernels, with XFCE, on the one disc | an emulated G4 and G5 both reach the desktop, and `apt install` works: **done** |
 | 3 | Our [installer](installer/README.md) for that system | both start from their own disk, alone and beside Mac OS X: **done**, in QEMU |
 | 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both: **done**, but for LibreOffice and Qt programs |
-| 5 | Dated packages and our own signed package source | an update from one date to the next works |
+| 5 | Dated packages and our own [signed package source](updates/README.md) | an update from one date to the next works: **done**, in QEMU |
 | 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
 | 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later. 3D is [chosen by itself](graphics/README.md) now, but only the GeForce2 MX was tried, in an emulator; the G3 is left out for now |
@@ -116,7 +116,6 @@ Step 1 matters most, because nothing here has run on a real Mac yet.
 ## To decide later
 
 - **A name for the system.** Its working name is *project0G*. The disc and this page are called PPC-Mac-Linux until the name is settled.
-- **Where the packages are kept**, once others are to use it.
 - **The smallest Mac:** for example 512 MB of memory as the least, and 1 GB as advised. LibreOffice and the browser need the 1 GB.
 
 ## Not certain

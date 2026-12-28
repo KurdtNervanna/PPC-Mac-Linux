@@ -42,7 +42,14 @@ If a new kernel doesn't start, choose that last entry (if the arrow keys do noth
 
 ## What was tried
 
-In QEMU, on 27 December 2026, with a key made for the test and a list on the same computer. Nothing is online yet, and no real Mac has been updated.
+In QEMU. No real Mac has been updated yet.
+
+**With the real key and the real address,** on 28 December 2026:
+
+- A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
+- A G5, installed from the 0.5.0 alpha, looked for updates and found that it is up to date. Its self-test was all right.
+
+**The rest** the day before, with a key made for the test and a list on the same computer:
 
 | What | G4 | G5 |
 |---|---|---|

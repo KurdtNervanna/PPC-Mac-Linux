@@ -16,7 +16,7 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Download
 
-**[PPC-Mac-Linux 0.4.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.4.0-alpha)**, 585 MB, for a CD or DVD. New in it: [it keeps the Mac cool](docs/cooling.md). The processor's speed follows the work, a guard steps in well below the temperature limit, and a window shows temperatures and fans.
+**[PPC-Mac-Linux 0.5.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.5.0-alpha)**, 597 MB, for a CD or DVD. New in it: [an installed Mac can be updated](#updating-it), so a mended fault no longer needs a new disc. Since 0.4.0 it also [keeps the Mac cool](docs/cooling.md).
 
 **On a G5, don't use *Sleep* with 0.3.0 or older:** it stops the fan control while the Mac stays on.
 
@@ -24,7 +24,7 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Project status
 
-As of 27 December 2026.
+As of 28 December 2026.
 
 | | G4 | G5 | G3 |
 |---|---|---|---|
@@ -33,6 +33,7 @@ As of 27 December 2026.
 | Three styles, light and dark, and the window *Appearance* | works in QEMU | works in QEMU | - |
 | Installing more programs with `apt` | works in QEMU | works in QEMU | - |
 | [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
+| [Updating it](#updating-it), once installed | works in QEMU | works in QEMU | - |
 | [Keeping cool](docs/cooling.md): fans, speed that follows the work, a guard that slows the Mac down in time | works with simulated sensors, **not tried on a real Mac yet** | works with simulated sensors and fans, **not tried on a real Mac yet** | - |
 | Real fans, sound, Wi-Fi, network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
 | [Graphics driver](graphics/README.md) chosen by itself, with 3D | GeForce2 MX: works in an emulator. Other chips: driver on the disc, **not tried yet** | driver on the disc, **not tried yet** | - |
@@ -87,7 +88,7 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 - **Get more programs:** *Synaptic* in the menu (*Reload* first, which fetches the list), or `sudo apt update` and then `sudo apt install NAME` in the terminal. On the disc they go into memory and are gone after a restart.
 - **On the disc already:** web browser (NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
-- **The packages stay at one date,** 23 December 2026, because Debian's PowerPC edition changes every day and is sometimes broken for some days. That also means no security updates yet: don't use this alpha for anything that matters.
+- **The packages stay at one date,** 23 December 2026, because Debian's PowerPC edition changes every day and is sometimes broken for some days. [An update](#updating-it) can name a newer date once that one is tested. So security fixes come late: don't use this alpha for anything that matters.
 
 NetSurf is a small browser, and many modern web pages don't work in it. A better one is [planned](PLAN.md#the-browser-is-the-weak-spot).
 
@@ -102,9 +103,25 @@ NetSurf is a small browser, and many modern web pages don't work in it. A better
 
 Nothing is changed before the last page. What it can't do, and how it works: [installer](installer/README.md).
 
+## Updating it
+
+![Update This Mac on an emulated G5, with a test update](shots/update-qemu.png)
+
+*Update This Mac* in the menu, or `sudo ppc-update` in a terminal, fetches newer versions of the system and its programs. It looks only when you ask it to.
+
+- **Signed:** a list or a package that isn't exactly the one that was signed is refused.
+- **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
+- **If the power goes off in the middle,** start it again, and it finishes.
+
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+
+**Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new in 0.5.0. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
+
+How it works, and how updates are made: [updates](updates/README.md).
+
 ## Test results
 
-In QEMU, on 27 December 2026. The first four rows come from the very file of the 0.4.0 alpha or its twin with a serial console, the others from the 0.3.0 alpha, which has the same graphics.
+In QEMU. The first two rows come from the 0.5.0 alpha, on 28 December 2026, with a twin of its file that has a serial console. The next two come from the 0.4.0 alpha and the others from the 0.3.0 alpha, both the day before. The graphics drivers are the same files in all three.
 
 | Mac | What it used | Desktop | Self-test |
 |---|---|---|---|
@@ -127,7 +144,7 @@ The self-test checks clearing and copying memory at every size and place, encryp
 
 ### The installer
 
-In QEMU. The last two on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
+In QEMU. The last one with the 0.5.0 alpha, on 28 December 2026. The two above it on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
 
 | Mac | Disk before | Installed | Starts from its own disk | Self-test there |
 |---|---|---|---|---|
@@ -142,6 +159,7 @@ In QEMU. The last two on the way to the 0.4.0 alpha; the two above them on the w
 | G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
 | G5 | empty | whole disk | yes | all right |
 | G4 | empty | whole disk | yes | all right |
+| G5 | empty | whole disk | yes | all right |
 | G5 | empty | whole disk | yes | all right |
 
 Beside Mac OS X, its partition was the same bit for bit after installing, each time. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
@@ -183,8 +201,10 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |
+| `updates/packages.sh FOLDER` | this system's own parts as Debian packages, for the disc and for [updates](updates/README.md#making-the-source) |
 | `system/finish.sh FOLDER` | puts it all together as `system.sfs` |
 | `system/disc.sh disc FOLDER` | the disc, and a second one for tests |
+| `updates/source.sh`, `updates/test.sh` | the signed list of updates, and a test of updating without starting a Mac |
 | `system/test-cooling.py`, `build/heat.sh` | tests of [the cooling](docs/cooling.md#tests) with simulated Macs |
 | `system/boot.py SECONDS NAME...` | starts it in emulated Macs, for example `g5grub g4grub`, with pictures and a log of each |
 

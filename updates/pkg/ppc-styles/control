@@ -1,0 +1,4 @@
+Depends: ppc-base, ppc-icons, xfce4-panel, xfwm4, libgtk-3-0t64
+Description: the Linux, Mac and Windows 11 looks, Appearance, Energy, start menu
+ Three looks for the XFCE desktop, each light and dark, and the programs that go
+ with them.

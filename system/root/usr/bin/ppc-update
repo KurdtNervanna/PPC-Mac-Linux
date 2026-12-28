@@ -1,0 +1,70 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Brings this Mac's system up to date: its own parts (kernel, graphics drivers, cooling, styles) from this project's update source, and Debian's programs from the
+# dated copy that they were tested with. Everything is fetched and checked against the signed lists before anything is changed.
+#	ppc-update		looks, says what is new, asks, does it
+#	ppc-update --yes	without asking
+#	ppc-update --look	only looks
+# If the power goes off in the middle, start it again: it finishes what was begun. What it did is in /var/log/ppc-update.log.
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive; LOG=/var/log/ppc-update.log; YES= LOOK= WIN=
+for a; do case $a in --yes|-y) YES=1 ;; --look) LOOK=1 ;; --window) WIN=1 ;; *) sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac; done
+bye() { [ -z "$WIN" ] || { printf '\nPress Return to close. '; read -r _; }; exit "$1"; }
+stop() { printf '\n%s\n' "$*"; echo "stopped: $*" >> $LOG 2> /dev/null; bye 1; }
+[ ! -d /run/live/lower ] || { echo "This system runs from the disc, which can't be changed. Updates are for an installed one."; bye 1; }
+[ -z "$WIN" ] || printf '\033]0;Update This Mac\007'
+if [ "$(id -u)" != 0 ]; then echo "Updating needs your password. It stays invisible while you type."; a=(); for x; do [ "$x" = --window ] || a+=("$x"); done; sudo "$0" "${a[@]}"; r=$?; bye $r; fi
+exec 9> /run/ppc-update.lock; flock -n 9 || stop "An update is running already."
+{ echo; echo "==== $(date), $(uname -r)"; } >> $LOG
+A=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o DPkg::Lock::Timeout=300 -o APT::Install-Recommends=false -o Acquire::Retries=3)
+G=$(ppc-generation 2> /dev/null); case $G in g4|g5) ;; *) G=$(grep -q '^cpu.*970' /proc/cpuinfo && echo g5 || echo g4) ;; esac
+new() { apt-get "${A[@]}" -s "$@" 2>> $LOG; }
+lists() {	# a source that can't be reached or whose signature is wrong isn't passed over
+	printf 'Looking for updates... '; apt-get "${A[@]}" -o APT::Update::Error-Mode=any update > /run/ppc-update.out 2>&1; local r=$?; cat /run/ppc-update.out >> $LOG; [ $r = 0 ] && { echo "done."; return; }; echo
+	# Debian's dated copy never changes, so what this Mac knows of it still holds: this system's own parts needn't wait for Debian's server
+	local own; own=$(sed -n 's/^URIs: *//p' /etc/apt/sources.list.d/ppc.sources); if [ -n "$own" ] && ! grep -E '^(E|W|Err)' /run/ppc-update.out | grep -qF "$own" && grep -E '^(E|W|Err)' /run/ppc-update.out | grep -q 'debian\.org'; then echo "Debian's server doesn't answer at the moment; this system's own does."; return; fi
+	case $(cat /run/ppc-update.out) in
+	*NO_PUBKEY*|*"signature"*|*"not signed"*|*"Signature"*|*OpenPGP*) stop "The list of updates isn't signed as it has to be. Nothing was changed. If this goes on for some days, please report it." ;;
+	*"not valid yet"*|*"not yet valid"*) stop "This Mac's clock is wrong ($(date '+%d %B %Y')). It sets itself over the network after a while; then try again." ;;
+	*"Hash Sum mismatch"*|*"unexpected size"*) stop "The lists changed while they were being fetched, or arrived damaged. Nothing was changed. Try again in some minutes." ;;
+	*) stop "The updates couldn't be reached. Nothing was changed. Is this Mac on the network?
+$(grep -E '^(E|Err|W):?' /run/ppc-update.out | head -n 2 | cut -c1-200)" ;; esac
+}
+run() {	# WORD... for apt-get, with a line that counts. Closing the window or Control-C doesn't stop it any more, and nothing that it starts keeps the lock
+	trap '' HUP INT PIPE; local k n p m last= t; echo "apt-get $*" >> $LOG; [ -t 1 ] && t=$'\r' || t=
+	{ apt-get "${A[@]}" -y -o APT::Status-Fd=3 "$@" 3>&1 >> $LOG 2>&1 9>&-; echo "exit:$?"; } | { r=1; while IFS=: read -r k n p m; do
+		case $k in dlstatus) k=Fetching ;; pmstatus) k=Installing ;; pmerror) echo "problem: $n $m" >> $LOG; continue ;; exit) r=$n; continue ;; *) continue ;; esac
+		p=${p%%.*}; [ -n "$t" ] || p=$((${p:-0} / 25 * 25)); [ "$k$p" != "$last" ] || continue; last=$k$p; if [ -n "$t" ]; then printf '\r%-11s%3d%% ' $k "${p:-0}"; else echo "$k $p%"; fi; done; [ -z "$t" ] || { [ $r != 0 ] || [ -z "$last" ] || printf '\rInstalling 100%% '; echo; }; exit $r; }
+}
+again() { flock -u 9; PPC_UPDATE_AGAIN=1 exec "$0" "$@"; }
+newer() { apt-cache policy ppc-update | awk '/Installed:/ {i = $2} /Candidate:/ {c = $2} END {exit !(c != "" && c != i)}'; }
+renew() { local d r; d=$(mktemp -d) && chown _apt "$d" && (cd "$d" && apt-get "${A[@]}" download ppc-update && dpkg --force-confdef --force-confold -i ppc-update_*.deb) >> $LOG 2>&1 9>&-; r=$?; [ -z "$d" ] || rm -rf "${d:?}"; return $r; }	# this program alone, even while others are broken
+# what a power cut left half done
+whole() { [ -z "$(dpkg --audit 2>&1)" ] && ! ls /var/lib/dpkg/updates/* > /dev/null 2>&1 && apt-get "${A[@]}" check >> $LOG 2>&1; }
+if ! whole; then [ -z "$LOOK" ] || { echo "Something was left half done, by an interrupted update for example. ppc-update without --look finishes it."; bye 1; }
+	echo "Something was left half done, by an interrupted update for example. Finishing it first..."; (trap "" HUP INT; dpkg --force-confdef --force-confold --configure -a >> $LOG 2>&1 9>&-); run -f install || { lists; [ "${PPC_UPDATE_AGAIN:-}" != 1 ] && newer && renew && again "$@"; run -f install; } || stop "It couldn't be finished. $LOG says why."; fi	# (what it needs may be only in the newest lists, and the cure in a newer ppc-update)
+lists
+# this project's list of sources comes first: it can name a newer date of Debian's
+if new install --only-upgrade ppc-update | grep '^Inst ppc-update ' > /dev/null && [ -z "$LOOK" ]; then [ "${PPC_UPDATE_AGAIN:-}" = 1 ] || { echo "The update program itself comes first."; run install --only-upgrade ppc-update || stop "The update program couldn't be renewed. $LOG says why."; again "$@"; }; fi
+for f in debian ppc; do f=/etc/apt/sources.list.d/$f.sources; [ ! -e $f.dpkg-dist ] || echo "Note: $f was changed on this Mac, so it was left alone, and newer programs may be missed. The new list lies beside it: ${f##*/}.dpkg-dist"; done
+W=(full-upgrade); have() { [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2> /dev/null)" = installed ]; }; for p in ppc-system ppc-kernel-$G; do have $p || W+=("$p+"); done
+P=$(new "${W[@]}") || stop "The newer programs don't fit together at the moment. Nothing was changed. $LOG says more."
+i=$(grep -c '^Inst ' <<< "$P"); gone=$(sed -n 's/^Remv \([^ ]*\).*/\1/p' <<< "$P")
+if [ "$i" = 0 ] && [ -z "$gone" ]; then echo "This system is up to date."; bye 0; fi
+# never at the price of the desktop: the programs that came with the system, and its own parts, aren't taken away for a newer something else
+bad=$(for p in $gone; do case $p in ppc-*) echo "$p" ;; *) ! grep -qx "${p%:*}" /usr/share/ppc/programs 2> /dev/null || echo "$p" ;; esac; done | tr '\n' ' ')
+[ -z "$bad" ] || stop "The newer programs would push out: $bad
+Nothing was changed. This passes when the last piece has arrived; try again in some days."
+own=$(sed -n 's/^Inst \(ppc-[^ ]*\) .*/\1/p' <<< "$P"); n=$((i - $(wc -w <<< "$own"))); echo; echo "There is something new:"
+for p in $own; do case $p in ppc-update) echo "  the update program (once it is there, it may find more)" ;; ppc-base) echo "  start-up, cooling and self-test" ;; ppc-graphics) echo "  graphics drivers" ;; ppc-firmware) echo "  programs for Radeon chips and Wi-Fi" ;; ppc-styles) echo "  the three looks" ;; ppc-icons) echo "  icons" ;;
+	ppc-kernel-g[45]|ppc-system) ;; ppc-kernel-*) echo "  Linux ${p#ppc-kernel-}, beside the one that runs now" ;; *) echo "  ${p#ppc-}" ;; esac; done
+case $n in 0) ;; 1) echo "  a newer program from Debian" ;; *) echo "  $n newer programs from Debian" ;; esac
+[ -z "$gone" ] || echo "Not needed any more, and removed: $(tr '\n' ' ' <<< "$gone")"
+s=$(apt-get "${A[@]}" --assume-no "${W[@]}" 2> /dev/null | sed -n 's/^ *\(Need to get\|Download size:\) *\([0-9.,]* *[kKMG]i\?B\).*/\2/p' | head -n 1); [ -z "$s" ] || echo "To fetch: $s"
+[ -z "$LOOK" ] || bye 0
+f=$(($(stat -f -c '%a * %S' /) / 1048576)); [ $f -ge ${PPC_SPACE:-600} ] || stop "There are only $f MB free on this Mac's disk, and an update needs up to 600. Nothing was changed."
+for f in /sys/class/power_supply/*; do [ "$(cat "$f/type" 2> /dev/null)" = Mains ] && [ "$(cat "$f/online" 2> /dev/null)" = 0 ] && stop "This Mac runs on its battery. Connect the power adapter first."; done
+if [ -z "$YES" ]; then printf 'Install now? Return for yes, n for no: '; read -r x || x=n; case $x in ""|y|Y|yes|Yes) ;; *) echo "Nothing was changed."; bye 0 ;; esac; fi
+run "${W[@]}" || stop "The update didn't get to its end. Start it again to finish it. $LOG says what happened."
+for v in $(/usr/libexec/ppc/kernel old 2> /dev/null); do apt-get "${A[@]}" -y purge "ppc-kernel-$v" >> $LOG 2>&1 9>&-; done; apt-get clean; sync
+n=$(readlink /boot/now); if [ -n "$n" ] && [ "$n" != "$(uname -r)" ]; then echo "Done. Restart this Mac to use its new kernel. If it doesn't start, choose \"start with the kernel before the last update\" in the start-up menu."
+elif grep -qE '^Inst (ppc-graphics|libc6|systemd|dbus|xserver-xorg-core|lightdm) ' <<< "$P"; then echo "Done. Restart this Mac when it suits you: some of it is used from then on."; else echo "Done."; fi; bye 0

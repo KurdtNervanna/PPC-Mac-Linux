@@ -1,0 +1,5 @@
+Depends: ppc-base, libgl1-mesa-dri, libglx-mesa0, libegl-mesa0, libgbm1, xserver-xorg-video-fbdev, xserver-xorg-video-radeon, xserver-xorg-video-nouveau
+Description: 3D and screen drivers for old Radeon and GeForce chips
+ Mesa without LLVM and with repairs for PowerPC, Mesa Amber for the chips that
+ newer versions dropped, and G4 Linux's screen drivers. Debian's files of the
+ same names are kept in /usr/lib/ppc/debian and come back with its removal.

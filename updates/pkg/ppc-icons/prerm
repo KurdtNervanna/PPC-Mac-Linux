@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "$1" != remove ] || for d in @DIRS@; do rm -f /usr/share/icons/$d/icon-theme.cache; done
+exit 0

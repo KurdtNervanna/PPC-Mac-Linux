@@ -20,7 +20,9 @@ echo "TEST screen: $(cat /sys/class/graphics/fb0/name 2>&1) | $(sed -n '1s/.*(\(
 export GALLIUM_DRIVER=softpipe; if xdpyinfo 2> /dev/null | grep -x ' *GLX' > /dev/null; then t "3D" sh -c 'timeout 90 glxinfo -B > gl 2>&1 && sed -n "s/^OpenGL renderer string: *//p" gl | grep . || { tail -n 2 gl; exit 1; }'; else echo "TEST skip  3D: off in this start-up; the menu's first entry has it on"; fi
 t "the letters are this Mac's" sh -c "grep -rhoE 'marks/g[345]' /home/*/.config/xfce4 2> /dev/null | sort -u | tr '\n' ' ' | grep -x 'marks/$g '"
 t "the desktop" sh -c 'for p in xfwm4 xfsettingsd xfce4-panel pcmanfm; do pgrep -x $p > /dev/null || { echo "$p is not running"; exit 1; }; done; cat /home/*/.config/ppc-style | head -n1'
+t "the language is set" sh -c '. /etc/default/locale && [ "$(LC_ALL= LANG=$LANG locale charmap 2> /dev/null)" = UTF-8 ] && echo $LANG'
 t "every service started" sh -c 'l=$(systemctl list-units --failed --plain --no-legend | cut -d" " -f1 | tr "\n" " "); [ -z "$l" ] || { echo "failed: $l"; exit 1; }'
+t "this system's own parts are as they were packed" sh -c 'x=$(dpkg -V ppc-update ppc-base ppc-styles ppc-graphics ppc-firmware 2>&1 | grep -v " c /etc/"); [ -z "$x" ] || { echo "$x"; exit 1; }; dpkg-query -W -f "\${Version}" ppc-system'
 t "network" sh -c 'nmcli -t -f DEVICE,TYPE,STATE device | grep -vE "loopback|p2p|iptunnel" | tr "\n" " " | grep -E ":(connected|connecting|disconnected|unavailable)"'
 t "Wi-Fi drivers know this Mac" sh -c 'grep -lE "^0x(14e4|168c|1814|10ec)" /sys/bus/pci/devices/*/vendor > /dev/null 2>&1 || { echo "no such card"; exit 0; }; ls /sys/class/net | tr "\n" " "'
 s=$(sed -n 's/^ *[0-9]* \[\([^ ]*\) *\].*/\1/p' /proc/asound/cards 2> /dev/null | tr '\n' ' '); [ -n "$s" ] && echo "TEST sound: $s" || echo "TEST skip  sound: no sound chip found"

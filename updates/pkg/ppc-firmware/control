@@ -1,0 +1,3 @@
+Description: programs for Radeon chips and USB Wi-Fi adapters
+ Not free software for the most part, but free to pass on. In the folder that the
+ kernel searches first, so that Debian's firmware packages can be installed too.

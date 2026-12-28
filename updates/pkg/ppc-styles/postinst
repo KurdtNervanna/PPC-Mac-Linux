@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "$1" != configure ] || [ ! -e /usr/bin/update-desktop-database ] || update-desktop-database -q || true
+exit 0

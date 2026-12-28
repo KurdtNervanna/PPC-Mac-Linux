@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then for d in @DIRS@; do [ ! -e /usr/share/icons/$d/index.theme ] || gtk-update-icon-cache -q -f -t /usr/share/icons/$d 2> /dev/null || true; done; fi
+exit 0

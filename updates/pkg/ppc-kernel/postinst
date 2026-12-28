@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "$1" != configure ] || /usr/libexec/ppc/kernel use @KERNEL@
+exit 0

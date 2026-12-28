@@ -2,7 +2,7 @@
 # In the container of build/: the disc for G4 and G5 with this system. FOLDER as in finish.sh; needs iso/ and sys/ (G4 Linux 27's disc: its kernel for a G4, GRUB
 # and firmware files), kout/ (build/kernel.sh: ours for a G5), and mesa/root and amber/root (graphics/: the 3D drivers).
 # And firmware/ (graphics/firmware.sh: what the Radeon X800 to X1900 need).
-#	disc.sh parts FOLDER	before finish.sh: what goes into the system, FOLDER/parts/root
+#	disc.sh parts FOLDER	before updates/packages.sh, which makes packages of it: what goes into the system, FOLDER/parts/root
 #	disc.sh disc FOLDER	after it: out/ppc-mac-linux-test.iso, and out/p.iso, the same with a serial console and tests for boot.py
 set -eo pipefail
 G=/w/ppc/g5l; H=$G/proj/system; L=$G/proj/live; X=powerpc-linux-gnu-; F=$(realpath "$2"); cd $G; P=$F/parts; S=$P/splash; g4=$(ls sys/usr/lib/modules | grep -v smp | head -1); g5=$(cat kout/release); t0=$(date +%s)
@@ -15,7 +15,7 @@ if [ "$1" = parts ]; then
   D=usr/lib/xorg/modules/drivers; mkdir -p $P/root/$D; for d in fbdev ati radeon nouveau; do cp sys/$D/${d}_drv.so $P/root/$D/; chmod 644 $P/root/$D/${d}_drv.so; done
   cp -r mesa/root/. amber/root/. $P/root/	# 3D: today's Mesa in the place of Debian's, and Amber beside it for the older chips. root/usr/libexec/ppc/graphics chooses
   # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "sudo apt install firmware-b43-installer" fetches it. The rest may be passed on
-  rm -r $P/root/usr/lib/firmware/b43; mkdir -p $P/root/usr/share/doc/ppc-mac-linux; cp -r $H/firmware-licences $P/root/usr/share/doc/ppc-mac-linux/; cp $H/SOURCES.md $P/root/usr/share/doc/ppc-mac-linux/
+  rm -r $P/root/usr/lib/firmware/b43
   ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $P/root/usr/libexec/ppc/memtest $L/memtest.c
   ${X}gcc -m32 -mcpu=powerpc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -s -o $P/root/usr/libexec/ppc/cooling $H/cooling.c -lm
   # the pictures with this Mac's letters: G4 Linux's, with each generation's (live/splash.py), following this start system (splash.py)
@@ -30,7 +30,7 @@ if [ "$1" = parts ]; then
   grub-mkimage -d $M -O powerpc-ieee1275 -c $P/disk.cfg -p /boot/grub -o $B/grub.elf part_apple ext2 search_fs_uuid normal configfile linux echo test sleep true boot; grep -qa 00000000-0000-4000 $B/grub.elf
   for g in g4 g5; do I=$P/disk-$g; mkdir -p $I/{bin,dev,proc,sys,lib,mnt/root}; cp ird/bin/busybox $I/bin/; cp $S/first $I/bin/ppc-splash; cp $H/init-disk $I/init; chmod 755 $I/init; cp -a ird/dev/. $I/dev/ 2>/dev/null || true; [ $g = g4 ] || cp $(find $P/root/usr/lib/modules/$g5 -name sata_svw.ko) $I/lib/
     qemu-ppc-static $I/bin/busybox sh -n $I/init; b=" $(qemu-ppc-static $I/bin/busybox --list | tr "\n" " ")"; for c in cttyhack switch_root linux32 setsid insmod findfs chroot; do [[ $b == *" $c "* ]] || { echo "busybox has no $c"; exit 1; }; done
-    (cd $I && find . -print0 | sort -z | cpio --null -o -H newc --quiet --owner 0:0) | xz --check=crc32 --lzma2=preset=6,dict=1MiB > $B/$g.xz; done
+    find $I -exec touch -h -d @0 {} +; (cd $I && find . -print0 | sort -z | cpio --null -o -H newc --quiet --owner 0:0 --reproducible) | xz --check=crc32 --lzma2=preset=6,dict=1MiB > $B/$g.xz; done
   cat $L/models.txt sys/usr/share/g4linux/models.txt > $P/root/usr/share/ppc/models.txt
   # a G3 can't be started yet: the same picture with its letters, shown by GRUB (grub.cfg)
   gcc -std=gnu99 -O2 -DNO_WORDS -Wno-unused-function -o $S/render $S/render.c -lm; G4LINUX_MARK=3 $S/render 1024 768 32 100 $S/g3.ppm; python3 -I $L/g3.py $S/g3.ppm $i $P/g3.png

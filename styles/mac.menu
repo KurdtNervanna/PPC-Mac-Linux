@@ -10,6 +10,7 @@
         <Filename>appearance.desktop</Filename>
         <Filename>energy.desktop</Filename>
         <Filename>software.desktop</Filename>
+        <Filename>update.desktop</Filename>
         <Separator/>
         <Filename>tasks.desktop</Filename>
         <Separator/>
@@ -19,7 +20,7 @@
         <Filename>logout.desktop</Filename>
     </Layout>
     <Include>
-        <Filename>about.desktop</Filename><Filename>settings.desktop</Filename><Filename>appearance.desktop</Filename><Filename>energy.desktop</Filename><Filename>software.desktop</Filename><Filename>tasks.desktop</Filename>
+        <Filename>about.desktop</Filename><Filename>settings.desktop</Filename><Filename>appearance.desktop</Filename><Filename>energy.desktop</Filename><Filename>software.desktop</Filename><Filename>update.desktop</Filename><Filename>tasks.desktop</Filename>
         <Filename>restart.desktop</Filename><Filename>shutdown.desktop</Filename><Filename>logout.desktop</Filename>
     </Include>
 </Menu>

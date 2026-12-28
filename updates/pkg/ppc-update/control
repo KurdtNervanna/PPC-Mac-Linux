@@ -1,0 +1,5 @@
+Depends: apt, ca-certificates, debian-ports-archive-keyring, sudo, util-linux
+Description: where this Mac's updates come from, and the program that fetches them
+ The addresses of this project's own packages and of the dated copy of Debian's
+ PowerPC edition that they were tested with, the key that the first ones are
+ signed with, and ppc-update.

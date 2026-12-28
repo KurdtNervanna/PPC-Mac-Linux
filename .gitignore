@@ -3,3 +3,6 @@ out/
 __pycache__/
 *.iso
 *.img
+# The key that signs updates: only its public half, updates/key.pgp, belongs here
+secret-key.asc
+*.rev

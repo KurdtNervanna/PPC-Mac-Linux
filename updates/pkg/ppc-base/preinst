@@ -1,0 +1,10 @@
+#!/bin/sh
+# A Mac that was installed from a disc before 0.5.0 has these files without a package. Those that nobody has changed are replaced; dpkg would keep them as
+# "changed" else.
+set -e
+if [ "$1" = install ] && [ -z "$2" ]; then
+	while read -r sum f; do [ ! -f "$f" ] || [ "$(md5sum < "$f" | cut -c1-32)" != "$sum" ] || rm "$f"; done <<'L'
+@KNOWN@
+L
+fi
+exit 0

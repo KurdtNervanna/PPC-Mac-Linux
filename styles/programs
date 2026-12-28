@@ -12,6 +12,7 @@ xfce4-settings-manager.desktop=Settings
 xfce-settings-manager.desktop=Settings
 ppc-appearance.desktop=Appearance
 ppc-energy.desktop=Energy
+ppc-update.desktop=Updates
 xfce4-settings-editor.desktop=-
 xfce4-about.desktop=-
 xfce4-session-logout.desktop=-

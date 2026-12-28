@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Update This Mac
+Comment=Looks for newer versions of this system and its programs, and installs them if you agree
+Exec=ppc-update --window
+Icon=system-software-update
+Terminal=true
+Categories=System;PackageManager;

@@ -1,0 +1,4 @@
+Depends: ppc-base
+Description: Linux @KERNEL@ for a Mac with a @GEN@
+ The kernel, its modules and its start-up archive. Several can be installed;
+ /usr/libexec/ppc/kernel says which one the Mac starts with.

@@ -1,0 +1,14 @@
+8e8bbae5ed35027e2e306d560a59e410 /etc/X11/Xsession.d/60ppc-desktop
+28923017b6d8ee3a965f9ac99c50a7ea /etc/environment
+7154af1208d6fe5751b95afc3604590f /etc/lightdm/lightdm.conf.d/50-ppc.conf
+d76b0456b99fbe0a905b367e448e4c3b /etc/sysctl.d/90-ppc-panic.conf
+74fab8386517151c5f390294a6e08e5a /etc/systemd/system/lightdm.service.d/ppc.conf
+29a87928201ae94606b6fe9affebbb32 /etc/systemd/system/ppc-cooling.service
+9c4cc4ff7d961aa80932b019f431c8a5 /etc/systemd/system/ppc-graphics.service
+5fe3a530535e6a77e9e78f141012c37d /etc/systemd/system/ppc-hardware.service
+680bb5f4d7c04241734e2376ea61a0d3 /etc/systemd/system/ppc-splash-poweroff.service
+a6f6e706586e92a2844b1618b6bcc9e5 /etc/systemd/system/ppc-splash-reboot.service
+0ed726c52469143fd5524d8f9064503e /etc/systemd/system/ppc-splash.service
+5b6828e777f13601267ad8db0287d88f /etc/systemd/system/ppc-test.service
+e1033e27c80c651689c05a90c737c82e /etc/xdg/ppc/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml
+d41d8cd98f00b204e9800998ecf8427e /etc/environment

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Debian's files of the same names move aside, and later versions of them go there too. (Not beside ours under another name: ldconfig would find them.)
+set -e; K=/usr/lib/ppc/debian
+case $1 in install|upgrade) mkdir -p $K
+	for f in @FILES@; do dpkg-divert --quiet --package ppc-graphics --add --rename --divert $K/${f##*/} $f; done ;; esac
+exit 0

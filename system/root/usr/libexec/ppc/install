@@ -112,7 +112,7 @@ check_answers() {
 	KEYBOARD=$(a KEYBOARD); [[ ${KEYBOARD:=us:} =~ ^(us,)?[a-z]{2,8}:[a-z_-]{0,20}$ ]] && k=${KEYBOARD%:*} && [ -f "/usr/share/X11/xkb/symbols/${k#us,}" ] || fail "There is no keyboard called $KEYBOARD."
 	ZONE=$(a TIMEZONE); [[ ${ZONE:=Etc/UTC} =~ ^[A-Za-z0-9_+/-]+$ ]] && [ -f "/usr/share/zoneinfo/$ZONE" ] || fail "There is no time zone called $ZONE."
 	STYLE=$(a STYLE) MODE=$(a MODE); case ${STYLE:=linux}-${MODE:=light} in linux-light|linux-dark|mac-light|mac-dark|windows-light|windows-dark) ;; *) fail "There is no style called $STYLE $MODE." ;; esac
-	for k in "$CD/boot/$GEN/vmlinux" "$B/$GEN.xz" "$B/grub.elf" "$B/grub/linux.mod" "$LIVE/usr/lib/modules/$KR/modules.dep"; do [ -s "$k" ] || fail "This disc isn't complete: ${k##*/} is missing."; done
+	for k in "$CD/boot/$GEN/vmlinux" "$LIVE/boot/$KR/initramfs.xz" "$B/grub.elf" "$B/grub/linux.mod" "$LIVE/usr/lib/modules/$KR/modules.dep"; do [ -s "$k" ] || fail "This disc isn't complete: ${k##*/} is missing."; done
 }
 
 # ---- Doing it ----
@@ -151,7 +151,7 @@ copy() {
 	local o p r f=0 last=0 t0= rc x; mkdir -p $T; mount -o noatime "$ROOTPART" $T || fail "The new partition couldn't be opened."
 	# (the folder under it can't be written to: should /home ever not be mounted, nobody's files land on the system's partition)
 	[ -z "$HOMEPART" ] || { mkdir -p $T/home && { chattr +i $T/home 2>&3 || true; } && mount -o noatime "$HOMEPART" $T/home; } || fail "The partition for everyone's files couldn't be opened."
-	x=(); for o in $LIVE/usr/lib/modules/*; do [ "${o##*/}" = "$KR" ] || x+=(--exclude="/usr/lib/modules/${o##*/}"); done	# (the other generation's)
+	x=(); for o in $LIVE/usr/lib/modules/*; do [ "${o##*/}" = "$KR" ] || x+=(--exclude="/usr/lib/modules/${o##*/}" --exclude="/boot/${o##*/}"); done	# (the other generation's)
 	for o in usr/bin/ppc-installer usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop home/live etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/lib/ppc/boot usr/share/icons/hicolor/scalable/apps/ppc-installer.svg; do x+=(--exclude="/$o"); done	# (what is only for the disc)
 	rsync -aHx --numeric-ids --no-inc-recursive --info=progress2 "${x[@]}" $LIVE/ $T/ 2>&3 | while read -r -d $'\r' _ p r; do p=${p%\%}; [[ $p =~ ^[0-9]+$ ]] || continue; : ${t0:=$SECONDS}; if [[ $r =~ to-chk=([0-9]+)/([0-9]+) ]]; then f=$((100 - 100 * BASH_REMATCH[1] / BASH_REMATCH[2])); fi; p=$(((p + f) / 2));	# (half by size, half by number: small files take longer than their size says)
 		[ "$p" -le 99 ] || p=99; [ "$p" -gt $last ] || continue; last=$p
@@ -168,22 +168,24 @@ configure() {
 	# from this session: the wireless networks that it knows, and AirPort Extreme's firmware if somebody fetched it
 	cp -a /etc/NetworkManager/system-connections/. $T/etc/NetworkManager/system-connections/ 2> /dev/null; [ ! -d /usr/lib/firmware/b43 ] || cp -a /usr/lib/firmware/b43 $T/usr/lib/firmware/
 	for d in dev proc sys; do mount --rbind /$d $T/$d && mount --make-rslave $T/$d; done
+	chroot $T dpkg --purge ppc-kernel-$([ $GEN = g4 ] && echo g5 || echo g4) $(for o in $LIVE/usr/lib/modules/*; do [ "${o##*/}" = "$KR" ] || echo "ppc-kernel-${o##*/}"; done) >&3 2>&1 || fail "The other generation's kernel couldn't be left out."
 	chroot $T userdel live >&3 2>&1; for g in sudo audio video input netdev plugdev cdrom render; do chroot $T getent group $g > /dev/null && gs=${gs:+$gs,}$g; done
 	chroot $T useradd -m -K HOME_MODE=0700 -c "$FULLNAME" -s /bin/bash -G "$gs" "$USERNAME" >&3 2>&1 || fail "The account $USERNAME couldn't be made."; printf '%s:%s\n' "$USERNAME" "$PASSWORD" | chroot $T chpasswd >&3 2>&1 || fail "The password couldn't be set."
 	note "account: $USERNAME ($gs)"
 }
-# GRUB's menu: the disc's for this kind of Mac, with this kernel and disk. First comes the entry that has the graphics which this session was started with
+# GRUB's menu: the disc's for this kind of Mac, with this disk. First comes the entry that has the graphics which this session was started with. The kernel is
+# whatever /boot/now leads to: an update changes that link (usr/libexec/ppc/kernel), and never this file
 menu() {
 	local c=$CD/boot/grub/$GEN.cfg extra= w; for w in $(cat /proc/cmdline); do case $w in console=*|modprobe.blacklist=*|systemd.debug_shell=*|systemd.mask=*) extra="$extra $w" ;; esac; done	# (tests in QEMU)
-	awk -v k="/boot/vmlinux-$KR" -v i="/boot/initramfs-$KR.xz" -v root="root=UUID=$UUID ro" -v extra="$extra" -v now=" $(cat /proc/cmdline) " '
+	awk -v k=/boot/now/vmlinux -v i=/boot/now/initramfs.xz -v root="root=UUID=$UUID ro" -v extra="$extra" -v gen=$GEN -v now=" $(cat /proc/cmdline) " '
 		function same(l, w, n, j, c) {n = split(l, w, " "); for (j = 3; j <= n; j++) if (w[j] ~ /^(ppc.graphics|maxcpus|video|radeon.tv|.*modeset)=/) {if (!index(now, " " w[j] " ")) return -1; c++}; return c + 0}
 		/^menuentry/ {sub(/try\/install[^"]*/, "start"); e = $0; next} e != "" && /^}/ {if (e !~ /ppc.install/) {all[n] = e "\n}"; if (score > best) {best = score; first = n}; n++}; e = ""; next}
 		e != "" && $1 == "linux" {score = same($0); sub(/\/boot\/[^ ]*\/vmlinux/, k " " root); if (extra != "" && !index($0, extra)) $0 = $0 extra} e != "" && $1 == "initrd" {sub(/\/boot\/[^ ]*$/, i)} e != "" {e = e "\n" $0}
-		BEGIN {best = -1; first = n = 0} END {print "# The start-up menu, written by the installer. It can be changed by hand: nothing writes it again.\nset timeout=4\nset default=0\n" all[first]; for (j = 0; j < n; j++) if (j != first) print all[j]}' "$c" > $T/boot/grub/grub.cfg
+		BEGIN {best = -1; first = n = 0} END {print "# The start-up menu, written by the installer. It can be changed by hand: nothing writes it again.\nset timeout=4\nset default=0\n" all[first]; for (j = 0; j < n; j++) if (j != first) print all[j]; e = all[first]; sub(/"[^"]*"/, "\"" toupper(gen) ": start with the kernel before the last update\"", e); gsub(/\/boot\/now\//, "/boot/before/", e); print "if [ -e /boot/before/vmlinux ]; then\n" e "\nfi"}' "$c" > $T/boot/grub/grub.cfg
 	grep -q "root=UUID=$UUID" $T/boot/grub/grub.cfg || fail "The start-up menu couldn't be written."
 }
 boot() {
-	local h r f dev w; mkdir -p $T/boot/grub/powerpc-ieee1275 $T/boot/grub/fonts; install -m 644 "$CD/boot/$GEN/vmlinux" "$T/boot/vmlinux-$KR" 2>&3 && install -m 644 "$B/$GEN.xz" "$T/boot/initramfs-$KR.xz" 2>&3 && cp $B/grub/* $T/boot/grub/powerpc-ieee1275/ 2>&3 || fail "Linux's kernel couldn't be copied."; menu
+	local h r f dev w; mkdir -p $T/boot/grub/powerpc-ieee1275 $T/boot/grub/fonts; install -m 644 "$CD/boot/$GEN/vmlinux" "$T/boot/$KR/vmlinux" 2>&3 && [ -s "$T/boot/$KR/initramfs.xz" ] && ln -sfn "$KR" $T/boot/now && cp $B/grub/* $T/boot/grub/powerpc-ieee1275/ 2>&3 || fail "Linux's kernel couldn't be copied."; menu
 	# The start-up partition, as a Mac's firmware looks for it: GRUB, and a script of type "tbxi" in a blessed folder. With hfsutils and nothing mounted: Linux's own HFS undoes the blessing.
 	# GRUB finds the system by its ID, which stands in it as a row of zeros until now.
 	same_disk; h=$(mktemp -d); LC_ALL=C sed "s/00000000-0000-4000-8000-000000000000/$UUID/" $B/grub.elf > $h/grub.elf; LC_ALL=C grep -qa "$UUID" $h/grub.elf || fail "GRUB couldn't be prepared."

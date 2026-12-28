@@ -1,0 +1,43 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Which kernel an installed Mac starts with. Each kernel has a folder of its own, /boot/VERSION, with the kernel (vmlinux) and its start-up archive. The start-up
+# menu knows only two links to such folders: /boot/now, and /boot/before for the entry "start with the kernel before the last update".
+#	kernel use VERSION	start with it from the next time on. The one that runs now, which is known to work, becomes "before"
+#	kernel remove VERSION	it is about to be deleted: let go of it. Fails if it is the only one
+#	kernel show		what the links and the running kernel are
+#	kernel old		the versions that nothing needs any more
+# A link is changed in one step, so a power cut leaves the old one or the new one, never none.
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; B=${PPC_BOOT:-/boot}; KEEP=${PPC_KEEP:-/etc/apt/apt.conf.d/70ppc-kernels}; RUN=${PPC_RUNNING:-$(uname -r)}
+at() { readlink "$B/$1" 2> /dev/null; }
+whole() { [ -s "$B/$1/vmlinux" ] && [ -s "$B/$1/initramfs.xz" ]; }
+link() { [ "$(at "$1")" = "$2" ] || { rm -f "$B/.$1"; ln -s "$2" "$B/.$1" && mv -T "$B/.$1" "$B/$1"; }; }
+# GRUB doesn't read ext4's journal. What still stands only there after a "sync" is written to its place, so that GRUB sees the change even after a power cut
+settle() {
+	sync; python3 -c 'import fcntl, os, struct, sys
+n = 0x8004662b if os.uname().machine.startswith("ppc") else 0x4004662b	# EXT4_IOC_CHECKPOINT
+fcntl.ioctl(os.open(sys.argv[1], os.O_RDONLY), n, struct.pack("I", 0))' "$B" 2> /dev/null || true; sync
+}
+# A Mac from a disc before 0.5.0: its menu names the kernel's files, and they belong to no package. The menu gets the two links, the files become "before"
+adopt() {
+	local m=$B/grub/grub.cfg o; [ -f "$m" ] || return 0; o=$(sed -n 's|^[[:space:]]*linux /boot/vmlinux-\([^ ]*\) .*|\1|p' "$m" | head -n 1); [ -n "$o" ] || return 0
+	mkdir -p "$B/disc"; ln -f "$B/vmlinux-$o" "$B/disc/vmlinux" && ln -f "$B/initramfs-$o.xz" "$B/disc/initramfs.xz" && link before disc || return 1
+	{ sed 's|/boot/vmlinux-[^ ]*|/boot/now/vmlinux|; s|/boot/initramfs-[^ ]*|/boot/now/initramfs.xz|' "$m"; echo "if [ -e /boot/before/vmlinux ]; then"
+		awk '/^menuentry/ && !n {n = 1; sub(/: [^"]*"/, ": start with the kernel before the last update\"")} n == 1 {gsub(/\/boot\/(vmlinux|initramfs)-[^ ]*/, /initrd/ ? "/boot/before/initramfs.xz" : "/boot/before/vmlinux"); print} n == 1 && /^}/ {n = 2}' "$m"; echo fi; } > "$m.new" || return 1
+	sync; mv "$m.new" "$m"; settle; rm -f "$B/vmlinux-$o" "$B/initramfs-$o.xz"
+}
+keep() {	# apt leaves these alone when it clears up
+	local v; { echo "// Written by /usr/libexec/ppc/kernel: the kernels that this Mac starts with, now and in need"; echo "APT::NeverAutoRemove {"; for v in $(printf '%s\n' "$(at now)" "$(at before)" "$RUN" | sort -u); do echo "  \"^ppc-kernel-${v//./\\.}\$\";"; done; echo "};"; } > "$KEEP.new" && mv "$KEEP.new" "$KEEP"
+}
+case ${1:-} in
+use)	v=$2; [ -e "$B/now" ] || [ -f "$B/grub/grub.cfg" ] || exit 0	# (not an installed Mac: the disc, or a system that is being put together)
+	g=$(ppc-generation); case $v in *-"$g"*) ;; *) echo "kernel: $v isn't for a ${g^^}" >&2; exit 0 ;; esac
+	whole "$v" || { echo "kernel: $B/$v isn't complete, so nothing was changed" >&2; exit 1; }
+	settle; old=$(at now); [ "$RUN" = "$v" ] || ! whole "$RUN" || old=$RUN
+	[ -z "$old" ] || [ "$old" = "$v" ] || ! whole "$old" || link before "$old"
+	link now "$v"; adopt || { echo "kernel: the start-up menu couldn't be carried over" >&2; exit 1; }; [ "$(at before)" != "$v" ] || rm -f "$B/before"; settle; keep ;;
+remove)	v=$2; [ -e "$B/now" ] || exit 0
+	if [ "$(at now)" = "$v" ]; then b=$(at before); [ -n "$b" ] && [ "$b" != "$v" ] && whole "$b" || { echo "kernel: $v is this Mac's only kernel. It stays." >&2; exit 1; }; link now "$b"; fi
+	[ "$(at before)" != "$v" ] && [ "$(at before)" != "$(at now)" ] || rm -f "$B/before"; settle; keep ;;
+show)	echo "now: $(at now)"; echo "before: $(at before)"; echo "running: $RUN" ;;
+old)	for d in "$B"/*/vmlinux; do [ -e "$d" ] || continue; d=${d%/vmlinux}; [ -L "$d" ] && continue; d=${d##*/}; case $d in disc|"$(at now)"|"$(at before)"|"$RUN") ;; *) echo "$d" ;; esac; done ;;
+*)	sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

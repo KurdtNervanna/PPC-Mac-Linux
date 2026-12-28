@@ -1,0 +1,8 @@
+#!/bin/sh
+# The list of Debian's packages that a disc before 0.5.0 wrote is replaced, unless somebody has changed it
+set -e
+f=/etc/apt/sources.list.d/debian.sources
+if [ "$1" = install ] && [ -z "$2" ] && [ -f $f ]; then
+	case $(sed 's|debian-ports/[0-9]*T[0-9]*Z|debian-ports/DATE|' $f | md5sum | cut -c1-32) in @OLDLIST@) rm $f ;; esac
+fi
+exit 0

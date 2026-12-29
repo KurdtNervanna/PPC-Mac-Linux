@@ -51,6 +51,7 @@ In QEMU. No real Mac has been updated yet.
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
 - A G5, installed from the 0.5.0 alpha, looked for updates and found that it is up to date. Its self-test was all right.
+- The same G4 went on from 0.5.0 to 0.6.0: 75 MB, 17 minutes. After the restart, its self-test was all right, and it said that it is up to date.
 
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 

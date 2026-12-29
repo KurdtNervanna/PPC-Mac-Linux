@@ -3,7 +3,6 @@
  * window without a Mac; PPC_ANIMATE=0|1 stops or forces what moves, which is otherwise left out where drawing is slow.   GPL-2.0-or-later. */
 #include <gtk/gtk.h>
 #include <gio/gio.h>
-#include <math.h>
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +10,7 @@
 #include <unistd.h>
 #include "world.h"
 #include "../styles/pictures.h"
+#include "../styles/letters.h"
 
 #define BACKEND "/usr/libexec/ppc/install"
 #define px(n) ((int)((n) * S + .5))
@@ -65,64 +65,13 @@ static void go(int i, double to, int ms)
 	if (!ms) { v[i].now = to; if (gtk_widget_get_mapped(win)) changed(1 << i); } else if (!ticker) ticker = g_timeout_add(33, tick, NULL);
 }
 
-/* ---- The picture behind everything: the start-up picture's dark, with a little of its colours rising from the line at the bottom ---- */
-static const double paua[3][3] = { { 31, 193, 160 }, { 30, 143, 232 }, { 124, 92, 232 } };	/* G4 Linux's start-up picture (splash/g4-splash.c) */
-static void colour_at(double t, double c[3]) { int i = (t = CLAMP(t, 0, 1) * 2) >= 1, k; for (k = 0; k < 3; k++) c[k] = (paua[i][k] + (paua[i + 1][k] - paua[i][k]) * (t - i)) / 255; }
-static cairo_pattern_t *ramp(double x0, double x1, double alpha) { cairo_pattern_t *p = cairo_pattern_create_linear(x0, 0, x1, 0); int k; for (k = 0; k < 3; k++) cairo_pattern_add_color_stop_rgba(p, k / 2., paua[k][0] / 255, paua[k][1] / 255, paua[k][2] / 255, alpha); return p; }
+/* ---- The letters, on the picture behind everything (letters.h) ---- */
 static cairo_surface_t *backdrop, *big, *little, *halo, *dots;
-static cairo_surface_t *on_server(cairo_surface_t *s, cairo_content_t c)	/* a copy that the X server keeps: drawn from there, nothing goes over to it each time */
-{
-	int w = cairo_image_surface_get_width(s), h = cairo_image_surface_get_height(s); cairo_surface_t *n = gdk_window_create_similar_surface(gtk_widget_get_window(win), c, w, h); cairo_t *r = cairo_create(n);
-	cairo_set_operator(r, CAIRO_OPERATOR_SOURCE); cairo_set_source_surface(r, s, 0, 0); cairo_paint(r); cairo_destroy(r); cairo_surface_destroy(s); return n;
-}
-static void make_backdrop(void)
-{
-	enum { G = 16 }; int gw = W / G + 2, gh = H / G + 2, x, y, k; float *g = g_new(float, gw * gh * 3), *row = g_new(float, gw * 3); guint32 seed = 1;
-	static const double light[3][4] = { { .10, 1.16, .52, .30 }, { .52, 1.30, .60, .34 }, { .93, 1.12, .55, .30 } };	/* where, how wide, how strong */
-	cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); guchar *d = cairo_image_surface_get_data(s); int stride = cairo_image_surface_get_stride(s);
-	for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) {
-		double t = (double)y * G / H, c[3] = { 26 - 17 * t, 29 - 19 * t, 36 - 23 * t };
-		for (k = 0; k < 3; k++) { double dx = ((double)x * G / W - light[k][0]) * W / H, dy = t - light[k][1], a = light[k][3] * exp(-(dx * dx + dy * dy * 1.6) / (light[k][2] * light[k][2])); int i; for (i = 0; i < 3; i++) c[i] += (paua[k][i] - c[i]) * a; }
-		for (k = 0; k < 3; k++) g[(y * gw + x) * 3 + k] = c[k];
-	}
-	for (y = 0; y < H; y++) {
-		guint32 *o = (guint32 *)(d + y * stride); float f = (float)(y % G) / G, *a = g + y / G * gw * 3, *b = a + gw * 3; for (x = 0; x < gw * 3; x++) row[x] = a[x] + (b[x] - a[x]) * f;
-		for (x = 0; x < W; x++) { float q = (float)(x % G) / G, *c = row + x / G * 3, n; seed = seed * 1664525 + 1013904223; n = (seed >> 24) / 256.f; o[x] = (guint32)(c[0] + (c[3] - c[0]) * q + n) << 16 | (guint32)(c[1] + (c[4] - c[1]) * q + n) << 8 | (guint32)(c[2] + (c[5] - c[2]) * q + n); }	/* (a grain of noise, or the dark shows its steps) */
-	}
-	cairo_surface_mark_dirty(s); g_free(g); g_free(row); backdrop = on_server(s, CAIRO_CONTENT_COLOR);
-}
-static cairo_surface_t *mark(double h)	/* the letters, H high, as a stencil */
-{
-	char *f = g_strdup_printf(DATA "/marks/%s-light.svg", gen); GdkPixbuf *p = gdk_pixbuf_new_from_file_at_scale(f, (int)(h * 44 / 24 + .5), (int)(h + .5), FALSE, NULL); cairo_surface_t *s; g_free(f);
-	if (!p) return cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
-	s = gdk_cairo_surface_create_from_pixbuf(p, 1, NULL); g_object_unref(p); return s;
-}
-static void make_halo(cairo_surface_t *m)	/* the light that the letters throw: they themselves in colour, small, and blurred three times */
-{
-	int k = MAX(4, px(6)), e = BH * .3 / k, w = BW / k + 2 * e, h = BH / k + 2 * e, r = e / 3, x, y, i, n, c, st; cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h); cairo_t *q = cairo_create(s); cairo_pattern_t *p = ramp(0, BW, 1); guchar *d, *t;
-	cairo_scale(q, 1. / k, 1. / k); cairo_translate(q, e * k, e * k); cairo_set_source(q, p); cairo_mask_surface(q, m, 0, 0); cairo_destroy(q); cairo_pattern_destroy(p); cairo_surface_flush(s); d = cairo_image_surface_get_data(s); st = cairo_image_surface_get_stride(s); t = g_malloc(MAX(w, h) * 4);
-	for (n = 0; n < 6; n++) {
-		int len = n % 2 ? h : w, lines = n % 2 ? w : h, step = n % 2 ? st : 4, over = n % 2 ? 4 : st;
-		for (y = 0; y < lines; y++) for (c = 0; c < 4; c++) { guchar *l = d + y * over + c; int sum = 0; for (x = 0; x < len; x++) t[x] = l[x * step]; for (i = 0; i < r; i++) sum += t[i]; for (x = 0; x < len; x++) { if (x + r < len) sum += t[x + r]; if (x - r - 1 >= 0) sum -= t[x - r - 1]; l[x * step] = sum / (2 * r + 1); } }
-	}
-	g_free(t); cairo_surface_mark_dirty(s); halo = on_server(s, CAIRO_CONTENT_COLOR_ALPHA); cairo_surface_set_user_data(halo, (cairo_user_data_key_t *)&halo, GINT_TO_POINTER(k * 1000 + e), NULL);
-}
 static void draw_letters(cairo_t *c)
 {
-	double k = v[LH].now / BH, x0 = v[FILL].now, e = .03; gboolean small = v[LH].now <= px(26) + .5; cairo_surface_t *m = small ? little : big; cairo_pattern_t *p, *q; double a[3]; int i;
-	cairo_save(c); cairo_translate(c, v[LX].now, v[LY].now); if (!small) cairo_scale(c, k, k); k = small ? little ? px(26) * 44 / 24. : 1 : BW;	/* (k: their width) */
-	if (!small && v[GLOW].now > .01 && x0 > 0) { int z = GPOINTER_TO_INT(cairo_surface_get_user_data(halo, (cairo_user_data_key_t *)&halo)), n = z / 1000, g = z % 1000; cairo_save(c); cairo_translate(c, -g * n, -g * n); cairo_scale(c, n, n); cairo_set_source_surface(c, halo, 0, 0); if (x0 >= 1) cairo_paint_with_alpha(c, v[GLOW].now); else { double z = (x0 * (BW + g * n * 2) - g * n) / n + g; q = cairo_pattern_create_linear(z - g, 0, z, 0); cairo_pattern_add_color_stop_rgba(q, 0, 0, 0, 0, v[GLOW].now); cairo_pattern_add_color_stop_rgba(q, 1, 0, 0, 0, 0); cairo_mask(c, q); cairo_pattern_destroy(q); } cairo_restore(c); }
-	if (x0 < 1) { cairo_set_source_rgb(c, 54 / 255., 58 / 255., 68 / 255.); cairo_mask_surface(c, m, 0, 0); }
-	if (x0 > 0) {
-		if (x0 >= 1) p = ramp(0, k, 1);
-		else { double z = x0 * (1 + e) - e; p = cairo_pattern_create_linear(0, 0, k, 0); for (i = 0; i <= 2; i++) if (i / 2. < z) cairo_pattern_add_color_stop_rgba(p, i / 2., paua[i][0] / 255, paua[i][1] / 255, paua[i][2] / 255, 1); colour_at(MAX(z, 0), a); cairo_pattern_add_color_stop_rgba(p, MAX(z, 0), a[0], a[1], a[2], z < 0 ? 1 + z / e : 1); colour_at(z + e, a); cairo_pattern_add_color_stop_rgba(p, z + e, a[0], a[1], a[2], 0); }
-		cairo_set_source(c, p); cairo_mask_surface(c, m, 0, 0); cairo_pattern_destroy(p);
-	}
-	if (v[SHINE].ms && !small) {	/* a gleam that passes over what is full */
-		double at = v[SHINE].now * (k * x0 + 160 * S) - 80 * S; q = cairo_pattern_create_linear(at - 70 * S, 0, at + 70 * S, 40 * S); cairo_pattern_add_color_stop_rgba(q, 0, 1, 1, 1, 0); cairo_pattern_add_color_stop_rgba(q, .5, 1, 1, 1, .38); cairo_pattern_add_color_stop_rgba(q, 1, 1, 1, 1, 0);
-		cairo_rectangle(c, 0, 0, k * x0, BH); cairo_clip(c); cairo_set_source(c, q); cairo_mask_surface(c, m, 0, 0); cairo_pattern_destroy(q);
-	}
-	cairo_restore(c);
+	double k = v[LH].now / BH; gboolean small = v[LH].now <= px(26) + .5;
+	cairo_save(c); cairo_translate(c, v[LX].now, v[LY].now); if (!small) cairo_scale(c, k, k);
+	paint_letters(c, small ? little : big, small ? little ? px(26) * 44 / 24. : 1 : BW, BH, v[FILL].now, small ? NULL : halo, v[GLOW].now, v[SHINE].ms && !small ? v[SHINE].now : -1, FALSE, S); cairo_restore(c);
 }
 static gboolean draw_window(GtkWidget *w, cairo_t *c, gpointer d)
 {
@@ -208,7 +157,7 @@ static gboolean map_clicked(GtkWidget *w, GdkEventButton *e, gpointer d)
 static gboolean draw_map(GtkWidget *w, cairo_t *c, gpointer d)
 {
 	int mw = gtk_widget_get_allocated_width(w), mh = gtk_widget_get_allocated_height(w), r, q; double x = v[MX].now * mw, y = v[MY].now * mh, s = (double)mw / COLS, col[3], light = mw * .16; cairo_pattern_t *p;
-	if (!dots) { cairo_surface_t *m = cairo_image_surface_create(CAIRO_FORMAT_A8, mw, mh); cairo_t *t = cairo_create(m); for (r = 0; r < ROWS; r++) for (q = 0; q < COLS; q++) if (world[r][q / 8] & 128 >> q % 8) { cairo_arc(t, (q + .5) * s, (r + .5) * s, s * .36, 0, 2 * G_PI); cairo_close_path(t); } cairo_fill(t); cairo_destroy(t); dots = on_server(m, CAIRO_CONTENT_ALPHA); }
+	if (!dots) { cairo_surface_t *m = cairo_image_surface_create(CAIRO_FORMAT_A8, mw, mh); cairo_t *t = cairo_create(m); for (r = 0; r < ROWS; r++) for (q = 0; q < COLS; q++) if (world[r][q / 8] & 128 >> q % 8) { cairo_arc(t, (q + .5) * s, (r + .5) * s, s * .36, 0, 2 * G_PI); cairo_close_path(t); } cairo_fill(t); cairo_destroy(t); dots = on_server(gtk_widget_get_window(win), m, CAIRO_CONTENT_ALPHA); }
 	colour_at(v[MX].now, col); p = cairo_pattern_create_radial(x, y, 0, x, y, light); cairo_pattern_add_color_stop_rgb(p, 0, .5 + col[0] / 2, .5 + col[1] / 2, .5 + col[2] / 2); cairo_pattern_add_color_stop_rgb(p, .22, col[0], col[1], col[2]); cairo_pattern_add_color_stop_rgb(p, 1, .29, .315, .37);
 	cairo_set_source(c, p); cairo_mask_surface(c, dots, 0, 0); cairo_pattern_destroy(p);
 	cairo_arc(c, x, y, 11 * S, 0, 2 * G_PI); cairo_set_source_rgba(c, col[0], col[1], col[2], .35); cairo_fill(c); cairo_arc(c, x, y, 5.5 * S, 0, 2 * G_PI); cairo_set_source_rgb(c, 1, 1, 1); cairo_fill(c);
@@ -513,7 +462,7 @@ static char *scaled(const char *s)	/* the same with every "px" for this screen *
 }
 static void prepare(void)	/* the pictures, once the window is there; and are they quick to draw? */
 {
-	clock_t t0 = clock(); gint64 t; const char *a = g_getenv("PPC_ANIMATE"); cairo_surface_t *m; make_backdrop(); t = (gint64) (clock() - t0) * 1000000 / CLOCKS_PER_SEC; /* its own processor time: the disc is still busy */ slow = a ? !atoi(a) : t > 350000 * S * S; m = mark(BH); make_halo(m); big = on_server(m, CAIRO_CONTENT_COLOR_ALPHA); little = on_server(mark(px(26)), CAIRO_CONTENT_COLOR_ALPHA); g_printerr("ppc-installer: %s, %d x %d, drawn in %d ms%s\n", gen, W, H, (int)(t / 1000), slow ? ", so nothing moves" : "");
+	clock_t t0 = clock(); gint64 t; const char *a = g_getenv("PPC_ANIMATE"); cairo_surface_t *m; backdrop = on_server(gtk_widget_get_window(win), make_ground(W, H, (double)W / H), CAIRO_CONTENT_COLOR); t = (gint64) (clock() - t0) * 1000000 / CLOCKS_PER_SEC; /* its own processor time: the disc is still busy */ slow = a ? !atoi(a) : t > 350000 * S * S; m = mark(gen, BH); halo = make_halo(gtk_widget_get_window(win), m, BW, BH, MAX(4, px(6))); big = on_server(gtk_widget_get_window(win), m, CAIRO_CONTENT_COLOR_ALPHA); little = on_server(gtk_widget_get_window(win), mark(gen, px(26)), CAIRO_CONTENT_COLOR_ALPHA); g_printerr("ppc-installer: %s, %d x %d, drawn in %d ms%s\n", gen, W, H, (int)(t / 1000), slow ? ", so nothing moves" : "");
 }
 static void name_model(void)	/* "Power Mac G4, 2002" under the title, before the disks have been looked at */
 {

@@ -17,7 +17,7 @@ take() { local n=${1:?} f; while IFS= read -r f; do [ ! -f "$W/$n/$f" ] || unlin
 # ---- What belongs where ----
 put live $R etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop usr/share/icons/hicolor/scalable/apps/ppc-installer.svg
 put live $W/looks ./usr/bin/ppc-installer; put live $P usr/lib/ppc/boot/grub usr/lib/ppc/boot/grub.elf; unlink $W/looks/usr/bin/ppc-installer
-put ppc-update $R usr/bin/ppc-update usr/share/applications/ppc-update.desktop; mkdir -p $W/ppc-update/{usr/share/keyrings,etc/apt/sources.list.d}; cp "$KEY" $W/ppc-update/usr/share/keyrings/ppc-updates.pgp
+put ppc-update $R usr/bin/ppc-update usr/share/applications/ppc-update.desktop usr/share/polkit-1/actions/org.ppcmaclinux.update.policy; mkdir -p $W/ppc-update/{usr/share/keyrings,etc/apt/sources.list.d}; cp "$KEY" $W/ppc-update/usr/share/keyrings/ppc-updates.pgp
 cat > $W/ppc-update/etc/apt/sources.list.d/debian.sources <<A
 # One dated copy of Debian's PowerPC edition: the programs that were tested together. Updates of this system name a newer date when that one is tested.
 Types: deb
@@ -47,7 +47,7 @@ mkdir -p $W/ppc-firmware/usr/{lib/firmware/updates,share/doc/ppc-firmware} $W/pp
 g4=$(ls $P/usr/lib/modules | grep -- -g4) g5=$(cat $G/kout/release); for g in g4 g5; do k=${!g}; n=ppc-kernel-$k; m=$W/$n/usr/lib/modules/$k; put $n $P usr/lib/modules/$k; mkdir -p $W/$n/boot/$k $W/ppc-kernel-$g
 	cp $([ $g = g4 ] && echo $G/iso/boot/vmlinux || echo $G/kout/vmlinux) $W/$n/boot/$k/vmlinux; cp $P/usr/lib/ppc/boot/$g.xz $W/$n/boot/$k/initramfs.xz; grep -qaF "$k" $W/$n/boot/$k/vmlinux || wrong "the kernel isn't $k"
 	depmod -b $W/$n/usr $k 2> /dev/null; [ -s $m/modules.dep.bin ] && [ $m/modules.dep.bin -nt $W/$n/boot/$k/vmlinux ] || wrong "no new list of modules for $k"; [ ! -e $W/$n/lib ] || wrong "depmod made /lib in $n"; done
-chmod -R u=rwX,go=rX $W; find $W -mindepth 2 -type f \( -path '*/usr/share/applications/*' -o -path '*/etc/*' -o -path '*/boot/*/*' -o -name '*.ko' -o -name '*.so*' \) -exec chmod 644 {} +
+chmod -R u=rwX,go=rX $W; find $W -mindepth 2 -type f \( -path '*/usr/share/applications/*' -o -path '*/usr/share/polkit-1/*' -o -path '*/etc/*' -o -path '*/boot/*/*' -o -name '*.ko' -o -name '*.so*' \) -exec chmod 644 {} +
 chmod 755 $W/*/usr/bin/* $W/*/usr/libexec/ppc/* $W/*/usr/sbin/* $W/*/usr/lib/systemd/system-shutdown/*; chmod 440 $W/live/etc/sudoers.d/90-live
 tar -C $W/live --owner=0 --group=0 --sort=name -cf $O/live.tar .; mv $W/live $F/own.live.$$; rm -rf "${F:?}/own.live.$$"
 

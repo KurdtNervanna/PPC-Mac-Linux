@@ -119,10 +119,11 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 
 ## Updating it
 
-![Update This Mac on an emulated G5, with a test update](shots/update-qemu.png)
+![Update This Mac on an emulated G4 and G5, in the middle of a test update](shots/update-qemu.png)
 
-*Update This Mac* in the menu, or `sudo ppc-update` in a terminal, fetches newer versions of the system and its programs. It looks only when you ask it to.
+*Update This Mac* in the menu fetches newer versions of the system and its programs. It looks only when you ask it to. The Mac's letters fill with colour as it installs, as on the start-up picture. You can close the window meanwhile: a message says when it is done. The 0.6.0 disc and older ones don't have this window yet: there a terminal opens the first time, and the update brings the window.
 
+- **In a terminal,** `sudo ppc-update` does the same.
 - **Signed:** a list or a package that isn't exactly the one that was signed is refused.
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
 - **If the power goes off in the middle,** start it again, and it finishes.

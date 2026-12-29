@@ -16,5 +16,6 @@ for m in ":light" "-dark:dark"; do cp -r $S/icons/Fluent-${m#*:} $I/PPC-Fluent${
 find $I -name icon-theme.cache -delete; sh icons.sh $I
 C="${CC:-cc} -O2 -Wall -Wno-unused-parameter ${GTKFLAGS:-$(pkg-config --cflags gtk+-3.0 gio-unix-2.0)}"; B=${GTKLIBS:-$(pkg-config --libs gtk+-3.0 gio-unix-2.0 gmodule-2.0)}
 $C -o $O/usr/bin/ppc-start ppc-start.c $B; $C -o $O/usr/bin/ppc-appearance ppc-appearance.c $B; $C -o $O/usr/bin/ppc-energy ppc-energy.c $B; $C -o $O/usr/bin/ppc-set ppc-set.c $B; N=$(mktemp -d); python3 -I ../installer/world.py $N/world.h; $C -I$N -o $O/usr/bin/ppc-installer ../installer/ppc-installer.c $B -lm; rm -r $N
+$C -o $O/usr/bin/ppc-update-window ../updates/ppc-update-window.c $B -lm
 $C -shared -fPIC -o $L/libppc-panel-module.so ppc-panel-module.c $B
 echo "built: $(find $O -type f | wc -l) files, $(du -sh $O | cut -f1)"

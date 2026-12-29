@@ -2,6 +2,17 @@
 
 An installed Mac gets newer versions with *Update This Mac* in the menu, or with `sudo ppc-update` in a terminal. It looks for new versions, says what they are, asks, and installs them. Nothing is looked for or installed by itself.
 
+## The window
+
+*Update This Mac* opens a window with the start-up picture in small. The Mac's own letters, G4 or G5, fill with colour as the update goes on: two fifths for fetching, the rest for installing.
+
+- **Looking** needs no password. Installing asks for an administrator's.
+- **You can close the window** while it installs. The update goes on, and a message says when it is done. If the Mac should be restarted, the window comes back.
+- **Restarting or switching off from the menu** is held back until the update is done.
+- **In the terminal,** `sudo ppc-update` works as before.
+
+On a Mac with 0.5.0 or 0.6.0, *Update This Mac* still opens the terminal one last time. The window comes with that update.
+
 ## Where updates come from
 
 | Source | What | Changes |
@@ -17,11 +28,11 @@ If Debian's server doesn't answer, this project's own updates still come through
 
 | Package | What is in it |
 |---|---|
-| `ppc-update` | the two addresses, the key, and the program `ppc-update` |
+| `ppc-update` | the two addresses, the key, the program `ppc-update`, and who may use it. The window isn't in it, so that it works on any Mac, whatever is broken there |
 | `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test |
 | `ppc-graphics` | Mesa, Mesa Amber and the screen drivers. Debian's files of the same names move to `/usr/lib/ppc/debian`, and come back if the package is removed |
 | `ppc-firmware` | programs for Radeon chips and USB Wi-Fi adapters, in the folder that the kernel searches first |
-| `ppc-styles`, `ppc-icons` | the three looks. The 80,000 icons are apart, because they seldom change |
+| `ppc-styles`, `ppc-icons` | the three looks, and this system's windows, *Update This Mac* among them. The 80,000 icons are apart, because they seldom change |
 | `ppc-webkit`, `ppc-web` | [the browser](../web/README.md): its engine, and the window around it. The engine takes the place of Debian's |
 | `ppc-programs` | [Get Programs](../programs/README.md), with its list |
 | `ppc-kernel-VERSION` | one kernel with its modules and start-up archive |
@@ -46,6 +57,16 @@ If a new kernel doesn't start, choose that last entry (if the arrow keys do noth
 ## What was tried
 
 In QEMU. No real Mac has been updated yet.
+
+**The window,** on 29 December 2026, with a key made for the test and a list on the same computer. A G4 in the Linux look and a G5 in the Mac look went from 0.6.0 to 0.6.1, which brings the window, and then through the window to a pretended 0.6.2 with a new kernel:
+
+- Both filled their letters up to the end, restarted from the window's button and came up with the new kernel.
+- With the password refused, nothing was changed, and the window said so.
+- With the window closed in the middle, the update went on. The menu brought the same window back, at the right percentage. Closed again, it came back by itself at the end, because of the restart.
+- After *Later* instead of *Restart*, the next look for updates still asked for the restart.
+- A restart in the middle of the update was refused.
+
+With a program that only pretended to update, the message at the end of a closed window came up too. The bench (step 4 below) ran with the packages of 0.6.1 and the pretended 0.6.2: all of its 69 checks were all right.
 
 **With the real key and the real address,** on 28 December 2026:
 
@@ -79,6 +100,12 @@ In a terminal, on the installed Mac:
     sudo ppc-update
 
 The kernel that the Mac had becomes the one "before the last update".
+
+## How the window and the program work together
+
+[`ppc-update-window.c`](ppc-update-window.c) only asks and shows. It starts `ppc-update --look --report`, then `ppc-update --yes --report`, both through `pkexec`, and reads one line at a time: `Installing 40`, `item ppc-web the web browser`, `done kernel`. The top of [`ppc-update`](../system/root/usr/bin/ppc-update) lists all of them. A window passes over words that it doesn't know, because it may be older than the program.
+
+To try it on any Linux PC, set `PPC_UPDATE` to a program that says such lines.
 
 ## Making the source
 

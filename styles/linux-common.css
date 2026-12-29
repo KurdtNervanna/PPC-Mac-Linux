@@ -1,4 +1,5 @@
 /* Linux: one bar at the bottom, in the theme's own colours */
+@import url("all.css");
 .xfce4-panel { font-weight: normal; }
 #whiskermenu-button { padding: 0 8px; font-weight: 600; }
 #whiskermenu-button image { margin-right: 4px; }

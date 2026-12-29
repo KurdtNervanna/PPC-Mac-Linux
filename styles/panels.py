@@ -27,7 +27,7 @@ def write(name, panels, files={}):
 def dock(pins, **k):
     k = dict(dict(showPreviews="false", indicatorOrientation=1, indicatorStyle=4, inactiveIndicatorStyle=4, indicatorColorFromTheme="false", indicatorColor="rgb(0,120,212)", inactiveColor="rgb(138,138,142)", forceIconSize="true", keyComboActive="false"), **k)
     return "[user]\npinned=" + "".join("/usr/share/applications/%s.desktop;" % p for p in pins) + "\n" + "".join("%s=%s\n" % x for x in k.items())
-APPS = ["pcmanfm", "netsurf-gtk", "claws-mail", "abiword", "org.gnumeric.gnumeric", "org.xfce.mousepad", "org.xfce.ristretto", "mpv", "galculator", "xfce4-terminal", "xfce4-settings-manager"]
+APPS = ["pcmanfm", "ppc-web", "claws-mail", "abiword", "org.gnumeric.gnumeric", "org.xfce.mousepad", "org.xfce.ristretto", "mpv", "galculator", "xfce4-terminal", "xfce4-settings-manager"]
 gap = lambda expand=False, style=0: ("separator", {"expand": expand, "style": style})
 fixed = {"length": 100.0, "position-locked": True, "enable-struts": True}
 launch = lambda name, cmd, icon: "[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nTerminal=false\n" % (name, cmd, icon)

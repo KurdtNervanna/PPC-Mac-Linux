@@ -30,7 +30,14 @@ G5: The G5 in the corner of the desktop is this Mac's own. On a G4 it says G4.
 Gnumeric opens and saves Excel files, and AbiWord opens many Word files.
 mpv plays films and music. Drag a file onto its window, or double-click it.
 Ristretto shows your pictures. The arrow keys go to the next one.
-NetSurf, the web browser on board, was made for small computers. Some of today's big pages are too much for it.
+Web, the browser on board, has a modern engine that was mended for this kind of processor. Big pages take it a while.
+Is a web page slow? Reader, in the browser's menu, shows the article alone, without the rest.
+In the browser's menu, “Request lighter version” asks a site for the page that phones get.
+A film on a web page plays best with “Watch in mpv”, in the browser's menu.
+A private window of the browser forgets what you did there when you close it.
+The browser leaves out most advertisements by itself. That also makes pages faster.
+Get Programs, in the menu, knows more than a thousand free programs. Type what you need, for example “chess”.
+Something in Get Programs that you don't like? One click on Remove, and it is gone again.
 Claws Mail stays quick, even with many thousands of messages.
 A USB stick shows up in Files by itself. Click the little button beside its name before you pull it out.
 The clock sets itself as soon as the Mac is on the network.

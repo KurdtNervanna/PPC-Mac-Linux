@@ -1,6 +1,7 @@
 #!/bin/bash
 # In the container of build/: this system's own parts as Debian packages, so that they come with the disc and later, newer, with an update.
-#	packages.sh FOLDER [PUBLISHED]	after "disc.sh parts FOLDER"; FOLDER/root is plain Debian (system/build.sh), FOLDER/looks.tar the styles. Leaves
+#	packages.sh FOLDER [PUBLISHED]	after "disc.sh parts FOLDER"; FOLDER/root is plain Debian (system/build.sh), FOLDER/looks.tar the styles, FOLDER/web what
+#			web/webkit.sh and browser.sh made (out/ and browser/), FOLDER/programs what programs/build.sh made. Leaves
 #			FOLDER/own/*.deb, and FOLDER/own/live.tar with what is only for the disc. PUBLISHED: the source that Macs use now (source.sh's folder);
 #			a package that says the same as there is taken from there and keeps its version, so nobody fetches it again
 # KEY and ADDRESS: another key and address than updates/key.pgp and updates/address, for tests
@@ -38,6 +39,10 @@ A
 put ppc-base $R .; (cd $W/live && find . -type f) | take ppc-base; (cd $W/ppc-update && find . -type f) | take ppc-base; put ppc-base $P usr/bin usr/libexec usr/share/ppc
 mkdir -p $W/ppc-base/usr/share/doc/ppc-base; cp $Y/SOURCES.md $W/ppc-base/usr/share/doc/ppc-base/; grep -v '^#' $Y/packages | tr -s ' \t' '\n' | sort -u > $W/ppc-base/usr/share/ppc/programs
 mkdir -p $W/ppc-icons/usr/share; mv $W/looks/usr/share/icons $W/ppc-icons/usr/share/; mv $W/looks $W/ppc-styles; put ppc-graphics $P usr/lib/powerpc-linux-gnu usr/lib/xorg
+E=usr/lib/powerpc-linux-gnu; put ppc-webkit $F/web/out $(cd $F/web/out && ls -d $E/lib*-4.1.so.0* $E/webkit2gtk-4.1 usr/share/locale); put ppc-web $F/web/browser usr; put ppc-programs $F/programs usr
+# what our web engine needs of Debian's: the package of every library that its files ask for
+own=$(cd $W/ppc-webkit/$E && ls lib*.so.*); webkit=$(find $W/ppc-webkit $W/ppc-web/usr/bin -type f -exec sh -c 'powerpc-linux-gnu-readelf -d "$1" 2> /dev/null' - {} \; | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | grep -vxF "$own" | while read -r l; do
+	p=$(grep -lE "/$(sed 's/[.+]/\\&/g' <<< "$l")\$" $F/root/var/lib/dpkg/info/*.list | head -n 1); [ -n "$p" ] || { echo "WRONG: no package of the system has $l" >&2; echo MISSING; break; }; basename "$p" .list | sed 's/:.*//'; done | sort -u | paste -sd, | sed 's/,/, /g'); [[ $webkit != *MISSING* ]] || exit 1
 mkdir -p $W/ppc-firmware/usr/{lib/firmware/updates,share/doc/ppc-firmware} $W/ppc-system; cp -r $P/usr/lib/firmware/. $W/ppc-firmware/usr/lib/firmware/updates/; cp -r $Y/firmware-licences $W/ppc-firmware/usr/share/doc/ppc-firmware/licences
 g4=$(ls $P/usr/lib/modules | grep -- -g4) g5=$(cat $G/kout/release); for g in g4 g5; do k=${!g}; n=ppc-kernel-$k; m=$W/$n/usr/lib/modules/$k; put $n $P usr/lib/modules/$k; mkdir -p $W/$n/boot/$k $W/ppc-kernel-$g
 	cp $([ $g = g4 ] && echo $G/iso/boot/vmlinux || echo $G/kout/vmlinux) $W/$n/boot/$k/vmlinux; cp $P/usr/lib/ppc/boot/$g.xz $W/$n/boot/$k/initramfs.xz; grep -qaF "$k" $W/$n/boot/$k/vmlinux || wrong "the kernel isn't $k"
@@ -62,7 +67,7 @@ pack() { # NAME ARCHITECTURE: from its folder and pkg/
 	case $n in ppc-kernel-g[45]) g=${n##*-}; k=${!g}; p= ;; ppc-kernel-*) k=${n#ppc-kernel-}; g=$(grep -o 'g[45]' <<< "$k" | sed 1q); p=$H/pkg/ppc-kernel ;; esac
 	mkdir $t/DEBIAN; printf 'Package: %s\nArchitecture: %s\nMaintainer: The project <https://github.com/KurdtNervanna/PPC-Mac-Linux/issues>\nSection: misc\nPriority: optional\nInstalled-Size: %s\n' $n $a $(du -sk --apparent-size --exclude=DEBIAN $t | cut -f1) > $t/DEBIAN/control
 	if [ -z "$p" ]; then printf 'Depends: ppc-kernel-%s\nDescription: the newest kernel for a Mac with a %s\n An empty package that needs the kernel that is current.\n' "$k" "${g^^}" >> $t/DEBIAN/control
-	else for f in $p/*; do s=$(cat "$f"); s=${s//@KERNEL@/$k}; s=${s//@GEN@/${g^^}}; s=${s//@FILES@/$files}; s=${s//@DIRS@/$dirs}; s=${s//@OLDLIST@/$old}; s=${s//@KNOWN@/$(cat $H/known)}; if [ "${f##*/}" = control ]; then echo "$s" >> $t/DEBIAN/control; else echo "$s" > $t/DEBIAN/${f##*/}; chmod 755 $t/DEBIAN/${f##*/}; sh -n $t/DEBIAN/${f##*/}; fi; done; fi
+	else for f in $p/*; do s=$(cat "$f"); s=${s//@KERNEL@/$k}; s=${s//@GEN@/${g^^}}; s=${s//@FILES@/$files}; s=${s//@WEBKIT_DEPENDS@/$webkit}; s=${s//@DIRS@/$dirs}; s=${s//@OLDLIST@/$old}; s=${s//@KNOWN@/$(cat $H/known)}; if [ "${f##*/}" = control ]; then echo "$s" >> $t/DEBIAN/control; else echo "$s" > $t/DEBIAN/${f##*/}; chmod 755 $t/DEBIAN/${f##*/}; sh -n $t/DEBIAN/${f##*/}; fi; done; fi
 	[ ! -d $t/etc ] || (cd $t && find etc -type f | sort | sed 's|^|/|') > $t/DEBIAN/conffiles; (cd $t && find . -path ./DEBIAN -prune -o -type f -printf '%P\0' | sort -z | xargs -0r md5sum) > $t/DEBIAN/md5sums
 	# what it says: names, rights, links, contents, scripts; not the times
 	c=$(cd $t && { find . -mindepth 1 -printf '%y %m %P %l\n' | sort; find . -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-32); s=

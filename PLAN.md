@@ -1,6 +1,6 @@
 # Plan: a complete, modern Linux for G4 and G5 Macs
 
-Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The 0.4.0 alpha [keeps the Mac cool](docs/cooling.md), and the [0.5.0 alpha](README.md#download) [can be updated](updates/README.md): that is step 5.
+Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The 0.4.0 alpha [keeps the Mac cool](docs/cooling.md), and the 0.5.0 alpha [can be updated](updates/README.md): that is step 5. The [0.6.0 alpha](README.md#download) has the browser and *Get Programs*: that is step 6.
 
 ## In short
 
@@ -30,7 +30,7 @@ Looked up on 2026-12-24: 185 well-known programs that Debian has for a PC. Today
 
 | | There today, for G4 and G5 | Only 64-bit, for a G5 | Not there |
 |---|---|---|---|
-| Web | NetSurf, Dillo, Links | GNOME Web, Konqueror | Firefox, Chromium, Falkon |
+| Web | our own *Web*, NetSurf, Dillo, Links | GNOME Web, Konqueror | Firefox, Chromium, Falkon |
 | Mail and chat | Claws Mail, Pidgin, Dino, WeeChat | Gajim | Thunderbird, Evolution, Geary, Telegram |
 | Office | LibreOffice, AbiWord, Gnumeric, Scribus, Calligra, HomeBank, LyX | GnuCash | |
 | Pictures | Inkscape, RawTherapee, Shotwell, gThumb, MyPaint, Tux Paint, ImageMagick | GIMP, Krita, FreeCAD | Blender, darktable, digiKam |
@@ -50,10 +50,12 @@ Looked up on 2026-12-24: 185 well-known programs that Debian has for a PC. Today
 
 ### The browser is the weak spot
 
+**Built on 2026-12-28, in [`web/`](web/README.md):** WebKit 2.52.6 with G4 Linux's repairs, and its browser, changed for this system. What stays true:
+
 - G4 Linux's browser and Debian's PowerPC packages both use WebKit 2.52.6, a modern engine.
 - Debian's next one, 2.54.6, no longer accepts processors with the PowerPC's byte order (big-endian).
 - Firefox on Debian PowerPC is stuck at version 52 from 2017, which isn't safe to use on the web.
-- So the plan ships WebKit 2.52.6 with a small browser window, and somebody has to bring security fixes back to it. This is the part most likely to age badly.
+- Somebody has to go on bringing security fixes back to 2.52.6. Today G4 Linux does. This is the part most likely to age badly.
 
 ## The desktop
 
@@ -107,7 +109,7 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 | 3 | Our [installer](installer/README.md) for that system | both start from their own disk, alone and beside Mac OS X: **done**, in QEMU |
 | 4 | The three styles, light and dark, with the Appearance window | pictures of all six, on both: **done**, but for LibreOffice and Qt programs |
 | 5 | Dated packages and our own [signed package source](updates/README.md) | an update from one date to the next works: **done**, in QEMU |
-| 6 | Browser, and a window for finding programs | web pages, video and mail work on a G4 with 1 GB |
+| 6 | [Browser](web/README.md), and a [window for finding programs](programs/README.md) | web pages, video and mail work on a G4 with 1 GB: **done**, in QEMU |
 | 7 | The missing programs, GIMP first | each one is opened and used, not only installed |
 | 8 | Sound, sleep, Wi-Fi, 3D and the G3 | later. 3D is [chosen by itself](graphics/README.md) now, but only the GeForce2 MX was tried, in an emulator; the G3 is left out for now |
 

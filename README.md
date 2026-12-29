@@ -16,7 +16,9 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Download
 
-**[PPC-Mac-Linux 0.5.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.5.0-alpha)**, 597 MB, for a CD or DVD. New in it: [an installed Mac can be updated](#updating-it), so a mended fault no longer needs a new disc. Since 0.4.0 it also [keeps the Mac cool](docs/cooling.md).
+**[PPC-Mac-Linux 0.6.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.6.0-alpha)**, 690 MB, for a CD-R of 700 MB or a DVD. New in it: [a modern web browser](#on-the-web), mail with colours and tables, and *Get Programs*, a window for finding and installing programs.
+
+**Installed from the 0.5.0 alpha already?** You don't need the disc: *Update This Mac* in the menu brings all of it, but for [one step for mail](updates/README.md#if-something-goes-wrong).
 
 **On a G5, don't use *Sleep* with 0.3.0 or older:** it stops the fan control while the Mac stays on.
 
@@ -31,7 +33,8 @@ As of 28 December 2026.
 | Start from the disc to the desktop | works in QEMU | works in QEMU | only a message |
 | Start-up picture, login window, menu and *About This Mac* with the Mac's own letters | "G4" | "G5" | "G3", in the message |
 | Three styles, light and dark, and the window *Appearance* | works in QEMU | works in QEMU | - |
-| Installing more programs with `apt` | works in QEMU | works in QEMU | - |
+| [Web browser](web/README.md) with a modern engine, with films, and mail | works in QEMU | works in QEMU | - |
+| Installing more programs, in the window [*Get Programs*](programs/README.md) or with `apt` | works in QEMU | works in QEMU | - |
 | [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
 | [Updating it](#updating-it), once installed | works in QEMU | works in QEMU | - |
 | [Keeping cool](docs/cooling.md): fans, speed that follows the work, a guard that slows the Mac down in time | works with simulated sensors, **not tried on a real Mac yet** | works with simulated sensors and fans, **not tried on a real Mac yet** | - |
@@ -42,7 +45,7 @@ As of 28 December 2026.
 |---|---|
 | Try the disc on a real G4 and G5 | next, [reports are welcome](#reports) |
 | The same three looks for LibreOffice and Qt programs | planned |
-| Browser upkeep, missing programs, the G3 | planned, see [PLAN.md](PLAN.md) |
+| Missing programs (GIMP first), the browser's upkeep, the G3 | planned, see [PLAN.md](PLAN.md) |
 
 ## Starting it
 
@@ -86,11 +89,22 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 ![The window Appearance on an emulated G5 and G4](shots/styles-appearance-qemu.png)
 
-- **Get more programs:** *Synaptic* in the menu (*Reload* first, which fetches the list), or `sudo apt update` and then `sudo apt install NAME` in the terminal. On the disc they go into memory and are gone after a restart.
-- **On the disc already:** web browser (NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
+- **Get more programs:** *Get Programs* in the menu has 1,783 programs that install on a G4 and a G5, with descriptions, pictures and a search. Every other package is in *Synaptic*, or comes with `sudo apt update` and `sudo apt install NAME` in the terminal. On the disc, programs go into memory and are gone after a restart.
+
+![Get Programs on an emulated G4](shots/programs-qemu.png)
+
+- **On the disc already:** web browser (*Web*, and the small NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
 - **The packages stay at one date,** 23 December 2026, because Debian's PowerPC edition changes every day and is sometimes broken for some days. [An update](#updating-it) can name a newer date once that one is tested. So security fixes come late: don't use this alpha for anything that matters.
 
-NetSurf is a small browser, and many modern web pages don't work in it. A better one is [planned](PLAN.md#the-browser-is-the-weak-spot).
+### On the web
+
+![The browser and a film from YouTube on an emulated G4, and mail on an emulated G5](shots/web-qemu.png)
+
+<sub>Film: Big Buck Bunny, © Blender Foundation, [CC BY 3.0](https://peach.blender.org/about/). Article: Wikipedia, CC BY-SA 4.0.</sub>
+
+*Web* has a modern engine, WebKit, that [G4 Linux](https://github.com/G4-Linux/G4-Linux) mended for the PowerPC. It leaves out most advertisements, shows articles alone in *Reader*, has private windows, and hands films to the film player with *Watch in mpv*.
+
+**It is slower and less safe than a browser on a new computer.** Its engine gets security fixes late, and some are still missing: [how safe is it?](web/README.md#how-safe-is-it) Don't do your banking with it.
 
 ## Installing it
 
@@ -113,15 +127,15 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
 - **If the power goes off in the middle,** start it again, and it finishes.
 
-What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
 
-**Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new in 0.5.0. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
+**Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new since. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
 
 How it works, and how updates are made: [updates](updates/README.md).
 
 ## Test results
 
-In QEMU. The first two rows come from the 0.5.0 alpha, on 28 December 2026, with a twin of its file that has a serial console. The next two come from the 0.4.0 alpha and the others from the 0.3.0 alpha, both the day before. The graphics drivers are the same files in all three.
+In QEMU. The first two rows come from the 0.6.0 alpha, on 28 December 2026, with a twin of its file that has a serial console. The next two come from the 0.4.0 alpha and the others from the 0.3.0 alpha, both the day before. The graphics drivers are the same files in all three.
 
 | Mac | What it used | Desktop | Self-test |
 |---|---|---|---|
@@ -144,7 +158,7 @@ The self-test checks clearing and copying memory at every size and place, encryp
 
 ### The installer
 
-In QEMU. The last one with the 0.5.0 alpha, on 28 December 2026. The two above it on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
+In QEMU. The last two with discs made on the way to the 0.6.0 alpha, and the one above them with the 0.5.0 alpha, all on 28 December 2026. The two above that on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
 
 | Mac | Disk before | Installed | Starts from its own disk | Self-test there |
 |---|---|---|---|---|
@@ -161,6 +175,8 @@ In QEMU. The last one with the 0.5.0 alpha, on 28 December 2026. The two above i
 | G4 | empty | whole disk | yes | all right |
 | G5 | empty | whole disk | yes | all right |
 | G5 | empty | whole disk | yes | all right |
+| G5 | empty | whole disk | yes | not run; web pages and mail work |
+| G4 | empty | whole disk | yes | all right |
 
 Beside Mac OS X, its partition was the same bit for bit after installing, each time. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
 
@@ -211,11 +227,12 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 ## Credits and licences
 
 - [Debian](https://www.debian.org/ports/) and the volunteers of its PowerPC edition: the programs.
-- [G4 Linux](https://github.com/G4-Linux/G4-Linux): the G4's kernel, many of the G5's patches, three screen drivers, the start-up picture, the installer's disk part and the Mac style's theme; on the earlier disc also the programs, the desktop and the installer. Its code is GPL-2.0-or-later. Its artwork, seen in the screenshots, is [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+- [G4 Linux](https://github.com/G4-Linux/G4-Linux): the G4's kernel, many of the G5's patches, three screen drivers, the web browser and the repairs of its engine, the start-up picture, the installer's disk part and the Mac style's theme; on the earlier disc also the programs, the desktop and the installer. Its code is GPL-2.0-or-later. Its artwork, seen in the screenshots, is [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
 - The wallpaper in the earlier disc's screenshots: Aoraki / Mount Cook at sunset, by Pseudopanax (English Wikipedia), CC BY 3.0, from G4 Linux.
 - The typeface on the start-up pictures: Inter, SIL Open Font License 1.1.
 - In the three styles: the Greybird theme and elementary Xfce icons from Debian, the WhiteSur icons, Fluent theme and Fluent icons by Vince Liuice, and the typefaces Inter and Open Sans. Their licences are in [styles](styles/README.md). The wallpapers there are this project's own.
 - [Mesa](https://mesa3d.org/) 26.3.3 and 21.3.9 "Amber": the 3D drivers, with repairs by G4 Linux and this project.
+- [WebKitGTK](https://webkitgtk.org/), the browser's engine, and the lists of advertisements EasyList and EasyPrivacy.
 - The Linux kernel, GRUB, XFCE and Gentoo.
 - Firmware for Radeon chips and USB Wi-Fi adapters, from linux-firmware, under the licences in `system/firmware-licences`. It isn't free software for the most part, but may be passed on.
 - Where the source code of everything on the disc is: [SOURCES.md](system/SOURCES.md).

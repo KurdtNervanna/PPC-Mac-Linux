@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+	for l in x-www-browser gnome-www-browser; do update-alternatives --install /usr/bin/$l $l /usr/bin/ppc-web 120; done
+	[ ! -e /usr/bin/update-desktop-database ] || update-desktop-database -q || true
+	[ ! -e /usr/share/icons/hicolor/icon-theme.cache ] || gtk-update-icon-cache -q -f -t /usr/share/icons/hicolor 2> /dev/null || true
+fi
+exit 0

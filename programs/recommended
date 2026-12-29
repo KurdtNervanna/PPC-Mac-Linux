@@ -1,0 +1,56 @@
+# The programs that Get Programs shows first: Debian's package names. Chosen for a Mac with a G4 or G5 and about 1 GB of memory
+# office
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+homebank
+xournalpp
+zim
+evince
+fbreader
+# pictures
+inkscape
+mypaint
+mtpaint
+gthumb
+shotwell
+simple-scan
+# sound and film
+vlc
+audacious
+rhythmbox
+asunder
+xfburn
+easytag
+handbrake
+# internet
+filezilla
+qbittorrent
+pidgin
+dino-im
+tigervnc-viewer
+# games
+gnome-chess
+gnome-sudoku
+aisleriot
+openttd
+frozen-bubble
+neverball
+extremetuxracer
+dosbox
+scummvm
+stella
+# learning
+gcompris-qt
+tuxtype
+klavaro
+geogebra
+# making programs
+geany
+# tools
+gparted
+gnome-disk-utility
+timeshift
+grsync
+baobab
+system-config-printer

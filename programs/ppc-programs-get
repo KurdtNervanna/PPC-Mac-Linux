@@ -1,0 +1,28 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The part of Get Programs that changes the system, with an administrator's rights (pkexec asks for the password: org.ppcmaclinux.programs.policy).
+#	ppc-programs-get install|remove PACKAGE
+# Only packages of the catalogue, and never at the price of the system: what would take away one of its own parts or of the programs that came with it isn't done.
+# Says on its output: "Lists 0", "Looking 0", "Fetching 40", "Installing 70", "done", or "sorry WHY". Everything else is in /var/log/ppc-programs.log.
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive; LOG=/var/log/ppc-programs.log
+sorry() { echo "sorry $*"; echo "sorry: $*" >> $LOG 2> /dev/null; exit 1; }
+[ $# = 2 ] && [ "$(id -u)" = 0 ] || { sed -n '3,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+do=$1 p=$2; case $do in install|remove) ;; *) exit 2 ;; esac
+cut -f1 /usr/share/ppc-programs/programs | grep -qxF -- "$p" && [[ $p =~ ^[a-z0-9][a-z0-9.+-]+$ ]] || sorry "$p isn't in the catalogue."
+exec 9> /run/ppc-update.lock; flock -n 9 || sorry "This Mac is being updated just now. Try again when that is done."	# (the same lock as ppc-update's)
+echo "==== $(date) $do $p" >> $LOG; trap '' HUP INT PIPE	# (closing the window doesn't stop it half way)
+A=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o DPkg::Lock::Timeout=60 -o APT::Install-Recommends=true -o Acquire::Retries=3)
+[ -z "$(dpkg --audit 2>&1)" ] || sorry "Something was left half done before. Start Update This Mac first: it finishes it."
+if [ $do = install ]; then	# the lists: a disc has none, and they are as old as the last look
+	if ! ls /var/lib/apt/lists/*sid_main*_Packages > /dev/null 2>&1 || [ -n "$(find /etc/apt/sources.list.d -newer /var/lib/apt/lists/partial -name '*.sources' 2> /dev/null)" ]; then echo "Lists 0"
+		apt-get "${A[@]}" -o APT::Update::Error-Mode=any update >> $LOG 2>&1 9>&- || { ls /var/lib/apt/lists/*sid_main*_Packages > /dev/null 2>&1 || sorry "The list of programs couldn't be fetched. Is this Mac on the network?"; }; fi
+fi
+echo "Looking 0"; P=$(apt-get "${A[@]}" -y --print-uris $([ $do = remove ] && echo --auto-remove) $do "$p" 2>> $LOG) || sorry "It can't be ${do%e}ed at the moment. The reason is in $LOG."	# (only what it would do)
+for g in $(awk '/^The following.* REMOVED:$/ {r = 1; next} /^[^ ]/ {r = 0} r' <<< "$P" | tr -d '*'); do g=${g%:*}; case $g in ppc-*) sorry "That would take away a part of the system ($g)." ;; esac; ! grep -qxF "$g" /usr/share/ppc/programs 2> /dev/null || sorry "That would take away $g, which came with the system."; done
+if [ $do = install ]; then	# is there room? The packages, and what is in them, are on the disk together for a while; on the disc, both are in memory
+	s=$(awk '/^\047/ {n += $3} END {printf "%d", n * 4.2 / 1048576 + 60}' <<< "$P"); f=$(($(stat -f -c '%a * %S' /) / 1048576))
+	[ "$f" -ge "$s" ] || sorry "$([ -d /run/live/lower ] && echo "From the disc, new programs go into memory, and there is room for $f MB there. This one needs about $s." || echo "It needs about $s MB, and there are only $f free on this Mac's disk.")"
+fi
+{ apt-get "${A[@]}" -y -o APT::Status-Fd=3 $([ $do = remove ] && echo --auto-remove) $do "$p" 3>&1 >> $LOG 2>&1 9>&-; echo "exit:$?"; } | { r=1 last=; while IFS=: read -r k n q m; do case $k in dlstatus) k=Fetching ;; pmstatus) k=$([ $do = install ] && echo Installing || echo Removing) ;; pmerror) echo "problem: $n $m" >> $LOG; continue ;; exit) r=$n; continue ;; *) continue ;; esac
+	[ "$k ${q%%.*}" = "$last" ] || { last="$k ${q%%.*}"; echo "$last"; }; done; exit $r; } || sorry "$([ $do = install ] && echo "It couldn't be installed. Is this Mac on the network?" || echo "It couldn't be removed.") The reason is in $LOG."
+apt-get clean; sync; echo "done"

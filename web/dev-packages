@@ -1,0 +1,5 @@
+# What WebKit and the browser are compiled against: Debian's names, from the same dated copy as the system (system/date)
+libc6-dev linux-libc-dev libgtk-3-dev libsoup-3.0-dev libsqlite3-dev libexpat1-dev libhyphen-dev libicu-dev libgcrypt20-dev libtasn1-6-dev libxml2-dev libxslt1-dev
+libfontconfig-dev libfreetype-dev libharfbuzz-dev libjpeg62-turbo-dev libepoxy-dev libegl-dev libgbm-dev libdrm-dev libpng-dev libwebp-dev libwoff-dev libcairo2-dev libavif-dev
+libsecret-1-dev liblcms2-dev libseccomp-dev libenchant-2-dev libsystemd-dev libatk-bridge2.0-dev libatspi2.0-dev libxt-dev
+libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgstreamer-plugins-bad1.0-dev

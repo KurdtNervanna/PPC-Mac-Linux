@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Get Programs
+GenericName=Program Finder
+Comment=Find, install and remove programs
+Exec=ppc-programs
+Icon=ppc-programs
+Terminal=false
+StartupNotify=true
+StartupWMClass=ppc-programs
+Categories=System;PackageManager;GTK;
+Keywords=install;remove;software;store;apps;packages;download;

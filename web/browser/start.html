@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Start</title>
+<style>
+  :root { color-scheme: light dark; --back: #f5f6f8; --ink: #232428; --dim: #6b6e76; --card: #ffffff; --line: #d9dbe0; --over: #e8eefb; }
+  @media (prefers-color-scheme: dark) { :root { --back: #17181b; --ink: #e8e9ec; --dim: #969aa3; --card: #25272c; --line: #383b42; --over: #2f3540; } }
+  html { background: var(--back); color: var(--ink); font: 15px Inter, "DejaVu Sans", sans-serif; }
+  body { max-width: 42em; margin: 0 auto; padding: 9vh 1em 2em; text-align: center; }
+  svg { display: block; width: 132px; margin: 0 auto; }
+  form { margin: 2.4em 0 2em; }
+  input { box-sizing: border-box; width: 80%; font: inherit; padding: .65em 1.1em; border-radius: 1.5em; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  input:focus { outline: 2px solid #1e8fe8; }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .6em; }
+  li a { display: block; padding: .55em 1em; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; }
+  li a:hover { background: var(--over); }
+  p { color: var(--dim); font-size: 13px; line-height: 1.6; margin: 2.6em auto 0; max-width: 36em; }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 24" role="img" aria-label="@NAME@"><defs><linearGradient id="c" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="44" y2="18"><stop offset="0" stop-color="#1fc1a0"/><stop offset=".5" stop-color="#1e8fe8"/><stop offset="1" stop-color="#7c5ce8"/></linearGradient></defs><path fill="url(#c)" d="@PATHS@"/></svg>
+<form action="https://html.duckduckgo.com/html/" method="get"><input name="q" placeholder="Search the web with DuckDuckGo" aria-label="Search the web" autofocus></form>
+<ul>
+  <li><a href="https://en.m.wikipedia.org/">Wikipedia</a>
+  <li><a href="https://lite.cnn.com/">CNN Lite</a>
+  <li><a href="https://text.npr.org/">NPR</a>
+  <li><a href="https://wttr.in/?m">Weather</a>
+  <li><a href="https://news.ycombinator.com/">Hacker News</a>
+  <li><a href="https://old.reddit.com/">Reddit</a>
+  <li><a href="https://archive.org/">Internet Archive</a>
+</ul>
+<p>Is a page slow? The menu at the top right has <b>Reader</b> for articles, and <b>Request lighter version</b> for the page that phones get. A film plays best with <b>Watch in mpv</b>.</p>
+</html>

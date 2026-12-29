@@ -15,8 +15,7 @@ add() {	# THEME... : reads lines "ICONNAME FILE"; FILE is in the icon folder, or
     for t in $themes; do grep -q '^\[ppc\]' $t/index.theme || { sed -i 's|^Directories=|Directories=ppc,|' $t/index.theme; printf '\n[ppc]\nSize=64\nMinSize=16\nMaxSize=256\nContext=Applications\nType=Scalable\n' >> $t/index.theme; }; rm -f $t/icon-theme.cache; done
 }
 S=G4-Set/apps/128; themes="PPC-Mac PPC-Mac-dark"; add <<X
-netsurf $S/g4-browser.png
-netsurf.png $S/g4-browser.png
+ppc-web $S/g4-browser.png
 claws-mail $S/g4-mail.png
 abiword $S/g4-text.png
 gnumeric mac-tables.svg
@@ -27,16 +26,15 @@ mpv $S/g4-videos.png
 galculator $S/g4-calculator.png
 org.xfce.terminal $S/g4-terminal.png
 org.xfce.settings.manager $S/g4-settings.png
-synaptic $S/g4-store.png
+ppc-programs $S/g4-store.png
 org.xfce.taskmanager $S/g4-activity.png
 org.xfce.screenshooter $S/g4-camera.png
 org.xfce.settings.appearance mac-appearance.svg
 X
 S=.Fluent-base/scalable/apps; themes="PPC-Fluent PPC-Fluent-dark"; add <<X
-netsurf windows-web.svg
-netsurf.png windows-web.svg
+ppc-web windows-web.svg
 web-browser windows-web.svg
-synaptic windows-store.svg
+ppc-programs windows-store.svg
 abiword $S/libreoffice-writer.svg
 gnumeric $S/libreoffice-calc.svg
 org.gnumeric.gnumeric $S/libreoffice-calc.svg

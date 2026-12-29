@@ -1,0 +1,12 @@
+Headers that some files of WebKit 2.52.6 need, and get only by chance: from another file that is compiled together with them. With this system's options the files fall differently.
+
+--- a/Source/WebCore/loader/DocumentLoader.cpp
++++ b/Source/WebCore/loader/DocumentLoader.cpp
+@@ -54,6 +54,7 @@
+ #include "ElementChildIteratorInlines.h"
+ #include "Event.h"
+ #include "EventNames.h"
++#include "EventLoop.h"
+ #include "ExtensionStyleSheets.h"
+ #include "FormSubmission.h"
+ #include "FrameDestructionObserverInlines.h"

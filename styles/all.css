@@ -1,0 +1,5 @@
+/* What every look needs, whatever its colours */
+/* Claws Mail draws HTML mail in black: white paper under it, in the dark looks as well */
+#litehtml_viewer viewport { background-color: #ffffff; background-image: none; }
+/* Its lists have white rows where a theme gives them no colour of their own, with a dark look's light text on them */
+#folderview_sctree:not(:selected), #summaryview_sctree:not(:selected) { background-color: @theme_base_color; color: @theme_text_color; }

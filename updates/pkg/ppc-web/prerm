@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "$1" = upgrade ] || for l in x-www-browser gnome-www-browser; do update-alternatives --remove $l /usr/bin/ppc-web; done
+exit 0

@@ -1,0 +1,8 @@
+Depends: @WEBKIT_DEPENDS@, bubblewrap, xdg-dbus-proxy
+Provides: libwebkit2gtk-4.1-0 (= 2.52.6-1), libjavascriptcoregtk-4.1-0 (= 2.52.6-1)
+Conflicts: libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0
+Replaces: libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0
+Description: WebKitGTK 2.52.6 for the G4 and the G5, with G4 Linux's changes
+ The web engine for the browser and for other programs that show web pages. Its
+ repairs for the PowerPC's byte order, fast JavaScript and security fixes from
+ newer versions are G4 Linux's (https://github.com/G4-Linux/G4-Linux).

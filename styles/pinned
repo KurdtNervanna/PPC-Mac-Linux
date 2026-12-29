@@ -1,5 +1,5 @@
 pcmanfm.desktop
-netsurf-gtk.desktop
+ppc-web.desktop
 claws-mail.desktop
 abiword.desktop
 org.gnumeric.gnumeric.desktop
@@ -9,7 +9,7 @@ mpv.desktop
 galculator.desktop
 xfce4-terminal.desktop
 xfce4-screenshooter.desktop
-synaptic.desktop
+ppc-programs.desktop
 xfce4-taskmanager.desktop
 xfce4-settings-manager.desktop
 xfce-settings-manager.desktop

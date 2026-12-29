@@ -22,6 +22,8 @@ If Debian's server doesn't answer, this project's own updates still come through
 | `ppc-graphics` | Mesa, Mesa Amber and the screen drivers. Debian's files of the same names move to `/usr/lib/ppc/debian`, and come back if the package is removed |
 | `ppc-firmware` | programs for Radeon chips and USB Wi-Fi adapters, in the folder that the kernel searches first |
 | `ppc-styles`, `ppc-icons` | the three looks. The 80,000 icons are apart, because they seldom change |
+| `ppc-webkit`, `ppc-web` | [the browser](../web/README.md): its engine, and the window around it. The engine takes the place of Debian's |
+| `ppc-programs` | [Get Programs](../programs/README.md), with its list |
 | `ppc-kernel-VERSION` | one kernel with its modules and start-up archive |
 | `ppc-kernel-g4`, `ppc-kernel-g5` | empty: each needs the newest kernel for its kind of Mac |
 | `ppc-system` | empty: needs all the others, so that a new part comes along by itself |
@@ -38,6 +40,7 @@ If a new kernel doesn't start, choose that last entry (if the arrow keys do noth
 - **It would remove a program that came with the system:** then it stops and changes nothing.
 - **You changed a list of sources** in `/etc/apt/sources.list.d`: then yours stays, and `ppc-update` says so each time.
 - **Less than 600 MB are free** on the disk: then it doesn't begin.
+- **HTML mail still looks plain** on a Mac that was installed before 0.6.0: `sudo apt install claws-mail-litehtml-viewer`, then load that plugin in Claws Mail, under *Configuration*, *Plugins*.
 - **What happened** is in `/var/log/ppc-update.log`.
 
 ## What was tried
@@ -48,6 +51,10 @@ In QEMU. No real Mac has been updated yet.
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
 - A G5, installed from the 0.5.0 alpha, looked for updates and found that it is up to date. Its self-test was all right.
+
+**From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
+
+The bench (step 4 below) ran with the packages of 0.6.0 too, and a pretended 0.6.1 after them. There a system of the 0.4.0 alpha went straight to it as well.
 
 **The rest** the day before, with a key made for the test and a list on the same computer:
 

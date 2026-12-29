@@ -1,0 +1,5 @@
+Depends: ppc-update, ppc-styles, pkexec, polkitd, apt, curl, libgtk-3-0t64, libjxl0.13
+Recommends: synaptic
+Description: Get Programs, a window for finding and installing programs
+ Shows the programs of Debian's PowerPC edition that really install on this
+ system, with descriptions and pictures, and installs, opens and removes them.

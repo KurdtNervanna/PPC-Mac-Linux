@@ -1,13 +1,15 @@
 # Short names for the programs that come with the desktop, and with - the ones that its menus leave out (doubles and parts of Settings).
 [Programs]
 pcmanfm.desktop=Files
+ppc-web.desktop=Web
 netsurf-gtk.desktop=NetSurf
 org.gnumeric.gnumeric.desktop=Gnumeric
 org.xfce.ristretto.desktop=Ristretto
 mpv.desktop=mpv
 galculator.desktop=Calculator
 xfce4-terminal.desktop=Terminal
-synaptic.desktop=Get Programs
+ppc-programs.desktop=Get Programs
+synaptic.desktop=Synaptic
 xfce4-settings-manager.desktop=Settings
 xfce-settings-manager.desktop=Settings
 ppc-appearance.desktop=Appearance

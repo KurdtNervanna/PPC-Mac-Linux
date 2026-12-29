@@ -12,6 +12,7 @@ Pictures from an emulated G5 (32-bit Debian for PowerPC under this project's ker
 - `ppc-energy` is the window *Energy and Temperatures*: the processor's speed (automatic, highest, reduced), every temperature with the point where the Mac slows itself down, and the fans. It shows what the service `ppc-cooling` writes ([how it keeps the Mac cool](../docs/cooling.md)).
 - `ppc-evening` runs from the login to the logout and looks at the clock once a minute, for *Dark in the evening*. Light or dark chosen by hand stays until the next of the two hours. The login runs `ppc-evening now` before the desktop starts (`../system/root/etc/X11/Xsession.d/60ppc-desktop`).
 - `ppc-start` is the Windows 11 style's start menu, with `--grid` the Mac style's program grid, and with `--about` the window "About This Mac". It shows the Mac's own letters: G3, G4 or G5.
+- `all.css` is what all six looks need. So far it makes Claws Mail readable in the dark ones: white paper under HTML mail, which it always writes in black, and dark rows in its lists.
 - XFCE's own page *Appearance* is hidden (`/usr/local/share/applications`): it would be a second one of that name, and the next change of style would undo it. `xfce4-appearance-settings` still opens it.
 - `build.sh` puts everything together from these files and the free themes below. `panels.py`, `xfwm4.py`, `wallpapers.py` and `icons.sh` make the panels, the window frames, the wallpapers and the icon sets.
 

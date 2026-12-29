@@ -1,0 +1,5 @@
+[Common]
+promote_html_part=1
+
+[Plugins_GTK3]
+/usr/lib/powerpc-linux-gnu/claws-mail/plugins/litehtml_viewer.so

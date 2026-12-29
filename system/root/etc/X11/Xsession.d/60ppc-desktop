@@ -2,6 +2,10 @@
 export GTK_MODULES=appmenu-gtk-module:ppc-panel-module UBUNTU_MENUPROXY=1 NO_AT_BRIDGE=1 XDG_CONFIG_DIRS=/etc/xdg/ppc:/etc/xdg XDG_CURRENT_DESKTOP=XFCE
 xdg-user-dirs-update 2>/dev/null || true
 [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ppc-style" ] || ppc-style $(cat /etc/ppc/style 2>/dev/null || echo linux light) || true	# (the installer writes down what was chosen)
+# Once, for somebody who has been here since before the browser came (0.6.0): in the Dock and the menu, it takes the place that NetSurf had, and Get Programs Synaptic's
+c=${XDG_CONFIG_HOME:-$HOME/.config}; if [ -x /usr/bin/ppc-web ] && [ ! -e "$c/.ppc-0.6" ]; then
+	grep -rlE "(netsurf-gtk|synaptic)\.desktop" "$c/xfce4/panel" "$c/xfce4/xfconf" 2>/dev/null | while read -r f; do sed -i "s/netsurf-gtk\.desktop/ppc-web.desktop/g; s/synaptic\.desktop/ppc-programs.desktop/g" "$f"; done; : > "$c/.ppc-0.6"
+fi
 ppc-evening now || true
 # "Install" in the disc's start-up menu: the installer comes first, alone, and the desktop after it if it's closed. (On a bus of its own, so that nothing is left of it.)
 if grep -qw ppc.install /proc/cmdline && [ -x /usr/bin/ppc-installer ] && [ ! -e "$XDG_RUNTIME_DIR/ppc-installer" ]; then

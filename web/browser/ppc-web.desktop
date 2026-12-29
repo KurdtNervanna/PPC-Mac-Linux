@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Web
+GenericName=Web Browser
+Comment=Look at web pages
+Exec=ppc-web %U
+Icon=ppc-web
+Terminal=false
+StartupNotify=true
+StartupWMClass=ppc-web
+Categories=Network;WebBrowser;GTK;
+Keywords=internet;browser;web;www;page;
+MimeType=text/html;application/xhtml+xml;application/pdf;x-scheme-handler/http;x-scheme-handler/https;
+Actions=private;
+
+[Desktop Action private]
+Name=New private window
+Exec=ppc-web --private

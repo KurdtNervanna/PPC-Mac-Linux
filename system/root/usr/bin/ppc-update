@@ -55,7 +55,7 @@ bad=$(for p in $gone; do case $p in ppc-*) echo "$p" ;; *) ! grep -qx "${p%:*}" 
 [ -z "$bad" ] || stop "The newer programs would push out: $bad
 Nothing was changed. This passes when the last piece has arrived; try again in some days."
 own=$(sed -n 's/^Inst \(ppc-[^ ]*\) .*/\1/p' <<< "$P"); n=$((i - $(wc -w <<< "$own"))); echo; echo "There is something new:"
-for p in $own; do case $p in ppc-update) echo "  the update program (once it is there, it may find more)" ;; ppc-base) echo "  start-up, cooling and self-test" ;; ppc-graphics) echo "  graphics drivers" ;; ppc-firmware) echo "  programs for Radeon chips and Wi-Fi" ;; ppc-styles) echo "  the three looks" ;; ppc-icons) echo "  icons" ;;
+for p in $own; do case $p in ppc-update) echo "  the update program (once it is there, it may find more)" ;; ppc-base) echo "  start-up, cooling and self-test" ;; ppc-graphics) echo "  graphics drivers" ;; ppc-firmware) echo "  programs for Radeon chips and Wi-Fi" ;; ppc-styles) echo "  the three looks" ;; ppc-icons) echo "  icons" ;; ppc-webkit) echo "  the engine that shows web pages" ;; ppc-web) echo "  the web browser" ;; ppc-programs) echo "  Get Programs, for finding and installing programs" ;;
 	ppc-kernel-g[45]|ppc-system) ;; ppc-kernel-*) echo "  Linux ${p#ppc-kernel-}, beside the one that runs now" ;; *) echo "  ${p#ppc-}" ;; esac; done
 case $n in 0) ;; 1) echo "  a newer program from Debian" ;; *) echo "  $n newer programs from Debian" ;; esac
 [ -z "$gone" ] || echo "Not needed any more, and removed: $(tr '\n' ' ' <<< "$gone")"

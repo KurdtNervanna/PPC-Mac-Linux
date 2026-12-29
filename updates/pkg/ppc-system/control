@@ -1,4 +1,4 @@
-Depends: ppc-update, ppc-base, ppc-styles, ppc-icons, ppc-graphics, ppc-firmware, ppc-kernel-g4 | ppc-kernel-g5
+Depends: ppc-update, ppc-base, ppc-styles, ppc-icons, ppc-graphics, ppc-firmware, ppc-webkit, ppc-web, ppc-programs, ppc-kernel-g4 | ppc-kernel-g5
 Description: all of this project's own parts of the system
  An empty package that needs the others. A part that is new one day comes along
  with it.

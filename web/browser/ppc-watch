@@ -1,0 +1,57 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# ppc-watch: watch a web video (YouTube, and the many sites yt-dlp knows) in mpv,
+# at a size a G4 plays smoothly: H.264 up to 480p with AAC sound, drawn through
+# XVideo, so the graphics chip scales it and converts its colours.
+#
+#   ppc-watch URL
+#
+# It asks yt-dlp for the streams itself and gives mpv their addresses and the
+# HTTP headers the site expects: mpv's own yt-dlp helper gets nothing back from
+# yt-dlp on PowerPC (its subprocess capture returns no output), and without the
+# headers YouTube refuses mpv as soon as it seeks.
+set -uo pipefail
+url="${1:-}"
+[ -n "$url" ] || { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+FORMAT='bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/b[vcodec^=avc1][height<=480]/b[height<=480]/b'
+tell() { command -v notify-send >/dev/null && notify-send -a "Watch" -i video-x-generic "$@"; }
+
+for p in mpv yt-dlp; do
+	command -v "$p" >/dev/null || { tell "Watch" "$p is not installed."; echo "ppc-watch: $p is not installed" >&2; exit 1; }
+done
+
+tell "Getting the video…" "It starts in mpv in a few seconds."
+err=$(mktemp); trap 'rm -f "$err"' EXIT
+for try in 1 2 3 4; do
+	json=$(yt-dlp --no-warnings --no-playlist -J -f "$FORMAT" -- "$url" 2>"$err") || {
+		why=$(grep -m1 -i error "$err" | sed 's/^ERROR: //')
+		tell "This video can't be played" "${why:-yt-dlp could not find a video on this page.}"
+		exit 1
+	}
+	# mpv's options, one per line: user agent, other headers, the sound, the title, the picture.
+	mapfile -t args < <(python3 -c '
+import json, sys
+d = json.loads(sys.stdin.read())
+fmts = d.get("requested_formats") or [d]
+video, audio = fmts[0], (fmts[1] if len(fmts) > 1 else None)
+h = video.get("http_headers") or {}
+if h.get("User-Agent"):
+    print("--user-agent=" + h["User-Agent"])
+other = [k + ": " + v.replace(",", "\\,") for k, v in h.items() if k != "User-Agent"]
+if other:
+    print("--http-header-fields=" + ",".join(other))
+if audio:
+    print("--audio-file=" + audio["url"])
+print("--force-media-title=" + " ".join((d.get("title") or "Video").split()))
+print(video["url"])
+' <<<"$json")
+	[ "${#args[@]}" -gt 0 ] || { tell "This video can't be played" "yt-dlp gave no stream for it."; exit 1; }
+	# Some of YouTube's addresses give the first two megabytes and refuse the rest. Which kind one gets is chance: ask again then.
+	agent=; [[ ${args[0]} != --user-agent=* ]] || agent=${args[0]#*=}
+	[ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -A "$agent" -r 4000000-4000099 -- "${args[-1]}")" = 403 ] || break
+done
+
+mpv --vo=xv,x11 --hwdec=no --framedrop=no --ytdl=no "${args[@]}"; r=$?
+[ $r -ne 2 ] || tell "This video can't be played" "The site refused it. Perhaps it works later."
+exit $r

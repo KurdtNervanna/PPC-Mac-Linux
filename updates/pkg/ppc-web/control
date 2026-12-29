@@ -1,0 +1,5 @@
+Depends: ppc-webkit (>= 0.6.0), ppc-styles, libgtk-3-0t64, libsoup-3.0-0, libxml2-16, ca-certificates, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-libav, gstreamer1.0-alsa, libnotify-bin, mpv, python3, yt-dlp, xdg-utils, fonts-droid-fallback, fonts-noto-color-emoji
+Provides: www-browser, x-www-browser
+Description: a web browser for Power PC Macs, made from G4 Linux's
+ Tabs, bookmarks, private windows, an ad and tracker blocker (EasyList and
+ EasyPrivacy), Reader for articles, lighter pages on request, and videos in mpv.

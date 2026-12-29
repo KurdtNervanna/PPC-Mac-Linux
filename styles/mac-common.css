@@ -1,4 +1,5 @@
 /* Mac: a menu bar at the top, a Dock at the bottom */
+@import url("all.css");
 .xfce4-panel { font-weight: 500; }
 .xfce4-panel.background { background-color: @bar; color: @ink; border-style: none none solid none; border-color: @line; }
 .xfce4-panel button { color: @ink; background: none; border: none; box-shadow: none; padding: 0 9px; border-radius: 4px; min-height: 0; }

@@ -1,0 +1,25 @@
+# What opens what, as long as nobody has chosen something else
+[Default Applications]
+text/html=ppc-web.desktop
+application/xhtml+xml=ppc-web.desktop
+x-scheme-handler/http=ppc-web.desktop
+x-scheme-handler/https=ppc-web.desktop
+application/pdf=ppc-web.desktop
+x-scheme-handler/mailto=claws-mail.desktop
+inode/directory=pcmanfm.desktop
+text/plain=org.xfce.mousepad.desktop
+image/jpeg=org.xfce.ristretto.desktop
+image/png=org.xfce.ristretto.desktop
+image/gif=org.xfce.ristretto.desktop
+image/bmp=org.xfce.ristretto.desktop
+image/svg+xml=org.xfce.ristretto.desktop
+video/mp4=mpv.desktop
+video/x-matroska=mpv.desktop
+video/quicktime=mpv.desktop
+video/mpeg=mpv.desktop
+video/x-msvideo=mpv.desktop
+audio/mpeg=mpv.desktop
+audio/mp4=mpv.desktop
+audio/flac=mpv.desktop
+audio/ogg=mpv.desktop
+audio/x-wav=mpv.desktop

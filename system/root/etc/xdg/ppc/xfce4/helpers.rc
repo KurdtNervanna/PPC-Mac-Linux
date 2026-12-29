@@ -1,0 +1,5 @@
+# The programs that XFCE starts for a web address, for mail, for a terminal and for a folder. "Settings, Default Applications" changes it for one person.
+WebBrowser=ppc-web
+MailReader=sylpheed-claws
+TerminalEmulator=xfce4-terminal
+FileManager=pcmanfm

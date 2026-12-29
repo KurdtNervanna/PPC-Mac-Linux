@@ -60,7 +60,7 @@ In QEMU. No real Mac has been updated yet.
 
 **The window,** on 29 December 2026, with a key made for the test and a list on the same computer. A G4 in the Linux look and a G5 in the Mac look went from 0.6.0 to 0.6.1, which brings the window, and then through the window to a pretended 0.6.2 with a new kernel:
 
-- Both filled their letters up to the end, restarted from the window's button and came up with the new kernel.
+- Both filled their letters up to the end, restarted from the window's button and came up with the new kernel. Their self-tests were all right.
 - With the password refused, nothing was changed, and the window said so.
 - With the window closed in the middle, the update went on. The menu brought the same window back, at the right percentage. Closed again, it came back by itself at the end, because of the restart.
 - After *Later* instead of *Restart*, the next look for updates still asked for the restart.
@@ -73,6 +73,11 @@ With a program that only pretended to update, the message at the end of a closed
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
 - A G5, installed from the 0.5.0 alpha, looked for updates and found that it is up to date. Its self-test was all right.
 - The same G4 went on from 0.5.0 to 0.6.0: 75 MB, 17 minutes. After the restart, its self-test was all right, and it said that it is up to date.
+
+And on 29 December:
+
+- A G5 went from 0.6.0 to 0.6.1 with `ppc-update`. The new window, opened from the menu, then said that it is up to date. After a restart, its self-test was all right.
+- For a system as it is on the 0.6.0 disc, `apt` wants to fetch the three new packages and no others: 1.2 MB.
 
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 

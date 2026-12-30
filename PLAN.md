@@ -115,6 +115,19 @@ Two things on Debian's PowerPC lists were broken on 2026-12-24: XFCE's file mana
 
 Step 1 matters most, because nothing here has run on a real Mac yet.
 
+## From alpha to beta
+
+The installer, the updates, the programs and the styles are far enough. What a beta still needs is proof on real Macs, so it comes when these four are done:
+
+| | What | Finished when |
+|---|---|---|
+| 1 | Graphics on a real G5 with a Radeon | its own driver runs by itself, with full colour and 3D from the graphics chip |
+| 2 | A real G4 | the system is installed on it, and its self-test finds no fault |
+| 3 | Sound and Wi-Fi on a real Mac | sound is heard, and a web page opens over Wi-Fi, or this page says what the Mac needs for it |
+| 4 | A new disc | it has all updates up to then, a list of the known faults, and the names of the real Macs that it has run on |
+
+Points 1 and 3 bring a part of step 8 forward. Sleep, the G3 and the missing programs can come after the beta.
+
 ## To decide later
 
 - **A name for the system.** Its working name is *project0G*. The disc and this page are called PPC-Mac-Linux until the name is settled.

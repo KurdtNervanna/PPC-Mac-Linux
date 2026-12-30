@@ -29,10 +29,10 @@ If Debian's server doesn't answer, this project's own updates still come through
 | Package | What is in it |
 |---|---|
 | `ppc-update` | the two addresses, the key, the program `ppc-update`, and who may use it. The window isn't in it, so that it works on any Mac, whatever is broken there |
-| `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test |
+| `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test, and `files`, which gets what the hardware needs and may not be passed on |
 | `ppc-graphics` | Mesa, Mesa Amber and the screen drivers. Debian's files of the same names move to `/usr/lib/ppc/debian`, and come back if the package is removed |
 | `ppc-video` | [FFmpeg's libraries with AltiVec](../video/README.md), for the film player and the browser. Debian's are kept in the same way |
-| `ppc-firmware` | programs for Radeon chips and USB Wi-Fi adapters, in the folder that the kernel searches first |
+| `ppc-firmware` | programs for Radeon chips and for USB adapters (Wi-Fi, Bluetooth, serial port, network), in the folder that the kernel searches first |
 | `ppc-styles`, `ppc-icons` | the three looks, and this system's windows, *Update This Mac* among them. The 80,000 icons are apart, because they seldom change |
 | `ppc-webkit`, `ppc-web` | [the browser](../web/README.md): its engine, and the window around it. The engine takes the place of Debian's |
 | `ppc-programs` | [Get Programs](../programs/README.md), with its list |
@@ -46,6 +46,14 @@ If Debian's server doesn't answer, this project's own updates still come through
 Each kernel has its own folder, `/boot/VERSION`. The start-up menu only knows two links: `/boot/now`, and `/boot/before` for the entry *start with the kernel before the last update*. An update puts the new kernel beside the old one and then changes the link in one step. So a power cut leaves the old kernel or the new one, never none.
 
 If a new kernel doesn't start, choose that last entry (if the arrow keys do nothing in the menu, Control-E goes to the last entry, Control-N one down). Older kernels than these two are removed. The kernel that the Mac runs with during an update is always kept.
+
+## Files that this Mac's hardware needs
+
+Some parts of a Mac have a processor of their own, and its program isn't free software. What may be passed on is in `ppc-firmware`. What may not is offered by *Update This Mac*, each file with a line that says so and a tick. At the moment that is one: Broadcom's program for [AirPort Extreme](../docs/wifi.md).
+
+- `/usr/libexec/ppc/files look` compares the cards in the Mac with the files that are there. `files get NAME` fetches one from three places in turn, or takes it from a USB stick, checks its SHA-512 sum, cuts out what the card needs, puts it in its place and starts the driver anew.
+- `ppc-update` only speaks of files to a window that asks for them (`--files`), and only fetches them then. In the terminal, `ppc-update` asks about them separately.
+- If the file can't be had, the update still goes through. If the update source can't be reached, a file on a stick is offered all the same.
 
 ## If something goes wrong
 
@@ -75,6 +83,15 @@ With a program that only pretended to update, the message at the end of a closed
 **0.6.3, new kernels, the program Benchmark and a quicker desktop,** on 29 December 2026, with a key made for the test and a list on the same computer: a G4 and a G5 went from 0.6.0 straight to it, in 11 minutes each, and started with the new kernels. The bench was all right in all of its 69 checks, a Mac installed from 0.4.0 among them.
 
 **0.6.4, films with AltiVec,** on 30 December 2026, with a key made for the test and a list on the same computer: a G4 and a G5 went from 0.6.0 straight to it, the G4 in three and a half minutes, the G5 in two. Films played with the new libraries. Both restarted from their own disks, and their self-tests were all right. The bench went from 0.6.3 to it: all of its 69 checks were all right, a Mac installed from 0.4.0 among them. [More tests](../video/README.md#tests)
+
+**0.6.5, files for a Mac's hardware,** on 30 December 2026, with a key made for the test and a list on the same computer. A G4 and a G5 had a make-believe AirPort Extreme card, which starts Broadcom's program but can't send or receive:
+
+- The G4 went from 0.6.4 to 0.6.5 (2 MB, under seven minutes), the G5 from 0.6.3 (25 MB, ten minutes). Then *Update This Mac* said on both that one more file is needed.
+- The G4 fetched it from GitHub, the G5 took it from a USB stick, without a network. On both the driver started with it at once, without a restart, and Wi-Fi was there. After a restart it was there again on both, and both self-tests were all right.
+- With one of the very first cards, the G4 said that there is no driver for it, and offered nothing.
+- The G5 showed an older fault: on a slow start, the program that opens USB sticks gave up waiting for the one that says who may, and then opened none until the next start. Since 0.6.5 it starts after that one.
+
+The bench has 28 new checks, 25 of them about these files: a damaged one, one from a stick, no network, a card without a driver. All of its 97 were all right, a Mac installed from 0.4.0 among them.
 
 **With the real key and the real address,** on 28 December 2026:
 

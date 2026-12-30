@@ -22,7 +22,8 @@ This system is free software. It is put together from the parts below; each keep
 | Mac style's theme | in `linux/system.sfs` | https://github.com/G4-Linux/G4-Linux |
 | Icons and theme by Vince Liuice (GPL-3.0) | in `linux/system.sfs` | https://github.com/vinceliuice/WhiteSur-icon-theme, https://github.com/vinceliuice/Fluent-icon-theme, https://github.com/vinceliuice/Fluent-gtk-theme |
 | Firmware for ATI Radeon chips and USB Wi-Fi adapters | in `linux/system.sfs` | programs for those chips, not free software for the most part, passed on under the licences in `/usr/share/doc/ppc-firmware/licences`. Two are free, with source code: https://github.com/chunkeey/carl9170fw (GPL-2.0) and https://github.com/qca/open-ath9k-htc-firmware |
+| More of it for USB adapters: Realtek's Wi-Fi and Bluetooth, Keyspan's serial ports, Kaweth's network | linux-firmware 20261224 (`system/firmware.sh`) | under the same licences. `keyspan_pda` is free (GPL-2.0-or-later), its source is beside it: https://gitlab.com/kernel-firmware/linux-firmware |
 
 If one of these places no longer has a source, ask in an issue at https://github.com/KurdtNervanna/PPC-Mac-Linux, and it will be provided, for three years after the disc's release.
 
-No program comes from Apple. Broadcom's firmware for AirPort Extreme cards is not on the disc, because it isn't free: `sudo apt install firmware-b43-installer` fetches it, over a network cable.
+No program comes from Apple. Broadcom's firmware for AirPort Extreme cards is not on the disc, because it isn't free. Nor is it in the updates: `/usr/libexec/ppc/files` fetches it on the Mac itself, from where others keep it, if its owner wants that (`docs/wifi.md`).

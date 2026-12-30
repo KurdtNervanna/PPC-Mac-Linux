@@ -1,0 +1,171 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Files that this Mac's hardware needs and that this system may not bring along: which are missing, and how to get them. ppc-update asks and shows.
+  files look            says what is missing
+  files get ID          fetches it, checks it, puts it in its place and wakes the driver
+With --report they speak to ppc-update, a line each: "file ID fetch|stick TITLE|MORE", "note WORDS"; then "Fetching 40", "Installing 60", and last "done NETWORK-DEVICE",
+"done" (it works after a restart) or "sorry WHY". What may be passed on needs none of this: it is in the package ppc-firmware."""
+import glob, hashlib, os, re, shutil, subprocess, sys, tarfile, tempfile, time, urllib.request
+
+SYS = os.environ.get("PPC_SYS", "/sys"); FIRMWARE = os.environ.get("PPC_FIRMWARE", "/usr/lib/firmware"); REPORT = "--report" in sys.argv; KERNEL = os.environ.get("PPC_RUNNING") or os.uname().release
+STICKS = os.environ.get("PPC_STICKS", "/media/*/* /run/media/*/* /media/* /mnt /home/*/Downloads /home/*/Desktop /home/*").split()
+B43 = "broadcom-wl-5.100.138.tar.bz2"; OLD = "wl_apsta-3.130.20.0.o"
+# Broadcom's driver for another system, which has the program for the card's own processor in it. b43-fwcutter knows these versions and cuts it out. The sums are Debian's (b43-fwcutter 019);
+# whoever keeps the file at these addresses can't give another one
+FILES = {
+    "airport": dict(title="AirPort Extreme needs a program from Broadcom", what="AirPort Extreme card", file=B43, size=13514651, member="broadcom-wl-5.100.138/linux/wl_apsta.o", module="b43",
+        sum="02487e76e3eca7fe97ce2ad7dc9c5d39fac82b8d5f7786cce047f9c85e2426f5b7ea085d84c7d4aae43e0fe348d603e3229211bab601726794ef633441d37a8b",
+        at=["https://github.com/minios-linux/b43-firmware/releases/download/b43-firmware/" + B43, "https://downloads.openwrt.org/sources/" + B43, "https://sources.buildroot.net/b43-firmware/" + B43]),
+    "airport-first": dict(title="AirPort Extreme needs a program from Broadcom", what="AirPort Extreme card", file=OLD, size=652866, member=None, module="b43legacy",
+        sum="d89ed52045307449bbae79a4d1807cc6cd89ae67c4a22e8e8aa51c1396edbb6ed8b157cd0756faf8b660a537b48b62117c57967f2048245b5b102d9d9bca4bbd",
+        at=["https://downloads.openwrt.org/sources/" + OLD, "https://sources.openwrt.org/" + OLD])}
+if os.environ.get("PPC_FILES_AT"):     # (for tests: another place)
+    for f in FILES.values(): f["at"] = [a + "/" + f["file"] for a in os.environ["PPC_FILES_AT"].split()]
+
+
+class Sorry(Exception): pass
+
+
+def read(f):
+    try: return open(f).read().strip()
+    except OSError: return ""
+
+
+def number(s):
+    try: return int(s, 16)
+    except ValueError: return -1
+
+
+def tell(s): print(s, flush=True)
+
+
+# ---- What is there, and what it lacks ----
+def names(rev):     # what the drivers ask for, by the revision of the card's radio part (drivers/net/wireless/broadcom/b43*/main.c)
+    if rev < 5: return ["b43legacy/ucode%d.fw" % (2 if rev < 4 else 4), "b43legacy/pcm4.fw", "b43legacy/b0g0initvals2.fw", "b43legacy/b0g0bsinitvals2.fw"]
+    if rev <= 10: return ["b43/ucode5.fw", "b43/pcm5.fw", "b43/b0g0initvals5.fw", "b43/b0g0bsinitvals5.fw"]
+    return ["b43/ucode%d.fw" % (11 if rev <= 12 else rev)] if rev <= 15 else []
+
+
+def there(name):    # in any of the places where the kernel looks
+    return any(os.path.exists("%s/%s%s%s" % (FIRMWARE, d, name, z)) for d in ("updates/%s/" % KERNEL, "updates/", KERNEL + "/", "") for z in ("", ".xz", ".zst"))
+
+
+def cards():        # Broadcom's Wi-Fi cards on the PCI bus: its place and the radio part's revision
+    for d in sorted(glob.glob(SYS + "/bus/pci/devices/*")):
+        if read(d + "/vendor") != "0x14e4" or not read(d + "/class").startswith("0x0280"): continue
+        parts = [m.group(1) for f in glob.glob(d + "/ssb*/uevent") for m in [re.search(r"^MODALIAS=ssb:v4243id0812rev([0-9A-F]+)$", read(f), re.M)] if m]
+        if parts: yield d, int(parts[0], 16)
+        # the bus driver isn't loaded: the card's own numbers say nearly as much. The first ones are BCM4301, and BCM4306 up to revision 2
+        elif read(d + "/device") in ("0x4301", "0x4306", "0x4307", "0x4311", "0x4312", "0x4318", "0x4319", "0x4320", "0x4321", "0x4324", "0x4325", "0x4328"):
+            yield d, 4 if read(d + "/device") == "0x4301" or read(d + "/device") in ("0x4306", "0x4320", "0x4324", "0x4325") and 0 <= number(read(d + "/revision")) < 3 else 5
+
+
+def driver(m): return subprocess.run(["modinfo", "-k", KERNEL, "-n", m], capture_output=True).returncode == 0
+
+
+def good(path, f):
+    try:
+        if os.path.getsize(path) != f["size"]: return False
+        h = hashlib.sha512()
+        with open(path, "rb") as x:
+            for b in iter(lambda: x.read(1 << 20), b""): h.update(b)
+        return h.hexdigest() == f["sum"]
+    except OSError: return False
+
+
+def on_stick(f):    # the file was brought along, on a USB stick or in Downloads. A browser may have changed its name a little
+    a, b = f["file"].split(".", 1)[0], f["file"].rsplit(".", 1)[1]
+    for d in STICKS:
+        for p in sorted(glob.glob("%s/%s*.%s*" % (d, glob.escape(a), b))):
+            if good(p, f): return p
+
+
+def missing():      # ID, the card's place, a file that was brought along; ID None: this system has no driver for it
+    done = set()
+    for d, rev in cards():
+        n = names(rev); i = "airport-first" if rev < 5 else "airport"
+        if i in done or all(there(x) for x in n): continue
+        done.add(i); yield (i, d, on_stick(FILES[i])) if driver(FILES[i]["module"]) else (None, d, None)
+
+
+NONE = "This Mac's AirPort Extreme card is one of the very first. This system has no driver for it yet."
+
+
+def look():
+    for i, d, stick in missing():
+        if not i: tell(("note " if REPORT else "") + NONE); continue
+        f = FILES[i]; mb = "%.1f MB" % (f["size"] / 1e6); host = f["at"][0].split("/")[2]
+        if REPORT: tell("file %s %s %s|For Wi-Fi. It isn't free software, so it can't come with this system. %s" % (i, "stick" if stick else "fetch", f["title"], "Found in %s." % os.path.dirname(stick) if stick else "%s from %s." % (mb, host)))
+        else: tell("%s, for Wi-Fi. \"Update This Mac\" %s" % (f["title"], "has found it in %s." % os.path.dirname(stick) if stick else "fetches it (%s)." % mb))
+
+
+# ---- Getting it ----
+def fetch(f, to):
+    why = ""
+    try: os.environ.update(re.findall(r"^(https?_proxy)='(.*)'$", subprocess.run(["apt-config", "shell", "http_proxy", "Acquire::http::Proxy", "https_proxy", "Acquire::https::Proxy"], capture_output=True, text=True).stdout, re.M))
+    except OSError: pass
+    for a in f["at"]:
+        try:
+            h, n, last = hashlib.sha512(), 0, -1
+            with urllib.request.urlopen(urllib.request.Request(a, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as r, open(to, "wb") as o:
+                for b in iter(lambda: r.read(1 << 16), b""):
+                    n += len(b)
+                    if n > f["size"]: break
+                    h.update(b); o.write(b)
+                    if n * 100 // f["size"] != last: last = n * 100 // f["size"]; tell("Fetching %d" % last)
+            if n == f["size"] and h.hexdigest() == f["sum"]: return
+            why = why or "What arrived wasn't the right file, so it was thrown away."
+        except (OSError, ValueError) as e: print("%s: %s" % (a, e), file=sys.stderr); continue
+        print("%s: not the right file, %d bytes" % (a, n), file=sys.stderr)
+    raise Sorry(why or "The program for the %s couldn't be fetched. Is this Mac on the network?" % f["what"])
+
+
+def put(f, src, tmp, need):
+    o = src
+    if f["member"]:
+        o = tmp + "/wl_apsta.o"; tell("Installing 10")
+        with tarfile.open(src, "r|bz2") as t:       # from front to back, as a slow Mac takes long to unpack it
+            for m in t:
+                if m.name == f["member"] and m.isfile():
+                    with open(o, "wb") as x: shutil.copyfileobj(t.extractfile(m), x)
+                    break
+            else: raise Sorry("Broadcom's program wasn't in the file.")
+    tell("Installing 60"); r = subprocess.run(["b43-fwcutter", "-w", tmp, o], capture_output=True, text=True); new = tmp + "/" + f["module"]
+    if r.returncode or not all(os.path.exists(tmp + "/" + x) for x in need): print(r.stdout[-400:], r.stderr[-400:], file=sys.stderr); raise Sorry("Broadcom's program couldn't be cut out of the file.")
+    tell("Installing 80"); to = FIRMWARE + "/" + f["module"]; os.makedirs(to, exist_ok=True); os.chmod(to, 0o755)
+    for x in sorted(os.listdir(new), key=lambda x: x.startswith("ucode")):      # the one that is looked for first comes last: a power cut in between leaves it missing, not half there
+        with open(new + "/" + x, "rb") as a, open(to + "/.new", "wb") as b: shutil.copyfileobj(a, b); os.fchmod(b.fileno(), 0o644); b.flush(); os.fsync(b.fileno())
+        os.rename(to + "/.new", to + "/" + x)
+    os.sync()
+
+
+def wake(f, d):     # the driver has given up by now: it is started anew, unless a card of its kind works already
+    net = lambda: [os.path.basename(x) for x in glob.glob(d + "/ssb*/net/*")]
+    if not net() and SYS == "/sys":
+        subprocess.run(["modprobe", "-r", f["module"]], capture_output=True); subprocess.run(["modprobe", f["module"]], capture_output=True)
+        for i in range(40):
+            if net(): break
+            time.sleep(.5)
+    return (net() + [""])[0]
+
+
+def get(which):
+    for i, d, stick in missing():
+        if i != which: continue
+        f = FILES[i]; need = [n for c, rev in cards() if c == d for n in names(rev)]
+        with tempfile.TemporaryDirectory(prefix="ppc-files.", dir="/var/tmp") as tmp:
+            src = stick
+            if not src: src = tmp + "/" + f["file"]; fetch(f, src)
+            put(f, src, tmp, need)
+        tell("Installing 90"); tell(("done " + wake(f, d)).strip()); return
+    tell("done")    # (nothing is missing any more)
+
+
+a = [x for x in sys.argv[1:] if x != "--report"]
+try:
+    if a == ["look"]: look()
+    elif len(a) == 2 and a[0] == "get" and a[1] in FILES: get(a[1])
+    else: sys.exit(__doc__)
+except Sorry as e: tell("sorry %s" % e); sys.exit(1)
+except OSError as e: tell("sorry It couldn't be put in its place: %s." % (e.strerror or e)); sys.exit(1)
+except Exception as e: print(repr(e), file=sys.stderr); tell("sorry The file couldn't be used."); sys.exit(1)

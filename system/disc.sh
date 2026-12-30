@@ -15,7 +15,7 @@ if [ "$1" = parts ]; then
   D=usr/lib/xorg/modules/drivers; mkdir -p $P/root/$D; for d in fbdev ati radeon nouveau; do cp sys/$D/${d}_drv.so $P/root/$D/; chmod 644 $P/root/$D/${d}_drv.so; done
   cp nouveau/root/$D/nouveau_drv.so $P/root/$D/	# (built anew by graphics/nouveau.sh: right colours for films, and right drawing)
   cp -r mesa/root/. amber/root/. $P/root/	# 3D: today's Mesa in the place of Debian's, and Amber beside it for the older chips. root/usr/libexec/ppc/graphics chooses
-  # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "sudo apt install firmware-b43-installer" fetches it. The rest may be passed on
+  # Broadcom's firmware for AirPort Extreme isn't free, so it isn't on this disc: "Update This Mac" offers to fetch it (root/usr/libexec/ppc/files). The rest may be passed on
   rm -r $P/root/usr/lib/firmware/b43
   ${X}gcc -m32 -mcpu=powerpc -O2 -fno-builtin -Wall -pthread -o $P/root/usr/libexec/ppc/memtest $L/memtest.c
   ${X}gcc -m32 -mcpu=powerpc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -s -o $P/root/usr/libexec/ppc/cooling $H/cooling.c -lm

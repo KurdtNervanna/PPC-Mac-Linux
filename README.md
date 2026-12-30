@@ -72,7 +72,7 @@ At least 512 MB of memory is needed, and 1 GB is better.
 
 - **Watch the fans and the temperature the first time.** *Energy* in the menu shows both. The Mac slows down by itself well below its limit ([how](docs/cooling.md)), but that was never tried on a real one. If a G5's fans race for more than a few minutes, or stay silent while the Mac gets hot, switch it off.
 - **The internal disks are left alone** until you confirm an installation on its last page. On a G5, their driver doesn't even load before the installer is opened.
-- **AirPort Extreme needs a file that isn't free** and so isn't on the disc. With a network cable in: `sudo apt update`, then `sudo apt install firmware-b43-installer`. Some USB adapters work without.
+- **AirPort Extreme needs a file that isn't free** and so isn't on the disc. Since the update 0.6.5, *Update This Mac* offers it: over a network cable, or from a USB stick. [How](docs/wifi.md). Many USB adapters work without.
 - **The first AirPort cards don't work.** Linux itself no longer has a driver for those with 802.11b, which G4s had up to about 2003. The very first AirPort Extreme cards need another driver, `b43legacy`, that isn't in our kernels yet.
 - **The graphics driver is chosen by itself, with 3D,** and [only one chip was tried](graphics/README.md), in an emulator. If the screen stays dark, switch the Mac off, start again and pick *safe graphics*.
 
@@ -227,6 +227,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 | `build/g4-kernel.sh` | the G4's kernel: G4 Linux's newer one, checked against its key |
 | `styles/build.sh` | the three styles and the installer's window, as `looks.tar` |
 | `graphics/amber.sh`, `mesa.sh`, `firmware.sh`, `nouveau.sh` | the 3D drivers, and the screen driver for GeForce |
+| `system/firmware.sh` | files for USB adapters that may be passed on, from linux-firmware |
 | `video/get-debs.sh`, `video/ffmpeg.sh` | [FFmpeg's libraries with AltiVec](video/README.md), as `FOLDER/video` |
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |

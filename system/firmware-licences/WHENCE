@@ -176,3 +176,119 @@ Downloaded from http://linuxwireless.org/en/users/Drivers/carl9170
 
 Licence: GPLv2 or later. Some build scripts use the New BSD (3-clause) licence. See GPL-2.0 for details.
 SPDX-License-Identifier: GPL-2.0-or-later
+
+----------
+
+Driver: kaweth - USB KLSI KL5USB101-based Ethernet device
+
+File: kaweth/new_code.bin
+File: kaweth/new_code_fix.bin
+File: kaweth/trigger_code.bin
+File: kaweth/trigger_code_fix.bin
+
+Licence: Redistributable. See LICENCE.kaweth for details
+SPDX-License-Identifier: BSD-4-Clause
+
+Found in hex form in the kernel source.
+
+----------
+
+Driver: keyspan - USB Keyspan USA-xxx serial device
+
+File: keyspan/mpr.fw
+File: keyspan/usa18x.fw
+File: keyspan/usa19.fw
+File: keyspan/usa19qi.fw
+File: keyspan/usa19qw.fw
+File: keyspan/usa19w.fw
+File: keyspan/usa28.fw
+File: keyspan/usa28xa.fw
+File: keyspan/usa28xb.fw
+File: keyspan/usa28x.fw
+File: keyspan/usa49w.fw
+File: keyspan/usa49wlc.fw
+
+Converted from Intel HEX files, used in our binary representation of ihex.
+
+Licence: Redistributable. See LICENCE.keyspan for details
+SPDX-License-Identifier: LicenseRef-LICENCE.keyspan
+
+----------
+
+Driver: keyspan_pda - USB Keyspan PDA single-port serial device
+
+File: keyspan_pda/keyspan_pda.fw
+Source: keyspan_pda/keyspan_pda.S
+
+File: keyspan_pda/xircom_pgs.fw
+Source: keyspan_pda/xircom_pgs.S
+
+Source: keyspan_pda/Makefile
+
+Licence: GPLv2 or later. See GPL-2.0 for details.
+SPDX-License-Identifier: GPL-2.0-or-later
+
+Compiled from original 8051 source into Intel HEX, used in our binary ihex form.
+
+----------
+
+Driver: btusb - Bluetooth USB driver (its part for Realtek's chips, btrtl)
+
+File: rtl_bt/rtl8192ee_fw.bin
+File: rtl_bt/rtl8192eu_fw.bin
+File: rtl_bt/rtl8723a_fw.bin
+File: rtl_bt/rtl8723b_fw.bin
+File: rtl_bt/rtl8723bs_fw.bin
+File: rtl_bt/rtl8723bs_config.bin
+Link: rtl_bt/rtl8723b_config.bin -> rtl8723bs_config.bin
+Link: rtl_bt/rtl8723bs_config-OBDA8723.bin -> rtl8723bs_config.bin
+Link: rtl_bt/rtl8723bs_config-OBDA0623.bin -> rtl8723bs_config.bin
+File: rtl_bt/rtl8723cs_xx_fw.bin
+File: rtl_bt/rtl8723cs_xx_config.bin
+File: rtl_bt/rtl8723ds_fw.bin
+File: rtl_bt/rtl8723ds_config.bin
+File: rtl_bt/rtl8761a_fw.bin
+Link: rtl_bt/rtl8761a_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8761b_fw.bin
+File: rtl_bt/rtl8761b_config.bin
+File: rtl_bt/rtl8761bu_fw.bin
+File: rtl_bt/rtl8761bu_config.bin
+File: rtl_bt/rtl8761cu_fw.bin
+File: rtl_bt/rtl8761cu_config.bin
+File: rtl_bt/rtl8812ae_fw.bin
+File: rtl_bt/rtl8821a_fw.bin
+Link: rtl_bt/rtl8821a_config.bin -> rtl8821c_config.bin
+File: rtl_bt/rtl8822b_fw.bin
+File: rtl_bt/rtl8822b_config.bin
+File: rtl_bt/rtl8723d_fw.bin
+Link: rtl_bt/rtl8723d_config.bin -> rtl8821c_config.bin
+File: rtl_bt/rtl8821c_fw.bin
+File: rtl_bt/rtl8821c_config.bin
+File: rtl_bt/rtl8821cs_fw.bin
+Link: rtl_bt/rtl8821cs_config.bin -> rtl8761b_config.bin
+File: rtl_bt/rtl8822cu_fw.bin
+Link: rtl_bt/rtl8822cu_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8822cs_fw.bin
+File: rtl_bt/rtl8822cs_config.bin
+File: rtl_bt/rtl8852au_fw.bin
+Link: rtl_bt/rtl8852au_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8852bu_fw.bin
+Link: rtl_bt/rtl8852bu_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8852cu_fw.bin
+File: rtl_bt/rtl8852cu_fw_v2.bin
+Link: rtl_bt/rtl8852cu_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8851bu_fw.bin
+Link: rtl_bt/rtl8851bu_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8852btu_fw.bin
+Link: rtl_bt/rtl8852btu_config.bin -> rtl8761bu_config.bin
+File: rtl_bt/rtl8922au_fw.bin
+File: rtl_bt/rtl8922au_config.bin
+
+Licence: Redistributable. See LICENCE.rtlwifi-firmware.txt for details.
+SPDX-License-Identifier: LicenseRef-LICENCE.rtlwifi-firmware.txt
+
+Info:
+Found in vendor driver, linux_bt_usb_2.11.20140423_8723be.rar
+From https://github.com/troy-tan/driver_store
+Files rtl_bt/rtl8822b_* came directly from Realtek. These files are
+updated on April 14, 2017.

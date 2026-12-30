@@ -187,7 +187,9 @@ static void activate(GtkApplication *a, gpointer d)
 	put(p[SENT], over_title = label("", "title", .5, 0), 0); put(p[SENT], over_text = label("", NULL, .5, 60), 10); middle(p[SENT]);
 	put(p[SORRY], label("That didn't work", "title", .5, 0), 0); put(p[SORRY], sorry = label("", NULL, .5, 60), 10); middle(p[SORRY]);
 	foot = box(GTK_ORIENTATION_HORIZONTAL, 10, "foot"); gtk_box_pack_end(GTK_BOX(all), foot, FALSE, FALSE, 0); table = gtk_link_button_new_with_label(address ? address : "", "Scores of other Macs"); gtk_box_pack_start(GTK_BOX(foot), table, FALSE, FALSE, 0); next = gtk_button_new_with_label(""); class(next, "suggested-action"); gtk_widget_set_can_default(next, TRUE); g_signal_connect(next, "clicked", G_CALLBACK(on_next), NULL); gtk_box_pack_end(GTK_BOX(foot), next, FALSE, FALSE, 0); again = gtk_button_new_with_label(""); g_signal_connect(again, "clicked", G_CALLBACK(on_again), NULL); gtk_box_pack_end(GTK_BOX(foot), again, FALSE, FALSE, 0); back = gtk_button_new_with_label(""); g_signal_connect(back, "clicked", G_CALLBACK(on_back), NULL); gtk_box_pack_end(GTK_BOX(foot), back, FALSE, FALSE, 0);
-	gtk_widget_show_all(all); show(START); gtk_window_present(GTK_WINDOW(win));
+	gtk_widget_show_all(all); show(START);
+	{ GdkRectangle r; int left, w; gtk_widget_get_preferred_width(all, NULL, &w); gdk_monitor_get_workarea(gdk_display_get_monitor(gdk_display_get_default(), 0), &r); left = r.height - HEIGHT - 32; if (left < 160) gtk_window_move(GTK_WINDOW(win), r.x + (r.width - w) / 2, r.y + MAX(left, 0) / 8); }	/* on a low screen higher up than the middle, so that the Mac look's Dock doesn't cover the buttons */
+	gtk_window_present(GTK_WINDOW(win));
 }
 int main(int argc, char **argv)
 {

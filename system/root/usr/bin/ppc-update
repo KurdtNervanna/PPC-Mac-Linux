@@ -5,13 +5,16 @@
 #	ppc-update		looks, says what is new, asks, does it
 #	ppc-update --yes	without asking
 #	ppc-update --look	only looks
+#	ppc-update --files	with --yes: also fetches the files that this Mac's hardware needs and that aren't free software (/usr/libexec/ppc/files; Broadcom's for AirPort
+#				Extreme). Without --yes it asks about them. They can also come from a USB stick, without a network
 #	ppc-update --window	the window, ppc-update-window; without one, the same as ppc-update, and it waits at the end
-# The window calls it with --look or --yes and --report. Then it says on its output, a line each: "step WORD" (Starting, Looking, Finishing, Checking, Tidying), "Fetching 40",
-# "Installing 70", "item PACKAGE WHAT", "debian PACKAGE", "gone PACKAGE", "fetch SIZE", "version OURS DEBIAN'S-DATE", "note WORDS", "half" (something was left half done),
+# The window calls it with --look or --yes and --report. Then it says on its output, a line each: "step WORD" (Starting, Looking, Finishing, Checking, Files, Tidying), "Fetching 40",
+# "Installing 70", "item PACKAGE WHAT", "debian PACKAGE", "gone PACKAGE", "fetch SIZE", "version OURS DEBIAN'S-DATE", "note WORDS", "half" (something was left half done), with
+# --files also "file NAME fetch|stick WHAT|MORE" "missing" (one of them couldn't be had) and "offline" (the updates weren't reached, but such a file is on a stick),
 # and last "current" or "current kernel" (nothing is new, but the newest kernel doesn't run yet), "new", "done", "done kernel", "done restart" or "sorry WHY". A window passes over what it doesn't know: it may be older than this program.
 # If the power goes off in the middle, start it again: it finishes what was begun. What it did is in /var/log/ppc-update.log.
-set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive; LOG=/var/log/ppc-update.log; YES= LOOK= WIN= REPORT=
-for a; do case $a in --yes|-y) YES=1 ;; --look) LOOK=1 ;; --window) WIN=1 ;; --report) REPORT=1 ;; *) sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac; done
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive; LOG=/var/log/ppc-update.log; YES= LOOK= WIN= REPORT= FILES= OFFLINE=
+for a; do case $a in --yes|-y) YES=1 ;; --look) LOOK=1 ;; --window) WIN=1 ;; --report) REPORT=1 ;; --files) FILES=1 ;; *) sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac; done
 if [ -n "$WIN" ] && [ -n "${DISPLAY:-}" ] && [ -z "${PPC_UPDATE_TERMINAL:-}" ]; then
 	[ ! -x /usr/bin/ppc-update-window ] || exec /usr/bin/ppc-update-window
 	[ -t 0 ] || PPC_UPDATE_TERMINAL=1 exec xfce4-terminal --hide-menubar --title "Update This Mac" -x "$0" --window
@@ -27,22 +30,33 @@ exec 9> /run/ppc-update.lock; flock -w $([ -n "$REPORT" ] && echo 30 || echo 0) 
 A=(-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o DPkg::Lock::Timeout=300 -o APT::Install-Recommends=false -o Acquire::Retries=3)
 G=$(ppc-generation 2> /dev/null); case $G in g4|g5) ;; *) G=$(grep -q '^cpu.*970' /proc/cpuinfo && echo g5 || echo g4) ;; esac
 new() { apt-get "${A[@]}" -s "$@" 2>> $LOG; }
+# Files for this Mac's hardware that it lacks. A window that doesn't ask for them doesn't hear of them, and nothing of it is ever fetched unasked
+if { [ -n "$FILES" ] || [ -z "$REPORT" ]; } && [ -x /usr/libexec/ppc/files ]; then F=$(/usr/libexec/ppc/files look --report 2>> $LOG); else F=; fi; IDS=$(sed -n 's/^file \([^ ]*\) .*/\1/p' <<< "$F")
 lists() {	# a source that can't be reached or whose signature is wrong isn't passed over
 	tell step Looking; [ -n "$REPORT" ] || printf 'Looking for updates... '; apt-get "${A[@]}" -o APT::Update::Error-Mode=any update > /run/ppc-update.out 2>&1; local r=$?; cat /run/ppc-update.out >> $LOG; [ $r = 0 ] && { say "done."; return; }; say
 	# Debian's dated copy never changes, so what this Mac knows of it still holds: this system's own parts needn't wait for Debian's server
-	local own; own=$(sed -n 's/^URIs: *//p' /etc/apt/sources.list.d/ppc.sources); if [ -n "$own" ] && ! grep -E '^(E|W|Err)' /run/ppc-update.out | grep -qF "$own" && grep -E '^(E|W|Err)' /run/ppc-update.out | grep -q 'debian\.org'; then say "Debian's server doesn't answer at the moment; this system's own does."; tell note "Debian's server doesn't answer at the moment. This system's own does."; return; fi
+	# (apt names a source without the slash at its end)
+	local own; own=$(sed -n 's/^URIs: *//p' /etc/apt/sources.list.d/ppc.sources); own=${own%/}; if [ -n "$own" ] && ! grep -E '^(E|W|Err)' /run/ppc-update.out | grep -qF "$own" && grep -E '^(E|W|Err)' /run/ppc-update.out | grep -q 'debian\.org'; then say "Debian's server doesn't answer at the moment; this system's own does."; tell note "Debian's server doesn't answer at the moment. This system's own does."; return; fi
 	case $(cat /run/ppc-update.out) in
 	*"Not live until"*|*"not valid yet"*|*"not yet valid"*) stop "This Mac's clock is wrong ($(date '+%d %B %Y')). It sets itself over the network after a while; then try again." ;;
 	*NO_PUBKEY*|*"signature"*|*"not signed"*|*"Signature"*|*OpenPGP*) stop "The list of updates isn't signed as it has to be. Nothing was changed. If this goes on for some days, please report it." ;;
 	*"Hash Sum mismatch"*|*"unexpected size"*) stop "The lists changed while they were being fetched, or arrived damaged. Nothing was changed. Try again in some minutes." ;;
-	*) stop "The updates couldn't be reached. Nothing was changed. Is this Mac on the network?$([ -n "$REPORT" ] || { echo; grep -E '^(E|Err|W):?' /run/ppc-update.out | head -n 2 | cut -c1-200; })" ;; esac
+	*) if grep -q '^file [^ ]* stick ' <<< "$F"; then OFFLINE=1; F=$(grep '^file [^ ]* stick ' <<< "$F"); IDS=$(cut -d' ' -f2 <<< "$F"); tell offline; [ -z "$LOOK" ] || tell note "The updates couldn't be reached, but this file is here already."; say "The updates couldn't be reached, but a file that this Mac needs is here already."; return; fi
+		stop "The updates couldn't be reached. Nothing was changed. $([ -z "$IDS" ] && echo "Is this Mac on the network?" || echo "This Mac's Wi-Fi needs a file from there first: connect a network cable once, or bring the file on a USB stick. How: github.com/KurdtNervanna/PPC-Mac-Linux, docs/wifi.md")$([ -n "$REPORT" ] || { echo; grep -E '^(E|Err|W):?' /run/ppc-update.out | head -n 2 | cut -c1-200; })" ;; esac
 }
+bar() {	# Fetching|Installing PERCENT, once for each number
+	if [ -n "$REPORT" ]; then [ "$1$2" = "$last" ] || [ -n "${QUIET:-}" ] || echo "$1 ${2:-0}"; last=$1$2; return; fi
+	local p=${2:-0}; [ -t 1 ] || p=$((p / 25 * 25)); [ "$1$p" != "$last" ] || return; last=$1$p; if [ -t 1 ]; then printf '\r%-11s%3d%% ' "$1" "$p"; else echo "$1 $p%"; fi; }
 run() {	# WORD... for apt-get, with a line that counts. Closing the window or Control-C doesn't stop it any more, and nothing that it starts keeps the lock
-	trap '' HUP INT PIPE; local k n p m last= t; echo "apt-get $*" >> $LOG; [ -t 1 ] && t=$'\r' || t=
+	trap '' HUP INT PIPE; local k n p m last=; echo "apt-get $*" >> $LOG
 	{ apt-get "${A[@]}" -y -o APT::Status-Fd=3 "$@" 3>&1 >> $LOG 2>&1 9>&-; echo "exit:$?"; } | { r=1; while IFS=: read -r k n p m; do
 		case $k in dlstatus) k=Fetching ;; pmstatus) k=Installing ;; pmerror) echo "problem: $n $m" >> $LOG; continue ;; exit) r=$n; continue ;; *) continue ;; esac
-		p=${p%%.*}; if [ -n "$REPORT" ]; then [ "$k$p" = "$last" ] || [ -n "${QUIET:-}" ] || echo "$k ${p:-0}"; last=$k$p; continue; fi; [ -n "$t" ] || p=$((${p:-0} / 25 * 25)); [ "$k$p" != "$last" ] || continue; last=$k$p; if [ -n "$t" ]; then printf '\r%-11s%3d%% ' $k "${p:-0}"; else echo "$k $p%"; fi; done; [ -z "$t" ] || { [ $r != 0 ] || [ -z "$last" ] || printf '\rInstalling 100%% '; echo; }; exit $r; }
+		bar $k "${p%%.*}"; done; [ -n "$REPORT" ] || [ ! -t 1 ] || { [ $r != 0 ] || [ -z "$last" ] || printf '\rInstalling 100%% '; echo; }; exit $r; }
 }
+files() {	# gets the files in $IDS. FAILED: why one couldn't be had; RESTART: it works after a restart
+	trap '' HUP INT PIPE; local i k n last end; for i in $IDS; do tell step Files; say "Getting this Mac's file:"; last= end=
+		while read -r k n; do case $k in Fetching|Installing) bar $k "$n" ;; done|sorry) end=$k; if [ $k = sorry ]; then FAILED=$n; elif [ -n "$n" ]; then READY=1; else RESTART=1; fi ;; esac; done < <(/usr/libexec/ppc/files get "$i" --report 2>> $LOG 9>&-)
+		[ -n "$REPORT" ] || [ ! -t 1 ] || echo; echo "file $i: ${end:-stopped} ${FAILED:-}" >> $LOG; [ -n "$end" ] || FAILED="It stopped before it had finished."; done; }
 again() { flock -u 9; PPC_UPDATE_AGAIN=1 exec "$0" "$@"; }
 newer() { apt-cache policy ppc-update | awk '/Installed:/ {i = $2} /Candidate:/ {c = $2} END {exit !(c != "" && c != i)}'; }
 renew() { local d r; d=$(mktemp -d) && chown _apt "$d" && (cd "$d" && apt-get "${A[@]}" download ppc-update && dpkg --force-confdef --force-confold -i ppc-update_*.deb) >> $LOG 2>&1 9>&-; r=$?; [ -z "$d" ] || rm -rf "${d:?}"; return $r; }	# this program alone, even while others are broken
@@ -58,27 +72,34 @@ if new install --only-upgrade ppc-update | grep '^Inst ppc-update ' > /dev/null 
 for f in debian ppc; do f=/etc/apt/sources.list.d/$f.sources; [ ! -e $f.dpkg-dist ] || { tell note "${f##*/} was changed on this Mac, so newer programs may be missed."; say "Note: $f was changed on this Mac, so it was left alone, and newer programs may be missed. The new list lies beside it: ${f##*/}.dpkg-dist"; }; done
 W=(full-upgrade); have() { [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2> /dev/null)" = installed ]; }; for p in ppc-system ppc-kernel-$G; do have $p || W+=("$p+"); done
 tell step Checking; tell version "$(dpkg-query -W -f '${Version}\n' 'ppc-*' 2> /dev/null | sort -V | tail -n 1)" "$(sed -n 's|^URIs: .*/debian-ports/\([0-9]\{8\}\)T.*|\1|p' /etc/apt/sources.list.d/debian.sources 2> /dev/null | head -n 1)"
-P=$(new "${W[@]}") || stop "The newer programs don't fit together at the moment. Nothing was changed. $LOG says more."
+if [ -n "$OFFLINE" ]; then P=; else P=$(new "${W[@]}"); fi || stop "The newer programs don't fit together at the moment. Nothing was changed. $LOG says more."
 i=$(grep -c '^Inst ' <<< "$P"); gone=$(sed -n 's/^Remv \([^ ]*\).*/\1/p' <<< "$P")
 waiting() { local n; n=$(readlink /boot/now); [ -n "$n" ] && [ "$n" != "${PPC_RUNNING:-$(uname -r)}" ]; }; K="Restart this Mac to use its new kernel. If it doesn't start, choose \"start with the kernel before the last update\" in the start-up menu."
-if [ "$i" = 0 ] && [ -z "$gone" ]; then if waiting; then tell current kernel; say "This system is up to date. $K"; else tell current; say "This system is up to date."; fi; bye 0; fi
+notes=$(sed -n 's/^note //p' <<< "$F"); [ -z "$notes" ] || { tell note "$notes"; say "Note: $notes"; }; [ "$i" = 0 ] && [ -z "$gone" ] && nothing=1 || nothing=
+if [ -z "$REPORT$FILES" ] && [ -n "$YES" ] && [ -n "$IDS" ]; then say "This Mac's hardware needs a file that isn't free software. ppc-update --files gets it."; IDS=; fi
+if [ -n "$nothing" ] && [ -z "$IDS" ]; then if waiting; then tell current kernel; say "This system is up to date. $K"; else tell current; say "This system is up to date."; fi; bye 0; fi
 # never at the price of the desktop: the programs that came with the system, and its own parts, aren't taken away for a newer something else
 bad=$(for p in $gone; do case $p in ppc-*) echo "$p" ;; *) ! grep -qx "${p%:*}" /usr/share/ppc/programs 2> /dev/null || echo "$p" ;; esac; done | tr '\n' ' ')
 [ -z "$bad" ] || stop "The newer programs would push out: $bad
 Nothing was changed. This passes when the last piece has arrived; try again in some days."
-own=$(sed -n 's/^Inst \(ppc-[^ ]*\) .*/\1/p' <<< "$P"); n=$((i - $(wc -w <<< "$own"))); say; say "There is something new:"
-for p in $own; do case $p in ppc-update) t="the update program (once it is there, it may find more)" ;; ppc-base) t="start-up, cooling and self-test" ;; ppc-graphics) t="graphics drivers" ;; ppc-firmware) t="programs for Radeon chips and Wi-Fi" ;; ppc-styles) t="the three looks and this system's windows" ;; ppc-icons) t="icons" ;; ppc-webkit) t="the engine that shows web pages" ;; ppc-web) t="the web browser" ;;
+own=$(sed -n 's/^Inst \(ppc-[^ ]*\) .*/\1/p' <<< "$P"); n=$((i - $(wc -w <<< "$own"))); say; [ -n "$nothing" ] || say "There is something new:"
+for p in $own; do case $p in ppc-update) t="the update program (once it is there, it may find more)" ;; ppc-base) t="start-up, cooling and self-test" ;; ppc-graphics) t="graphics drivers" ;; ppc-firmware) t="programs for Radeon chips and USB adapters" ;; ppc-styles) t="the three looks and this system's windows" ;; ppc-icons) t="icons" ;; ppc-webkit) t="the engine that shows web pages" ;; ppc-web) t="the web browser" ;;
 	ppc-programs) t="Get Programs, for finding and installing programs" ;; ppc-benchmark) t="Benchmark, how fast this Mac is" ;; ppc-kernel-g[45]|ppc-system) continue ;; ppc-kernel-*) t="Linux ${p#ppc-kernel-}, beside the one that runs now" ;; *) t=$(apt-cache show "$p" 2> /dev/null | sed -n 's/^Description\(-en\)\{0,1\}: *//p' | head -n 1); t=${t:-${p#ppc-}} ;; esac; say "  $t"; tell item "$p" "$t"; done
 case $n in 0) ;; 1) say "  a newer program from Debian" ;; *) say "  $n newer programs from Debian" ;; esac; [ -z "$REPORT" ] || sed -n '/^Inst ppc-/d; s/^Inst \([^ ]*\) .*/debian \1/p' <<< "$P"
 [ -z "$gone" ] || { say "Not needed any more, and removed: $(tr '\n' ' ' <<< "$gone")"; for p in $gone; do tell gone "$p"; done; }
-s=$(apt-get "${A[@]}" --assume-no "${W[@]}" 2> /dev/null | sed -n 's/^ *\(Need to get\|Download size:\) *\([0-9.,]* *[kKMG]i\?B\).*/\2/p' | head -n 1); [ -z "$s" ] || { say "To fetch: $s"; tell fetch "$s"; }
+[ -n "$nothing" ] || s=$(apt-get "${A[@]}" --assume-no "${W[@]}" 2> /dev/null | sed -n 's/^ *\(Need to get\|Download size:\) *\([0-9.,]* *[kKMG]i\?B\).*/\2/p' | head -n 1); [ -z "${s:-}" ] || { say "To fetch: $s"; tell fetch "$s"; }
+[ -z "$IDS" ] || { if [ -n "$REPORT" ]; then grep '^file ' <<< "$F"; else [ -n "$nothing" ] || say; say "This Mac's hardware needs a file:"; sed -n 's/^file [^ ]* [^ ]* \(.*\)|\(.*\)/  \1\n    \2/p' <<< "$F"; fi; }
 [ -z "$LOOK" ] || { tell new; bye 0; }
-f=$(($(stat -f -c '%a * %S' /) / 1048576)); [ $f -ge ${PPC_SPACE:-600} ] || stop "There are only $f MB free on this Mac's disk, and an update needs up to 600. Nothing was changed."
-for f in /sys/class/power_supply/*; do [ "$(cat "$f/type" 2> /dev/null)" = Mains ] && [ "$(cat "$f/online" 2> /dev/null)" = 0 ] && stop "This Mac runs on its battery. Connect the power adapter first."; done
-if [ -z "$YES" ]; then printf 'Install now? Return for yes, n for no: '; read -r x || x=n; case $x in ""|y|Y|yes|Yes) ;; *) echo "Nothing was changed."; bye 0 ;; esac; fi
+f=$(($(stat -f -c '%a * %S' /) / 1048576)); s=${PPC_SPACE:-600}; [ -z "$nothing" ] || s=60; [ $f -ge $s ] || stop "There are only $f MB free on this Mac's disk, and an update needs up to $s. Nothing was changed."
+[ -n "$nothing" ] || for f in /sys/class/power_supply/*; do [ "$(cat "$f/type" 2> /dev/null)" = Mains ] && [ "$(cat "$f/online" 2> /dev/null)" = 0 ] && stop "This Mac runs on its battery. Connect the power adapter first."; done
+ask() { local x; printf '%s Return for yes, n for no: ' "$1"; read -r x || x=n; case $x in ""|y|Y|yes|Yes) ;; *) return 1 ;; esac; }
+if [ -z "$YES" ]; then [ -n "$nothing" ] || ask "Install now?" || nothing=no; [ -z "$IDS" ] || ask "Get this Mac's file$([ -n "$nothing" ] || echo " too")?" || IDS=; [ -n "$IDS" ] || [ -z "$nothing" ] || { echo "Nothing was changed."; bye 0; }; fi
 # the Mac isn't switched off from the menu in the middle: the window may be closed, and nobody thinks of it any more. It ends when this program does
 hold=; if [ -d /run/systemd/system ]; then systemd-inhibit --what=shutdown --mode=block --who="Update This Mac" --why="An update is being installed" tail --pid=$$ -f /dev/null > /dev/null 2>&1 < /dev/null 9>&- & hold=$!; fi
-run "${W[@]}" || stop "The update didn't get to its end. Start it again to finish it. $LOG says what happened."
+[ -n "$nothing" ] || run "${W[@]}" || stop "The update didn't get to its end. Start it again to finish it. $LOG says what happened."
+FAILED= RESTART= READY=; [ -z "$IDS" ] || files; [ -z "$FAILED" ] || [ -z "$nothing" ] || stop "$FAILED"	# (after an update that went well, a file that couldn't be had is only a note)
 tell step Tidying; for v in $(/usr/libexec/ppc/kernel old 2> /dev/null); do apt-get "${A[@]}" -y purge "ppc-kernel-$v" >> $LOG 2>&1 9>&-; done; apt-get clean; sync; [ -z "$hold" ] || kill $hold 2> /dev/null
+if [ -n "$FAILED" ]; then tell missing; x="The rest is installed. $FAILED Look for updates again later."; elif [ -n "$RESTART" ]; then x="Wi-Fi should be there after a restart."; elif [ -n "$READY" ]; then x="Wi-Fi is ready: choose your network at the network symbol."; else x=; fi
+[ -z "$OFFLINE" ] || x+="${x:+ }The updates couldn't be reached: look for them again when there is a network."; [ -z "$x" ] || { tell note "$x"; say "$x"; }
 if waiting; then tell done kernel; say "Done. $K"
-elif grep -qE '^Inst (ppc-graphics|libc6|systemd|dbus|xserver-xorg-core|lightdm) ' <<< "$P"; then tell done restart; say "Done. Restart this Mac when it suits you: some of it is used from then on."; else tell done; say "Done."; fi; bye 0
+elif grep -qE '^Inst (ppc-graphics|libc6|systemd|dbus|xserver-xorg-core|lightdm) ' <<< "$P" || [ -n "$RESTART" ]; then tell done restart; say "Done. Restart this Mac when it suits you: some of it is used from then on."; else tell done; say "Done."; fi; bye 0

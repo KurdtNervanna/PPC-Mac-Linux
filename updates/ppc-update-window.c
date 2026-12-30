@@ -15,9 +15,10 @@ enum { WIDTH = 640, HEIGHT = 520, TALL = 268, LOW = 104, BH = 124, SMALL = 46 };
 #define WIDE(h) ((int)((h) * 44 / 24. + .999))
 static const char *names[PAGES] = { "look", "news", "work", "done", "sorry", "sorry" };
 
-static GtkWidget *win, *stage, *stack, *back, *next, *foot, *seeking, *news_sub, *list, *percent, *doing, *tip, *done_title, *done_sub, *sorry_title, *sorry_text, *sorry_log;
+static GtkWidget *win, *stage, *stack, *back, *next, *foot, *seeking, *news_title, *news_sub, *list, *percent, *doing, *tip, *done_title, *done_sub, *sorry_title, *sorry_text, *sorry_log;
 static int page = -1, asked; static gboolean slow = TRUE; static char gen[3] = "g4"; static const char *tool;
-static GSubprocess *running; static gboolean installing, fetched; static char *last, *why, *fetch, *note, *version; static GPtrArray *items, *debian, *gone;
+static GSubprocess *running; static gboolean installing, fetched, lacks, offline; static char *last, *why, *fetch, *note, *version; static GPtrArray *items, *debian, *gone, *files; static GtkWidget *want;	/* files: what this Mac's hardware needs and isn't free software; it comes only if the tick beside it stays */
+static const char *ended(void) { return lacks ? "One file is still missing" : offline ? "The file is installed" : "This Mac is up to date"; }	/* (without a network nobody knows whether it is up to date) */
 static void show(int p); static void start(gboolean install);
 
 static void class(GtkWidget *w, const char *c) { if (c) gtk_style_context_add_class(gtk_widget_get_style_context(w), c); }
@@ -91,24 +92,31 @@ static const struct { const char *name, *icon; } icons[] = {
 	{ "ppc-webkit", "applications-internet" }, { "ppc-web", "ppc-web" }, { "ppc-programs", "ppc-programs" }, { "ppc-benchmark", "ppc-bench" }, { "ppc-kernel-", "computer" } };
 static gboolean on_seen(gpointer l) { GtkWidget *r = gtk_widget_get_ancestor(l, GTK_TYPE_SCROLLED_WINDOW), *h = gtk_widget_get_parent(gtk_widget_get_parent(l)); GtkAllocation a; if (r) { gtk_widget_get_allocation(h, &a); gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(r)), a.y); } g_object_unref(l); return FALSE; }
 static void on_all(GtkToggleButton *b, gpointer l) { gboolean on = gtk_toggle_button_get_active(b); gtk_label_set_lines(GTK_LABEL(l), on ? -1 : 1); gtk_label_set_ellipsize(GTK_LABEL(l), on ? PANGO_ELLIPSIZE_NONE : PANGO_ELLIPSIZE_END); gtk_button_set_label(GTK_BUTTON(b), on ? "Fewer" : "Show all"); if (on) g_timeout_add(60, on_seen, g_object_ref(l)); }
-static void row(const char *icon, const char *text, GPtrArray *names)
+static GtkWidget *row(const char *icon, const char *text, const char *more, GPtrArray *names)	/* MORE: a second line; NAMES: one that can be opened */
 {
 	GtkWidget *h = box(GTK_ORIENTATION_HORIZONTAL, 13, "line"), *t = box(GTK_ORIENTATION_VERTICAL, 1, NULL), *i, *l; const char *n[] = { icon, "package-x-generic", NULL }; char *s = g_strdup(text); GIcon *g = g_themed_icon_new_from_names((char **)n, -1); GList *k;
 	if ((k = gtk_container_get_children(GTK_CONTAINER(list)))) gtk_box_pack_start(GTK_BOX(list), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
 	g_list_free(k);
 	i = gtk_image_new_from_gicon(g, GTK_ICON_SIZE_DND); gtk_image_set_pixel_size(GTK_IMAGE(i), 32); g_object_unref(g); gtk_box_pack_start(GTK_BOX(h), i, FALSE, FALSE, 0); *s = g_ascii_toupper(*s); put(t, label(s, NULL, 0, 60), 0); g_free(s); gtk_widget_set_valign(t, GTK_ALIGN_CENTER); gtk_box_pack_start(GTK_BOX(h), t, TRUE, TRUE, 0);
+	if (more) { l = label(more, "dim", 0, 60); gtk_label_set_selectable(GTK_LABEL(l), FALSE); put(t, l, 0); }
 	if (names) {
 		g_ptr_array_add(names, NULL); s = g_strjoinv(", ", (char **)names->pdata); g_ptr_array_remove_index(names, names->len - 1); l = label(s, "dim", 0, 60); gtk_label_set_line_wrap_mode(GTK_LABEL(l), PANGO_WRAP_WORD_CHAR); gtk_label_set_lines(GTK_LABEL(l), 1); gtk_label_set_ellipsize(GTK_LABEL(l), PANGO_ELLIPSIZE_END); put(t, l, 0);
 		if (strlen(s) > 60) { i = gtk_toggle_button_new_with_label("Show all"); class(i, "small"); gtk_widget_set_valign(i, GTK_ALIGN_CENTER); g_signal_connect(i, "toggled", G_CALLBACK(on_all), l); gtk_box_pack_end(GTK_BOX(h), i, FALSE, FALSE, 0); } g_free(s);
 	}
-	gtk_box_pack_start(GTK_BOX(list), h, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(list), h, FALSE, FALSE, 0); return h;
 }
+static gboolean alone(void) { return files->len && !items->len && !debian->len && !gone->len; }	/* nothing is new, but a file is missing */
 static void fill_news(void)
 {
-	GList *l = gtk_container_get_children(GTK_CONTAINER(list)), *k; guint i, j; char *s; for (k = l; k; k = k->next) gtk_widget_destroy(k->data); g_list_free(l);
-	for (i = 0; i < items->len; i += 2) { const char *n = items->pdata[i], *icon = NULL; for (j = 0; j < G_N_ELEMENTS(icons); j++) if (g_str_has_suffix(icons[j].name, "-") ? g_str_has_prefix(n, icons[j].name) : !strcmp(n, icons[j].name)) icon = icons[j].icon; row(icon ? icon : "package-x-generic", items->pdata[i + 1], NULL); }
-	if (debian->len) { s = debian->len == 1 ? g_strdup("a program from Debian") : g_strdup_printf("%u programs from Debian", debian->len); row("system-software-install", s, debian); g_free(s); }
-	if (gone->len) { s = gone->len == 1 ? g_strdup("not needed any more, and removed") : g_strdup_printf("%u that aren't needed any more, and are removed", gone->len); row("user-trash", s, gone); g_free(s); }
+	GList *l = gtk_container_get_children(GTK_CONTAINER(list)), *k; guint i, j; char *s; GtkWidget *h; want = NULL; for (k = l; k; k = k->next) gtk_widget_destroy(k->data); g_list_free(l);
+	for (i = 0; i < items->len; i += 2) { const char *n = items->pdata[i], *icon = NULL; for (j = 0; j < G_N_ELEMENTS(icons); j++) if (g_str_has_suffix(icons[j].name, "-") ? g_str_has_prefix(n, icons[j].name) : !strcmp(n, icons[j].name)) icon = icons[j].icon; row(icon ? icon : "package-x-generic", items->pdata[i + 1], NULL, NULL); }
+	for (i = 0; i < files->len; i += 2) {	/* first the tick, then what it is about: one for all of them, as a Mac hardly needs two */
+		h = row("network-wireless", files->pdata[i], files->pdata[i + 1], NULL); if (alone() || want) continue;
+		want = gtk_check_button_new_with_label("Get it too"); gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(want), TRUE); gtk_widget_set_valign(want, GTK_ALIGN_CENTER); gtk_box_pack_end(GTK_BOX(h), want, FALSE, FALSE, 0);
+	}
+	say(news_title, alone() ? "This Mac needs one more file" : "There is something new for this Mac");
+	if (debian->len) { s = debian->len == 1 ? g_strdup("a program from Debian") : g_strdup_printf("%u programs from Debian", debian->len); row("system-software-install", s, NULL, debian); g_free(s); }
+	if (gone->len) { s = gone->len == 1 ? g_strdup("not needed any more, and removed") : g_strdup_printf("%u that aren't needed any more, and are removed", gone->len); row("user-trash", s, NULL, gone); g_free(s); }
 	s = fetch ? g_strdup_printf("To fetch: %s.%s%s", fetch, note ? " " : "", note ? note : "") : g_strdup(note ? note : ""); say(news_sub, s); g_free(s); gtk_widget_show_all(list);
 }
 
@@ -132,12 +140,14 @@ static void heard(char *l)
 {
 	char *n = strchr(l, ' '); if (n) *n++ = 0; else n = l + strlen(l);
 	if (!strcmp(l, "step")) {
-		if (installing) say(doing, !strcmp(n, "Finishing") ? "Finishing what was begun" : !strcmp(n, "Tidying") ? "Tidying up" : "Getting ready"); else say(seeking, !strcmp(n, "Checking") ? "Checking what is new" : "Looking for updates");
+		if (installing) say(doing, !strcmp(n, "Finishing") ? "Finishing what was begun" : !strcmp(n, "Tidying") ? "Tidying up" : !strcmp(n, "Files") ? "Getting this Mac's file" : "Getting ready"); else say(seeking, !strcmp(n, "Checking") ? "Checking what is new" : "Looking for updates");
 		if (installing && strcmp(n, "Tidying")) { fetched = FALSE; say(percent, ""); if (v[FILL].to > 0) go(FILL, 0, 300); if (!pulse) pulse = g_timeout_add(1500, on_pulse, NULL); }
 	} else if (!strcmp(l, "Fetching")) { fetched = TRUE; say(doing, "Fetching"); progress(atoi(n) * .004); }	/* (installing takes longer than fetching) */
 	else if (!strcmp(l, "Installing")) { say(doing, "Installing"); progress(fetched ? .4 + atoi(n) * .006 : atoi(n) * .01); }
 	else if (!strcmp(l, "item")) { char *t = strchr(n, ' '); if (t) { *t++ = 0; g_ptr_array_add(items, g_strdup(n)); g_ptr_array_add(items, g_strdup(t)); } }
-	else if (!strcmp(l, "debian")) g_ptr_array_add(debian, g_strdup(n)); else if (!strcmp(l, "gone")) g_ptr_array_add(gone, g_strdup(n)); else if (!strcmp(l, "fetch")) set(&fetch, n); else if (!strcmp(l, "note")) set(&note, n);
+	else if (!strcmp(l, "debian")) g_ptr_array_add(debian, g_strdup(n)); else if (!strcmp(l, "gone")) g_ptr_array_add(gone, g_strdup(n)); else if (!strcmp(l, "fetch")) set(&fetch, n); else if (!strcmp(l, "note")) { char *t = note ? g_strconcat(note, " ", n, NULL) : g_strdup(n); g_free(note); note = t; }
+	else if (!strcmp(l, "missing")) lacks = TRUE; else if (!strcmp(l, "offline")) offline = TRUE;
+	else if (!strcmp(l, "file")) { char *t = strchr(n, ' '), *m = t ? strchr(t + 1, ' ') : NULL; if (m && (t = strchr(++m, '|'))) { *t++ = 0; g_ptr_array_add(files, g_strdup(m)); g_ptr_array_add(files, g_strdup(t)); } }	/* file airport fetch WHAT|MORE */
 	else if (!strcmp(l, "version")) {	/* 0.6.1 20261223 */
 		static const char *months[12] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }; char *d = strchr(n, ' '); int day = d ? atoi(d + 1) : 0, m = day / 100 % 100; if (d) *d = 0;
 		g_free(version); version = !g_ascii_isdigit(*n) ? NULL : m >= 1 && m <= 12 ? g_strdup_printf("It has version %s, with Debian's programs of %d %s %d.", n, day % 100, months[m - 1], day / 10000) : g_strdup_printf("It has version %s.", n);
@@ -152,7 +162,7 @@ static void over(GObject *o, GAsyncResult *r, gpointer d)
 	else if (!last) set(&why, installing ? "The update stopped before it had finished. Start it again to finish it." : "Looking for updates stopped before it had finished.");
 	if (!last || !strcmp(last, "sorry")) { show(SORRY); if (hidden) tell("The update didn't work", why); }
 	else if (!strcmp(last, "new") || !strcmp(last, "half")) { show(asked = *last == 'h' ? HALF : NEWS); return; }
-	else { show(DONE); if (hidden) { tell("This Mac is up to date", strchr(last, ' ') ? "Restart it when it suits you." : "All of it is installed."); if (!strchr(last, ' ')) { quit(); return; } } }
+	else { show(DONE); if (hidden) { tell(ended(), note ? note : strchr(last, ' ') ? "Restart it when it suits you." : "All of it is installed."); if (!strchr(last, ' ')) { quit(); return; } } }
 	if (hidden) { gtk_window_set_focus_on_map(GTK_WINDOW(win), FALSE); gtk_widget_show(win); }	/* (there is something to read or to choose) */
 }
 static void on_line(GObject *o, GAsyncResult *r, gpointer d)
@@ -162,9 +172,11 @@ static void on_line(GObject *o, GAsyncResult *r, gpointer d)
 }
 static void start(gboolean install)
 {
-	const char *way = install ? "--yes" : "--look"; GError *e = NULL; if (running) return;
-	installing = install; fetched = FALSE; g_clear_pointer(&last, g_free); g_clear_pointer(&why, g_free); g_clear_pointer(&note, g_free); if (!install) { g_clear_pointer(&fetch, g_free); g_ptr_array_set_size(items, 0); g_ptr_array_set_size(debian, 0); g_ptr_array_set_size(gone, 0); }
-	running = tool ? g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &e, tool, way, "--report", NULL) : g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &e, "pkexec", "/usr/bin/ppc-update", way, "--report", NULL);
+	static gboolean with; const char *way = install ? "--yes" : "--look", *f; GError *e = NULL; if (running) return;
+	if (page == NEWS) with = alone() || (want && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(want))); else if (page == HALF) with = FALSE;	/* (else it is tried again) */
+	f = !install || with ? "--files" : NULL;
+	installing = install; fetched = lacks = offline = FALSE; g_clear_pointer(&last, g_free); g_clear_pointer(&why, g_free); g_clear_pointer(&note, g_free); if (!install) { g_clear_pointer(&fetch, g_free); g_ptr_array_set_size(items, 0); g_ptr_array_set_size(debian, 0); g_ptr_array_set_size(gone, 0); g_ptr_array_set_size(files, 0); }
+	running = tool ? g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &e, tool, way, "--report", f, NULL) : g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE, &e, "pkexec", "/usr/bin/ppc-update", way, "--report", f, NULL);
 	if (!running) { set(&why, e->message); g_clear_error(&e); show(SORRY); return; }
 	if (install) { say(percent, ""); say(doing, "Waiting for the password"); } else say(seeking, "Looking for updates");
 	show(install ? WORK : LOOK); g_data_input_stream_read_line_async(g_data_input_stream_new(g_subprocess_get_stdout_pipe(running)), 0, NULL, on_line, NULL);
@@ -176,13 +188,13 @@ static void show(int p)
 	gboolean was = page >= 0, restart = last && strchr(last, ' '), live = p == SORRY && !why; const char *b = NULL, *n = NULL; page = p; gtk_widget_set_size_request(stage, WIDTH, p == NEWS ? LOW : TALL);
 	go(FILL, p == NEWS || p == DONE ? 1 : 0, p == DONE ? 700 : 0); go(GLOW, p == DONE ? .85 : .5, was ? 700 : 0);
 	if (p == LOOK || p == WORK) { if (!pulse) { pulse = g_timeout_add(1500, on_pulse, NULL); if (was) gleam(); } }
-	if (p == NEWS) { fill_news(); b = "Not now"; n = "Update"; }
+	if (p == NEWS) { fill_news(); b = "Not now"; n = alone() ? "Get it" : "Update"; }
 	if (p == HALF) { b = "Not now"; n = "Finish it"; say(sorry_title, "An update was interrupted"); say(sorry_text, "Something was left half done, by a power cut for example. Finishing it takes some minutes. Whatever else is new is installed with it."); say(sorry_log, note ? note : ""); gtk_widget_set_visible(sorry_log, note != NULL); }
 	if (p == WORK && !tipper) { next_tip(NULL); tipper = g_timeout_add_seconds(11, next_tip, GINT_TO_POINTER(1)); }
 	if (p == DONE) {
-		gboolean now = !strcmp(last, "current") && !installing; char *s; say(done_title, "This Mac is up to date"); gleam();
-		s = g_str_has_suffix(last, " kernel") ? g_strdup("Restart it to use its new kernel. If it doesn't start, choose \342\200\234start with the kernel before the last update\342\200\235 in the start-up menu.") : restart ? g_strdup("Restart it when it suits you: some of it is used from then on.") : now ? g_strdup_printf("%s%s%s", version ? version : "There is nothing new at the moment.", note ? " " : "", note ? note : "") : g_strdup("All of it is installed.");
-		say(done_sub, s); g_free(s); if (restart) { b = "Later"; n = "Restart"; } else n = "Close";
+		gboolean now = !strcmp(last, "current") && !installing; char *s, *x; const char *t; say(done_title, ended()); gleam();
+		x = g_str_has_suffix(last, " kernel") ? g_strdup("Restart it to use its new kernel. If it doesn't start, choose \342\200\234start with the kernel before the last update\342\200\235 in the start-up menu.") : restart ? g_strdup(alone() ? "" : "Restart it when it suits you: some of it is used from then on.") : g_strdup(now ? (version ? version : "There is nothing new at the moment.") : note ? "" : "All of it is installed.");
+		t = note ? note : ""; s = g_strconcat(now ? x : t, *x && *t ? " " : "", now ? t : x, NULL); say(done_sub, s); g_free(s); g_free(x); if (restart) { b = "Later"; n = "Restart"; } else n = "Close";
 	}
 	if (p == SORRY) { say(sorry_title, live ? "Not on the disc" : "That didn't work"); say(sorry_text, live ? "This system runs from the disc, which can't be changed. Updates are for a Mac that it is installed on." : why); say(sorry_log, "All of what was done is written in /var/log/ppc-update.log."); gtk_widget_set_visible(sorry_log, !live && !strstr(why, "ppc-update.log")); if (live) n = "Close"; else { b = "Close"; n = "Try again"; } }
 	gtk_widget_set_visible(back, b != NULL); gtk_widget_set_visible(next, n != NULL); if (b) gtk_button_set_label(GTK_BUTTON(back), b); if (n) { gtk_button_set_label(GTK_BUTTON(next), n); gtk_widget_grab_default(next); }
@@ -202,7 +214,7 @@ static GtkWidget *middle(GtkWidget *b) { gtk_widget_set_valign(b, GTK_ALIGN_CENT
 static void make_window(GtkApplication *a)
 {
 	GtkWidget *all, *b, *s, *p[PAGES]; GtkCssProvider *css; char *out = NULL; int i;
-	if (g_spawn_command_line_sync("ppc-generation", &out, NULL, NULL, NULL) && out && strlen(out) >= 2) { gen[0] = out[0]; gen[1] = out[1]; } g_free(out); items = g_ptr_array_new_with_free_func(g_free); debian = g_ptr_array_new_with_free_func(g_free); gone = g_ptr_array_new_with_free_func(g_free);
+	if (g_spawn_command_line_sync("ppc-generation", &out, NULL, NULL, NULL) && out && strlen(out) >= 2) { gen[0] = out[0]; gen[1] = out[1]; } g_free(out); items = g_ptr_array_new_with_free_func(g_free); debian = g_ptr_array_new_with_free_func(g_free); gone = g_ptr_array_new_with_free_func(g_free); files = g_ptr_array_new_with_free_func(g_free);
 	win = gtk_application_window_new(a); gtk_widget_set_name(win, "ppc-appearance"); class(win, "update"); gtk_window_set_title(GTK_WINDOW(win), "Update This Mac"); gtk_window_set_icon_name(GTK_WINDOW(win), "system-software-update"); gtk_window_set_position(GTK_WINDOW(win), GTK_WIN_POS_CENTER); gtk_window_set_resizable(GTK_WINDOW(win), FALSE);
 	g_signal_connect(win, "delete-event", G_CALLBACK(closing), NULL); g_signal_connect(win, "key-press-event", G_CALLBACK(key), NULL);
 	css = gtk_css_provider_new(); gtk_css_provider_load_from_path(css, DATA "/ppc-start.css", NULL); gtk_style_context_add_provider_for_screen(gtk_widget_get_screen(win), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
@@ -212,7 +224,7 @@ static void make_window(GtkApplication *a)
 	all = box(GTK_ORIENTATION_VERTICAL, 0, NULL); gtk_widget_set_size_request(all, WIDTH, HEIGHT); gtk_container_add(GTK_CONTAINER(win), all); stage = gtk_drawing_area_new(); g_signal_connect(stage, "draw", G_CALLBACK(draw), NULL); gtk_box_pack_start(GTK_BOX(all), stage, FALSE, FALSE, 0);
 	stack = gtk_stack_new(); gtk_stack_set_vhomogeneous(GTK_STACK(stack), FALSE); gtk_box_pack_start(GTK_BOX(all), stack, TRUE, TRUE, 0); for (i = 0; i < HALF; i++) p[i] = box(GTK_ORIENTATION_VERTICAL, 0, i == NEWS ? "news" : "page");
 	put(p[LOOK], seeking = label("", "title", .5, 0), 0); put(p[LOOK], label("This takes a moment. Nothing is changed.", "dim", .5, 0), 8); middle(p[LOOK]);
-	put(p[NEWS], label("There is something new for this Mac", "title", 0, 0), 0); s = gtk_scrolled_window_new(NULL, NULL); gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); class(s, "lines"); gtk_widget_set_margin_top(s, 12); list = box(GTK_ORIENTATION_VERTICAL, 0, NULL); gtk_container_add(GTK_CONTAINER(s), list); gtk_box_pack_start(GTK_BOX(p[NEWS]), s, TRUE, TRUE, 0);
+	put(p[NEWS], news_title = label("", "title", 0, 0), 0); s = gtk_scrolled_window_new(NULL, NULL); gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); class(s, "lines"); gtk_widget_set_margin_top(s, 12); list = box(GTK_ORIENTATION_VERTICAL, 0, NULL); gtk_container_add(GTK_CONTAINER(s), list); gtk_box_pack_start(GTK_BOX(p[NEWS]), s, TRUE, TRUE, 0);
 	put(p[WORK], percent = label("", "count", .5, 0), 0); put(p[WORK], doing = label("", "head", .5, 0), 0); put(p[WORK], tip = label("", "tip", .5, 56), 16); put(p[WORK], label("You can go on working, and close this window. Please don't switch the Mac off.", "dim", .5, 0), 10); middle(p[WORK]);
 	put(p[DONE], done_title = label("", "title", .5, 0), 0); put(p[DONE], done_sub = label("", NULL, .5, 56), 10); middle(p[DONE]);
 	put(p[SORRY], sorry_title = label("", "title", .5, 0), 0); put(p[SORRY], sorry_text = label("", NULL, .5, 56), 10); gtk_label_set_selectable(GTK_LABEL(sorry_text), TRUE); gtk_widget_set_can_focus(sorry_text, FALSE); put(p[SORRY], sorry_log = label("", "dim", .5, 0), 10); middle(p[SORRY]);

@@ -41,7 +41,7 @@ Something in Get Programs that you don't like? One click on Remove, and it is go
 Claws Mail stays quick, even with many thousands of messages.
 A USB stick shows up in Files by itself. Click the little button beside its name before you pull it out.
 The clock sets itself as soon as the Mac is on the network.
-AirPort Extreme needs one more file. With a network cable in, type “sudo apt install firmware-b43-installer” in the terminal.
+AirPort Extreme needs one more file. Put a network cable in once, and “Update This Mac” fetches it.
 Every program here is free, and you may look inside each one, change it and pass it on.
 
 # Speed and temperature

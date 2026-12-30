@@ -30,9 +30,11 @@ t "every service started" sh -c 'l=$(systemctl list-units --failed --plain --no-
 t "this system's own parts are as they were packed" sh -c 'x=$(dpkg -V ppc-update ppc-base ppc-styles ppc-graphics ppc-firmware ppc-webkit ppc-web ppc-programs ppc-benchmark 2>&1 | grep -v " c /etc/"); [ -z "$x" ] || { echo "$x"; exit 1; }; dpkg-query -W -f "\${Version}" ppc-system'
 t "network" sh -c 'nmcli -t -f DEVICE,TYPE,STATE device | grep -vE "loopback|p2p|iptunnel" | tr "\n" " " | grep -E ":(connected|connecting|disconnected|unavailable)"'
 t "Wi-Fi drivers know this Mac" sh -c 'grep -lE "^0x(14e4|168c|1814|10ec)" /sys/bus/pci/devices/*/vendor > /dev/null 2>&1 || { echo "no such card"; exit 0; }; ls /sys/class/net | tr "\n" " "'
+t "the hardware has the files that it needs" sh -c 'x=$(/usr/libexec/ppc/files look 2>&1); [ -z "$x" ] || { echo "$x"; exit 1; }'
 s=$(sed -n 's/^ *[0-9]* \[\([^ ]*\) *\].*/\1/p' /proc/asound/cards 2> /dev/null | tr '\n' ' '); [ -n "$s" ] && echo "TEST sound: $s" || echo "TEST skip  sound: no sound chip found"
 if [ "$(id -u)" = 0 ]; then
   t "no program was killed by a bad instruction or address" sh -c '! dmesg | grep -E "unhandled signal|segfault|Oops|BUG:|Unable to handle|illegal instruction"'
+  echo "TEST files that a driver asked for in vain: $(dmesg 2> /dev/null | sed -n 's/.*Direct firmware load for \([^ ]*\) failed.*/\1/p' | sort -u | tr '\n' ' ')"
   echo "TEST kernel complaints: $(dmesg -l emerg,alert,crit,err 2> /dev/null | grep -v autofs4 | cut -c1-140 | head -n 12 | tr '\n' '|')"
 fi
 if [ $g = g5 ]; then

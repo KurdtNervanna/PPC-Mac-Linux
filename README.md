@@ -72,7 +72,8 @@ At least 512 MB of memory is needed, and 1 GB is better.
 
 - **Watch the fans and the temperature the first time.** *Energy* in the menu shows both. The Mac slows down by itself well below its limit ([how](docs/cooling.md)), but that was never tried on a real one. If a G5's fans race for more than a few minutes, or stay silent while the Mac gets hot, switch it off.
 - **The internal disks are left alone** until you confirm an installation on its last page. On a G5, their driver doesn't even load before the installer is opened.
-- **AirPort Extreme needs a file that isn't free** and so isn't on the disc. With a network cable in: `sudo apt update`, then `sudo apt install firmware-b43-installer`. The first AirPort cards and some USB adapters work without.
+- **AirPort Extreme needs a file that isn't free** and so isn't on the disc. With a network cable in: `sudo apt update`, then `sudo apt install firmware-b43-installer`. Some USB adapters work without.
+- **The first AirPort cards don't work.** Linux itself no longer has a driver for those with 802.11b, which G4s had up to about 2003. The very first AirPort Extreme cards need another driver, `b43legacy`, that isn't in our kernels yet.
 - **The graphics driver is chosen by itself, with 3D,** and [only one chip was tried](graphics/README.md), in an emulator. If the screen stays dark, switch the Mac off, start again and pick *safe graphics*.
 
 ### Reports
@@ -130,7 +131,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
 - **If the power goes off in the middle,** start it again, and it finishes.
 
-What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
 
 **Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new since. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
 

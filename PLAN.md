@@ -131,7 +131,9 @@ Points 1 and 3 bring a part of step 8 forward. Sleep, the G3 and the missing pro
 Known faults so far, for the list in point 4:
 
 - **The power button** of an iMac G5 does nothing while Linux runs, whatever the settings say: the chip that watches it (SMU) doesn't tell Linux, as the kernel's `drivers/macintosh/smu.c` notes too. Shut down from the menu instead. Whether the chip answers when it is asked is still to be tried.
-- **AirPort Extreme** needs Broadcom's firmware, which isn't free and so isn't on the disc. Over a cable: `sudo apt install firmware-b43-installer`.
+- **AirPort Extreme** needs Broadcom's firmware, which isn't free and so isn't on the disc. Over a cable: `sudo apt install firmware-b43-installer`. The very first of these cards (802.11 core of revision 2 or 4) need the driver `b43legacy` and a file of its own. Neither kernel has that driver yet.
+- **The first AirPort cards** (802.11b) have no driver in Linux 7.3.9 any more: `orinoco` was taken out.
+- **The camera of the last iMac G5** needs `isight.fw`, a part of Apple's own driver, and a kernel module that ours don't have yet. The file may not be passed on, only taken from the Mac's own copy of Mac OS X.
 
 ## To decide later
 

@@ -1,4 +1,4 @@
-Depends: ppc-update, init-system-helpers, systemd, udev, python3, powerpc-utils, xserver-xorg-core, b43-fwcutter, kmod
+Depends: ppc-update, init-system-helpers, systemd, udev, python3, powerpc-utils, xserver-xorg-core, b43-fwcutter, kmod, ntfs-3g
 Description: start-up pictures, cooling, choice of the graphics driver, self-test
  What Linux doesn't do for a Power PC Mac by itself: the Mac's own letters while
  it starts, a guard over temperatures and speed, the right graphics driver and 3D

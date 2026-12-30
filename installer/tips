@@ -9,6 +9,7 @@ first: Linux, Mac or Windows 11, light or dark: Appearance changes the whole loo
 # The desktop
 New versions come with “Update This Mac” in the menu. It looks for them only when you ask it to.
 A new kernel never pushes out the old one: if it doesn't start, the start-up menu still has the one before.
+“Starting Up” in the menu can take this Mac straight to your desktop, without asking for a password.
 Appearance can make the desktop dark in the evening and light again in the morning, by itself.
 Copy is Ctrl+C here and paste is Ctrl+V, in the Mac look too.
 In the terminal, copy is Ctrl+Shift+C and paste is Ctrl+Shift+V.
@@ -40,6 +41,8 @@ Get Programs, in the menu, knows more than a thousand free programs. Type what y
 Something in Get Programs that you don't like? One click on Remove, and it is gone again.
 Claws Mail stays quick, even with many thousands of messages.
 A USB stick shows up in Files by itself. Click the little button beside its name before you pull it out.
+Disks from Windows (NTFS) and from older Macs open here too. Click them in Files.
+A Mac OS X disk with a “journal” can be read here, but not changed. Disk Utility on a Mac can switch the journal off.
 The clock sets itself as soon as the Mac is on the network.
 AirPort Extreme needs one more file. Put a network cable in once, and “Update This Mac” fetches it.
 Every program here is free, and you may look inside each one, change it and pass it on.
@@ -53,6 +56,7 @@ A laptop on a blanket or a pillow gets warm quickly. A table lets the air in.
 “ppc-selftest” in a terminal checks this Mac's processor, memory, fans and sound.
 
 # Keys as the Mac starts
+Hold Shift as the Mac starts to see the start-up menu, with other graphics modes and the kernel before the last update.
 Hold C as the Mac chimes to start from a CD or DVD.
 Hold the mouse button as the Mac starts, and it pushes out a disc that is stuck.
 Hold T as the Mac chimes, and it becomes a FireWire disk for another Mac.

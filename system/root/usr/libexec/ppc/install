@@ -192,6 +192,7 @@ boot() {
 	printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n\t<key>ProductBuildVersion</key>\n\t<string></string>\n\t<key>ProductName</key>\n\t<string>Linux</string>\n\t<key>ProductVersion</key>\n\t<string></string>\n</dict>\n</plist>\n' > $h/version; : > $h/empty
 	dev=$(boot_device); BOOT="${dev:-hd}:$BOOTNUM"; f='\System\Library\CoreServices\grub.elf'
 	MACOS=$(/usr/libexec/ppc/macos --detect "$DISK"); if [ -n "$MACOS" ]; then sed -i 's/^set timeout=.*/set timeout=2/' $T/boot/grub/grub.cfg; /usr/libexec/ppc/macos --script "$BOOT" "${dev:-hd}" <<< "$MACOS" > $h/BootX; f='\System\Library\CoreServices\BootX'; else /usr/libexec/ppc/macos --plain > $h/BootX; fi
+	PPC_BOOT=$T/boot /usr/libexec/ppc/starting menu hidden >&3 2>&1 || note "(the start-up menu stays visible)"
 	export HOME=$h; r=:System:Library:CoreServices
 	{ hmount "$BOOTPART" && hmkdir :System && hmkdir :System:Library && hmkdir $r && hcopy -r $h/grub.elf $r:grub.elf && hcopy -r $h/version $r:SystemVersion.plist && hcopy -r $h/BootX $r:BootX && hcopy -r $h/empty :mach_kernel && hattrib -t tbxi -c chrp $r:BootX && hattrib -b $r && hls -la $r; } >&3 2>&1 || { humount >&3 2>&1; fail "The start-up partition couldn't be written."; }
 	humount >&3 2>&1; rm -rf $h; note "blessed folder: $(od -An -tu4 --endian=big -j 1116 -N 4 "$BOOTPART" | tr -d ' ')"

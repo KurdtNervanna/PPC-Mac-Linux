@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Starting Up
+Comment=Automatic login, and the start-up menu
+Exec=ppc-starting
+Icon=session-properties
+StartupNotify=true
+StartupWMClass=ppc-starting
+Categories=XFCE;GTK;Settings;X-XFCE-SettingsDialog;X-XFCE-SystemSettings;
+Keywords=login;password;automatic;start;boot;menu;grub;shift;

@@ -1,0 +1,11 @@
+[Unit]
+Description=This kernel has brought the Mac to its desktop
+After=display-manager.service
+ConditionPathExists=/boot/now
+ConditionKernelCommandLine=root
+[Service]
+Type=simple
+ExecStartPre=/bin/sleep 25
+ExecStart=/usr/libexec/ppc/kernel works
+[Install]
+WantedBy=graphical.target

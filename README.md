@@ -26,7 +26,7 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Project status
 
-As of 28 December 2026.
+As of 30 December 2026.
 
 | | G4 | G5 | G3 |
 |---|---|---|---|
@@ -37,6 +37,7 @@ As of 28 December 2026.
 | Installing more programs, in the window [*Get Programs*](programs/README.md) or with `apt` | works in QEMU | works in QEMU | - |
 | [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
 | [Updating it](#updating-it), once installed | works in QEMU | works in QEMU | - |
+| [Disks from Windows and older Macs](docs/disks.md), since the update 0.6.6 | works in QEMU | works in QEMU | - |
 | [Keeping cool](docs/cooling.md): fans, speed that follows the work, a guard that slows the Mac down in time | works with simulated sensors, **not tried on a real Mac yet** | works with simulated sensors and fans, **not tried on a real Mac yet** | - |
 | Real fans, sound, Wi-Fi, network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
 | [Graphics driver](graphics/README.md) chosen by itself, with 3D | GeForce2 MX: works in an emulator. Other chips: driver on the disc, **not tried yet** | driver on the disc, **not tried yet** | - |
@@ -98,6 +99,14 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 - **See how fast the Mac is:** *Benchmark* in the menu, since the update 0.6.3, tests the processor, the memory, the windows and the 3D graphics in two to three minutes, and gives points that can be compared from Mac to Mac. [What it measures](bench/README.md)
 
+- **Open disks from other computers,** since the update 0.6.6 also Windows' NTFS: to read and to write. HFS+ of a Mac with a "journal" can only be read. [All kinds of disks](docs/disks.md)
+
+- **Go straight to the desktop,** without a password, whichever look it has: *Starting Up* in the menu, since the update 0.6.6. It is off at first, because whoever switches the Mac on can then use it.
+
+- **See what draws the screen:** *About This Mac* names the graphics chip, and says whether the chip or the processor draws 3D.
+
+![Starting Up and About This Mac](shots/starting-qemu.png)
+
 - **On the disc already:** web browser (*Web*, and the small NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
 - **The packages stay at one date,** 23 December 2026, because Debian's PowerPC edition changes every day and is sometimes broken for some days. [An update](#updating-it) can name a newer date once that one is tested. So security fixes come late: don't use this alpha for anything that matters.
 
@@ -131,6 +140,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **In a terminal,** `sudo ppc-update` does the same.
 - **Signed:** a list or a package that isn't exactly the one that was signed is refused.
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
+- **The start-up menu hides,** since 0.6.6. Hold *Shift* as the Mac starts to see it, or switch it on in *Starting Up*. After a new kernel it shows itself for four seconds, until that kernel has brought the Mac to its desktop once. [More](updates/README.md#the-start-up-menu)
 - **If the power goes off in the middle,** start it again, and it finishes.
 
 What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 and on to 0.6.4 over the internet, both from 0.6.3 to 0.6.5 too, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
@@ -253,6 +263,6 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 - Firmware for Radeon chips and USB Wi-Fi adapters, from linux-firmware, under the licences in `system/firmware-licences`. It isn't free software for the most part, but may be passed on.
 - Where the source code of everything on the disc is: [SOURCES.md](system/SOURCES.md).
 
-The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c`, which is GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), `graphics/patches`, which are MIT like Mesa, and the pictures: `live/splash/g3.svg`, `g5.svg` and those in `styles/marks` are G4 Linux's mark, with another digit for the G3 and G5, and like it, and the screenshots, CC BY-SA 4.0.
+The code here is GPL-2.0-or-later ([LICENSE](LICENSE)), except `kernel/`, which is GPL-2.0-only like Linux, `live/g5cpu.c` and `live/ppckeys.c`, which are GPL-3.0-or-later like GRUB ([text](LICENSES/GPL-3.0.txt)), `graphics/patches`, which are MIT like Mesa, and the pictures: `live/splash/g3.svg`, `g5.svg` and those in `styles/marks` are G4 Linux's mark, with another digit for the G3 and G5, and like it, and the screenshots, CC BY-SA 4.0.
 
 Developed with Claude, an AI from Anthropic. An independent project, not affiliated with G4 Linux, Debian, Apple or Microsoft. Mac, Power Mac and iMac are trademarks of Apple.

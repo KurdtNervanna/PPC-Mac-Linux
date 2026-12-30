@@ -164,6 +164,43 @@ static char *field(const char *file, const char *name)	/* NAME : value */
 	l = g_strsplit(t, "\n", -1); for (i = l; *i && !r; i++) if (g_str_has_prefix(*i, name) && (c = strpbrk(*i, ":="))) r = g_strstrip(g_strdup(c + 1)); g_strfreev(l); g_free(t); return r;
 }
 static char *output(const char *cmd) { char *o = NULL; if (!g_spawn_command_line_sync(cmd, &o, NULL, NULL, NULL) || !o) return g_strdup(""); return g_strstrip(o); }
+/* The graphics chip's name as it stood in the shops. The chip database (lspci) has long ones, with every card that the chip was on: "RV350 [Radeon 9550/9600/X1050 Series]".
+ * So the chips of these Macs that would come out wrong have their names here; for all others the brackets' words are taken, without what says little, and never more than 28 letters */
+static const struct { const char *id, *name; } chips[] = {
+	{ "1002:4144", "Radeon 9700" }, { "1002:4148", "Radeon 9800" }, { "1002:4150", "Radeon 9600" }, { "1002:4151", "Radeon 9600" }, { "1002:4152", "Radeon 9600 XT" }, { "1002:4749", "Rage Pro" }, { "1002:4750", "Rage Pro" }, { "1002:4742", "Rage Pro" },
+	{ "1002:4c46", "Rage Mobility 128" }, { "1002:4d46", "Rage Mobility 128" }, { "1002:4c49", "Rage LT Pro" }, { "1002:4c50", "Rage LT Pro" }, { "1002:4c4d", "Rage Mobility" }, { "1002:4c59", "Mobility Radeon" }, { "1002:4c66", "Mobility Radeon 9000" }, { "1002:4e44", "Radeon 9700 Pro" },
+	{ "1002:4e48", "Radeon 9800 Pro" }, { "1002:4e4a", "Radeon 9800 XT" }, { "1002:4e50", "Mobility Radeon 9600/9700" }, { "1002:4e51", "Radeon 9600" }, { "1002:5046", "Rage 128 Pro" }, { "1002:5052", "Rage 128 Pro" }, { "1002:5144", "Radeon 7200" }, { "1002:5159", "Radeon 7000" }, { "1002:5245", "Rage 128" },
+	{ "1002:5246", "Rage 128" }, { "1002:524c", "Rage 128" }, { "1002:5446", "Rage 128 Ultra" }, { "1002:514c", "Radeon 8500" }, { "1002:5157", "Radeon 7500" }, { "1002:5960", "Radeon 9200" }, { "1002:5b62", "Radeon X600" }, { "10de:0110", "GeForce2 MX" }, { "10de:0176", "GeForce4 420 Go" },
+	{ "10de:0179", "GeForce4 440 Go" }, { "10de:0181", "GeForce4 MX" }, { "10de:0189", "GeForce4 MX" }, { "10de:0324", "GeForce FX Go5200" } };
+static char *chip_name(const char *line)	/* a line of "lspci -nn": "... [0300]: Maker, Inc. [AMD/ATI] RV350 [Radeon 9600 Series] [1002:4150] (rev 01)" */
+{
+	static const char *const empty[] = { " Series", " series", " Family", " AGP", " PCIe", " PCI-E", " PCI", " Graphics Adapter", " Edition" }, *const newer[] = { "HD 6", "HD 7", "HD 8", " R5", " R7", " R9", "RX ", "Radeon Pro", "Vega", "Instinct", "FirePro" }, *const ends[] = { "Corporation ", "Corp. ", "Inc. ", "Ltd. " };
+	const char *c = strstr(line, "]: "), *maker; char *t = g_strdup(c ? c + 3 : line), id[10] = "", *e, *b, *r; guint i; int n;
+	for (e = t; (e = strchr(e, '[')); e++) if (strlen(e) > 10 && e[5] == ':' && e[10] == ']' && strspn(e + 1, "0123456789abcdef") == 4 && strspn(e + 6, "0123456789abcdef") == 4) { g_strlcpy(id, e + 1, sizeof id); *e = 0; break; }
+	g_strchomp(t); maker = g_str_has_prefix(id, "1002") ? "ATI" : g_str_has_prefix(id, "10de") ? "NVIDIA" : NULL;
+	for (i = 0; maker && i < G_N_ELEMENTS(chips); i++) if (!strcmp(chips[i].id, id)) { g_free(t); return g_strdup_printf("%s %s", maker, chips[i].name); }
+	if (!*t || g_str_has_suffix(t, " Device") || !strcmp(t, "Device")) { r = *id ? g_strdup_printf("%s%schip %s", maker ? maker : "", maker ? " " : "", id) : g_strdup("not known"); g_free(t); return r; }
+	/* the words in the last brackets, or what follows the maker */
+	n = strlen(t); if (n && t[n - 1] == ')' && (b = strrchr(t, '(')) && b > t) { *b = 0; g_strchomp(t); n = strlen(t); }
+	if (n && t[n - 1] == ']' && (b = strrchr(t, '[')) && !g_str_has_prefix(b, "[AMD/ATI]")) { t[n - 1] = 0; b++; } else if (maker && (b = strstr(t, "[AMD/ATI] "))) b += 10; else for (b = t, i = 0; i < G_N_ELEMENTS(ends); i++) if ((e = strstr(t, ends[i]))) { b = e + strlen(ends[i]); break; }
+	r = g_strdup(b); g_free(t); if ((b = strchr(r, '(')) && b > r) *b = 0;
+	if (maker && *maker == 'A') for (i = 0; i < G_N_ELEMENTS(newer); i++) if (strstr(r, newer[i])) maker = "AMD";
+	for (i = 0; i < G_N_ELEMENTS(empty); i++) while ((b = strstr(r, empty[i])) && strchr(" /", b[strlen(empty[i])])) memmove(b, b + strlen(empty[i]), strlen(b + strlen(empty[i])) + 1);
+	while ((b = strstr(r, " / "))) memmove(b, b + 1, strlen(b)), memmove(b + 1, b + 2, strlen(b + 1));
+	g_strstrip(r); while (g_utf8_strlen(r, -1) > 28 && ((b = strrchr(r, '/')) || (b = strrchr(r, ' '))) && b > r) *b = 0;	/* (a list of cards loses its last ones, a long name its last words) */
+	if (g_utf8_strlen(r, -1) > 28) *g_utf8_offset_to_pointer(r, 28) = 0;
+	g_strstrip(r); if (!*r) { g_free(r); r = g_strdup(id); } if (maker && !g_str_has_prefix(r, maker)) { t = g_strdup_printf("%s %s", maker, r); g_free(r); r = t; } return r;
+}
+static void drawn(GObject *p, GAsyncResult *res, gpointer d)	/* glxinfo's answer: who draws 3D, and how much memory the chip has. The window may be closed by now */
+{
+	GtkWidget **w = d; char *o = NULL, *m, *t; int mb = 0;
+	if (g_subprocess_communicate_utf8_finish(G_SUBPROCESS(p), res, &o, NULL, NULL) && o && w[1] && (m = strstr(o, "OpenGL renderer string: "))) {
+		gboolean by_hand = strstr(m, "llvmpipe") || strstr(m, "softpipe") || strstr(m, "swrast") || strstr(m, "Software Rasterizer") || strstr(o, "Accelerated: no");
+		gtk_label_set_text(GTK_LABEL(w[1]), by_hand ? "drawn by the processor" : "drawn by the graphics chip");
+		if (!by_hand && w[0] && (m = strstr(o, "Video memory: ")) && (mb = atoi(m + 14)) > 0) { t = g_strdup_printf("%s, %d MB", gtk_label_get_text(GTK_LABEL(w[0])), mb); gtk_label_set_text(GTK_LABEL(w[0]), t); g_free(t); }
+	} else if (w[1]) gtk_label_set_text(GTK_LABEL(w[1]), "not known");
+	g_free(o); if (w[0]) g_object_remove_weak_pointer(G_OBJECT(w[0]), (gpointer *)&w[0]); if (w[1]) g_object_remove_weak_pointer(G_OBJECT(w[1]), (gpointer *)&w[1]); g_free(w);
+}
 static GtkWidget *about_mac(void)
 {
 	GtkWidget *v = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *g = gtk_grid_new(), *i; char *gen = output("ppc-generation"), *model = NULL, *cpu = field("/proc/cpuinfo", "cpu"), *clock = field("/proc/cpuinfo", "clock"), *mem = field("/proc/meminfo", "MemTotal"), *os = field("/etc/os-release", "PRETTY_NAME"), *f, *t; struct utsname u; GdkRGBA c; int n = 0, k; char *comma;
@@ -171,9 +208,12 @@ static GtkWidget *about_mac(void)
 	gtk_style_context_add_class(gtk_widget_get_style_context(v), "body"); gtk_widget_set_margin_top(i, 26); gtk_widget_set_margin_bottom(i, 20); gtk_box_pack_start(GTK_BOX(v), i, FALSE, FALSE, 0);
 	g_file_get_contents("/proc/device-tree/model", &model, NULL, NULL); gen[0] = g_ascii_toupper(gen[0]); t = g_strdup_printf("PowerPC %s", gen); gtk_box_pack_start(GTK_BOX(v), label(t, "title", .5), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(v), label(model ? model : "", "dim", .5), FALSE, FALSE, 0);
 	uname(&u); if (cpu && (comma = strchr(cpu, ','))) *comma = 0; k = g_get_num_processors(); t = clock ? g_strdup_printf("%s%.1f GHz %s", k > 1 ? g_strdup_printf("%d x ", k) : "", atof(clock) / 1000, cpu ? cpu : "") : g_strdup(cpu ? cpu : u.machine); if (os) g_strdelimit(os, "\"", ' ');
-	{ char *lspci = output("sh -c \"lspci 2>/dev/null | sed -n 's/.*VGA[^:]*: //p' | head -n 1\""), *m = g_strdup_printf("%.0f MB", mem ? atof(mem) / 1024 : 0); const char *rows[4][2] = { { "Processor", t }, { "Memory", m }, { "Graphics", *lspci ? lspci : NULL }, { "System", os ? g_strstrip(os) : u.sysname } }; int j;
-	  for (j = 0; j < 4; j++) if (rows[j][1]) { GtkWidget *x = label(rows[j][1], "dim", 0); gtk_label_set_max_width_chars(GTK_LABEL(x), 30); gtk_grid_attach(GTK_GRID(g), label(rows[j][0], "name", 1), 0, n, 1, 1); gtk_grid_attach(GTK_GRID(g), x, 1, n++, 1, 1); }
-	  t = g_strdup_printf("Linux %s", u.release); gtk_grid_attach(GTK_GRID(g), label("Kernel", "name", 1), 0, n, 1, 1); gtk_grid_attach(GTK_GRID(g), label(t, "dim", 0), 1, n, 1, 1); }
+	{ char *lspci = output("sh -c \"lspci -nn 2>/dev/null | grep -m 1 '\\[03[0-9a-f][0-9a-f]\\]'\""), *m = g_strdup_printf("%.0f MB", mem ? atof(mem) / 1024 : 0), *kernel = g_strdup_printf("Linux %s", u.release); GtkWidget **w = g_new0(GtkWidget *, 2); GSubprocess *p; int j;
+	  const char *rows[6][2] = { { "Processor", t }, { "Memory", m }, { "Graphics", *lspci ? chip_name(lspci) : NULL }, { "3D", "…" }, { "System", os ? g_strstrip(os) : u.sysname }, { "Kernel", kernel } };
+	  for (j = 0; j < 6; j++) if (rows[j][1]) { GtkWidget *x = label(rows[j][1], "dim", 0), *y = label(rows[j][0], "name", 1); gtk_label_set_ellipsize(GTK_LABEL(x), PANGO_ELLIPSIZE_NONE); gtk_label_set_line_wrap(GTK_LABEL(x), TRUE); gtk_label_set_max_width_chars(GTK_LABEL(x), 34); gtk_label_set_selectable(GTK_LABEL(x), FALSE);
+		gtk_widget_set_valign(y, GTK_ALIGN_START); gtk_grid_attach(GTK_GRID(g), y, 0, n, 1, 1); gtk_grid_attach(GTK_GRID(g), x, 1, n++, 1, 1); if (j == 2 || j == 3) w[j - 2] = x; }
+	  for (j = 0; j < 2; j++) if (w[j]) g_object_add_weak_pointer(G_OBJECT(w[j]), (gpointer *)&w[j]);
+	  if ((p = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE, NULL, "glxinfo", "-B", NULL))) { g_subprocess_communicate_utf8_async(p, NULL, NULL, drawn, w); g_object_unref(p); } else gtk_label_set_text(GTK_LABEL(w[1]), "not known"); }
 	gtk_grid_set_column_spacing(GTK_GRID(g), 12); gtk_grid_set_row_spacing(GTK_GRID(g), 5); gtk_widget_set_halign(g, GTK_ALIGN_CENTER); gtk_widget_set_margin_top(g, 20); gtk_widget_set_margin_bottom(g, 28); gtk_box_pack_start(GTK_BOX(v), g, FALSE, FALSE, 0); return v;
 }
 static void activate(GtkApplication *app, gpointer d)

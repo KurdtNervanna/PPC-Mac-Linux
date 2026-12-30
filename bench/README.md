@@ -1,6 +1,6 @@
 # The benchmark, and the table of all Macs
 
-The program *Benchmark* tests a Mac's processor, memory, windows and 3D graphics, and gives points. It can send them to a table of all Macs, if the person there wants that. **That table has no website yet,** so for now the program has no *Send* button.
+The program *Benchmark* tests a Mac's processor, memory, windows and 3D graphics, and gives points. It can send them to a table of all Macs, if the person there wants that. **That table has no website yet,** so for now the program has no *Send* button. Since the update 0.6.6 it says so itself, under the scores.
 
 ## What is measured
 

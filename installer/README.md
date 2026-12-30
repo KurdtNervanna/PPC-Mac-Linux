@@ -24,6 +24,8 @@ The free space has to be there already: the installer never makes a partition sm
 
 Afterwards the Mac shows a short menu at each start. Linux starts after three seconds; X starts Mac OS X, and 9 starts Mac OS 9 on the G4s that can. Holding Option at the chime shows every system as well.
 
+Linux's own start-up menu, with other graphics modes and the kernel before the last update, comes at the first start and then hides. Hold Shift as the Mac starts to see it ([more](../updates/README.md#the-start-up-menu)).
+
 ### What it can't do
 
 - Install on a disk on USB, FireWire or a SCSI card. The Mac's own disks only.

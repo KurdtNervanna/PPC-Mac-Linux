@@ -6,6 +6,8 @@
 #	kernel remove VERSION	it is about to be deleted: let go of it. Fails if it is the only one
 #	kernel show		what the links and the running kernel are
 #	kernel old		the versions that nothing needs any more
+#	kernel works		the one that runs has brought the Mac to its desktop (ppc-works.service). A hidden start-up menu shows itself until then (starting)
+#	kernel settle		what was just written to /boot is where GRUB finds it
 # A link is changed in one step, so a power cut leaves the old one or the new one, never none.
 set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; B=${PPC_BOOT:-/boot}; KEEP=${PPC_KEEP:-/etc/apt/apt.conf.d/70ppc-kernels}; RUN=${PPC_RUNNING:-$(uname -r)}
 at() { readlink "$B/$1" 2> /dev/null; }
@@ -35,9 +37,11 @@ use)	v=$2; [ -e "$B/now" ] || [ -f "$B/grub/grub.cfg" ] || exit 0	# (not an inst
 	settle; old=$(at now); [ "$RUN" = "$v" ] || ! whole "$RUN" || old=$RUN
 	[ -z "$old" ] || [ "$old" = "$v" ] || ! whole "$old" || link before "$old"
 	link now "$v"; adopt || { echo "kernel: the start-up menu couldn't be carried over" >&2; exit 1; }; [ "$(at before)" != "$v" ] || rm -f "$B/before"; settle; keep ;;
-remove)	v=$2; [ -e "$B/now" ] || exit 0
+remove)	v=$2; [ -e "$B/now" ] || exit 0; rm -f "$B/$v/works"
 	if [ "$(at now)" = "$v" ]; then b=$(at before); [ -n "$b" ] && [ "$b" != "$v" ] && whole "$b" || { echo "kernel: $v is this Mac's only kernel. It stays." >&2; exit 1; }; link now "$b"; fi
 	[ "$(at before)" != "$v" ] && [ "$(at before)" != "$(at now)" ] || rm -f "$B/before"; settle; keep ;;
+works)	[ -d "$B/$RUN" ] && [ ! -e "$B/$RUN/works" ] && systemctl -q is-active display-manager || exit 0; : > "$B/$RUN/works"; settle ;;
+settle)	settle ;;
 show)	echo "now: $(at now)"; echo "before: $(at before)"; echo "running: $RUN" ;;
 old)	for d in "$B"/*/vmlinux; do [ -e "$d" ] || continue; d=${d%/vmlinux}; [ -L "$d" ] && continue; d=${d##*/}; case $d in disc|"$(at now)"|"$(at before)"|"$RUN") ;; *) echo "$d" ;; esac; done ;;
 *)	sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

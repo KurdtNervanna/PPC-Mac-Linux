@@ -29,7 +29,7 @@ If Debian's server doesn't answer, this project's own updates still come through
 | Package | What is in it |
 |---|---|
 | `ppc-update` | the two addresses, the key, the program `ppc-update`, and who may use it. The window isn't in it, so that it works on any Mac, whatever is broken there |
-| `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test, and `files`, which gets what the hardware needs and may not be passed on |
+| `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test, how the Mac starts, disks from other systems, and `files`, which gets what the hardware needs and may not be passed on |
 | `ppc-graphics` | Mesa, Mesa Amber and the screen drivers. Debian's files of the same names move to `/usr/lib/ppc/debian`, and come back if the package is removed |
 | `ppc-video` | [FFmpeg's libraries with AltiVec](../video/README.md), for the film player and the browser. Debian's are kept in the same way |
 | `ppc-firmware` | programs for Radeon chips and for USB adapters (Wi-Fi, Bluetooth, serial port, network), in the folder that the kernel searches first |
@@ -46,6 +46,18 @@ If Debian's server doesn't answer, this project's own updates still come through
 Each kernel has its own folder, `/boot/VERSION`. The start-up menu only knows two links: `/boot/now`, and `/boot/before` for the entry *start with the kernel before the last update*. An update puts the new kernel beside the old one and then changes the link in one step. So a power cut leaves the old kernel or the new one, never none.
 
 If a new kernel doesn't start, choose that last entry (if the arrow keys do nothing in the menu, Control-E goes to the last entry, Control-N one down). Older kernels than these two are removed. The kernel that the Mac runs with during an update is always kept.
+
+## The start-up menu
+
+Since 0.6.6 an installed Mac starts without showing it.
+
+- **Hold Shift** as the Mac starts, and the menu comes. GRUB has no way to see Shift alone, so a small part of our own, [`live/ppckeys.c`](../live/ppckeys.c), asks the Mac's firmware which keys are down, as Mac OS X's own start program does.
+- **If the firmware can't tell,** the Mac waits three seconds without a menu. Press *Esc* then to see it.
+- **After a new kernel** the menu shows itself for four seconds, until that kernel has brought the Mac to its desktop once.
+- **To have it each time:** *Starting Up* in the menu, or `sudo /usr/libexec/ppc/starting menu shown` in the terminal.
+- **A menu that you changed by hand** stays as it is, and shown.
+
+The choice between Linux and Mac OS X comes before that, and is as it was.
 
 ## Files that this Mac's hardware needs
 
@@ -92,6 +104,15 @@ With a program that only pretended to update, the message at the end of a closed
 - The G5 showed an older fault: on a slow start, the program that opens USB sticks gave up waiting for the one that says who may, and then opened none until the next start. Since 0.6.5 it starts after that one.
 
 The bench has 28 new checks, 25 of them about these files: a damaged one, one from a stick, no network, a card without a driver. All of its 97 were all right, a Mac installed from 0.4.0 among them.
+
+**0.6.6, disks from other systems and how the Mac starts,** on 30 December 2026, with a key made for the test and a list on the same computer. A G4 and two G5s went from 0.6.3 to it: 26 MB, four to nine minutes.
+
+- **Disks:** both read and wrote NTFS, FAT32, exFAT, HFS and HFS+, and read what the other had written ([more](../docs/disks.md#what-was-tried)).
+- **The start-up menu** stayed hidden on both. On the G4, a Shift key that was marked as held in the emulated firmware brought the menu, the left one and the right one. The G5's emulated firmware can't tell, and there the menu came with *Esc*. After a new kernel the menu showed itself. A real Shift key on a real Mac hasn't been tried.
+- **Automatic login:** switched on in the window on one G5, with the password, and with the program behind it on the other two. All three then went straight to the desktop, one in each of the three looks.
+- **About This Mac:** all 3,143 names of ATI's and NVIDIA's chips in the list of `lspci` fit now.
+
+The bench has 18 new checks. All of its 115 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of a G4 and a G5.
 
 **With the real key and the real address,** on 28 December 2026:
 

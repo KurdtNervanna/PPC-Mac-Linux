@@ -121,12 +121,17 @@ The installer, the updates, the programs and the styles are far enough. What a b
 
 | | What | Finished when |
 |---|---|---|
-| 1 | Graphics on a real G5 with a Radeon | its own driver runs by itself, with full colour and 3D from the graphics chip |
+| 1 | Graphics on a real G5 with a Radeon | its own driver runs by itself, with full colour and 3D from the graphics chip. *Since the update 0.6.3 the driver starts by itself on the iMac G5 of 2005 too* |
 | 2 | A real G4 | the system is installed on it, and its self-test finds no fault |
 | 3 | Sound and Wi-Fi on a real Mac | sound is heard, and a web page opens over Wi-Fi, or this page says what the Mac needs for it |
 | 4 | A new disc | it has all updates up to then, a list of the known faults, and the names of the real Macs that it has run on |
 
 Points 1 and 3 bring a part of step 8 forward. Sleep, the G3 and the missing programs can come after the beta.
+
+Known faults so far, for the list in point 4:
+
+- **The power button** of an iMac G5 does nothing while Linux runs, whatever the settings say: the chip that watches it (SMU) doesn't tell Linux, as the kernel's `drivers/macintosh/smu.c` notes too. Shut down from the menu instead. Whether the chip answers when it is asked is still to be tried.
+- **AirPort Extreme** needs Broadcom's firmware, which isn't free and so isn't on the disc. Over a cable: `sudo apt install firmware-b43-installer`.
 
 ## To decide later
 

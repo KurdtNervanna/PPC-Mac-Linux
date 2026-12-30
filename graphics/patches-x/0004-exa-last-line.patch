@@ -1,0 +1,21 @@
+The last points of small 16-bit pictures whose width is 3 more than a multiple of 4
+
+--- a/src/nv04_exa.c
++++ b/src/nv04_exa.c
+@@ -362,9 +362,13 @@ NV04EXAUploadIFC(ScrnInfoPtr pScrn, const char *src, int src_pitch,
+ 			BEGIN_NV04(push, NV01_IFC(COLOR(0)), id);
+ 			PUSH_DATAp(push, src, id);
+ 		} else {
+-			char padding[8];
+-			int aux = (padbytes + 7) >> 2;
+-			memcpy(padding, src + (id - aux) * 4, padbytes);
++			/* Nothing may be read beyond the picture's end: the
++			 * words that hold padding come from here, with what
++			 * is left of the line in front.
++			 */
++			char padding[8] = { 0 };
++			int aux = (padbytes + 3) >> 2;
++			memcpy(padding, src + (id - aux) * 4, aux * 4 - padbytes);
+ 			BEGIN_NV04(push, NV01_IFC(COLOR(0)), id);
+ 			PUSH_DATAp(push, src, id - aux);
+ 			PUSH_DATAp(push, padding, aux);

@@ -1,5 +1,8 @@
 #!/bin/sh
 # Starts xfwm4, which draws the window frames, and starts it again if it falls over. That happens when a window goes away in the moment xfwm4 looks at it,
-# mostly at the first login on a slow Mac, and the session doesn't bring it back. If another one runs by then, that one stays. SPDX: GPL-2.0-or-later
+# mostly at the first login on a slow Mac, and the session doesn't bring it back. If another one runs by then, that one stays.
+# Where no graphics driver runs, the processor draws the screen. Shadows and see-through windows would take it as much work again as the windows themselves,
+# so xfwm4 leaves them out there, and the desktop answers sooner. SPDX: GPL-2.0-or-later
+d=${DISPLAY#*:}; ! grep -qsE "(FBDEV|VESA)\(0\)" "/var/log/Xorg.${d%%.*}.log" || case " $* " in *" --compositor="*) ;; *) set -- --compositor=off "$@" ;; esac
 trap 'kill $p 2> /dev/null; wait $p; exit 0' TERM INT HUP
 for i in 1 2 3 4 5; do xfwm4 "$@" & p=$!; wait $p && exit 0; echo "ppc: xfwm4 stopped, start $i" >&2; sleep 1; pgrep -u "$(id -u)" -x xfwm4 > /dev/null && exit 0; done; exit 1

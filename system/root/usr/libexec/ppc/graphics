@@ -3,7 +3,7 @@
 # At every start (ppc-graphics.service): tells X which driver this Mac's graphics chip needs, from the driver that the kernel chose for it, and which Mesa draws in
 # 3D on it; and gives the login window this Mac's letters. After G4 Linux's g4-graphics. The start-up menu can choose with ppc.graphics= (the last one counts):
 #	auto	or nothing: the chip's own driver, with 3D wherever a driver for that exists. Else the processor draws 3D
-#	3d	the same, also where "auto" keeps the firmware's picture because the kernel's driver doesn't know the Mac's screen (screen, beside this file)
+#	3d	the same
 #	2d	the chip's own driver, without 3D
 #	safe	the picture that the firmware left, or one that the chip's own driver makes: X only draws on it
 # "graphics again" comes before each start of the login window (lightdm.service.d/ppc.conf). If X was started before and never came up, it's "safe" from then on.

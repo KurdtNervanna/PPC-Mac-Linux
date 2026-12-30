@@ -18,7 +18,7 @@ How the fans, the speed and the temperatures are looked after, on every G4 and G
 | Power Mac G4 "Mirrored Drive Doors" and FireWire 800 | the kernel's `therm_windtunnel` | full speed at 60 °C |
 | all other G4s | the Mac's own electronics; Linux has no part in it | - |
 
-3. **The speed** follows the work: slow while there is little to do, full speed within a tenth of a second when there is (a second on some laptops). That is the largest difference in heat, noise and battery life. *Highest* and *Reduced* can be chosen in *Energy*. The G4 desktops, and some laptops, know only one speed.
+3. **The speed** follows the work: slow while there is little to do, full speed within a tenth of a second when there is (a second on some laptops), and at once when somebody touches the mouse or the keyboard, for as long as they do and three seconds more. That is the largest difference in heat, noise and battery life. *Highest* and *Reduced* can be chosen in *Energy*. The G4 desktops, and some laptops, know only one speed.
 4. **The guard,** a small service (`system/cooling.c`), reads every sensor every two seconds and steps in well below the limit, whatever the fans do:
 
 | Step | When (processor) | What |

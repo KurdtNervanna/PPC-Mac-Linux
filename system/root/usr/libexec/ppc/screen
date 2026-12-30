@@ -1,20 +1,14 @@
 #!/bin/sh
 # From the start-up program (system/init, or init-disk on an installed Mac), before any graphics driver that is a module: where does the first picture come from?
-# auto	(ppc.graphics=auto, or nothing said) the graphics chip's own driver. But on a Mac whose built-in screen that driver doesn't know, the firmware's
-#	picture stays: then this says (in modprobe's words) which driver has to stay away. ppc.graphics=3d or 2d has it all the same
+# auto	(ppc.graphics=auto, 3d, 2d, or nothing said) the graphics chip's own driver, so there is nothing to do here. (If this wrote "blacklist radeon", say, the
+#	start-up program would keep that driver away. Until 0.6.2 the iMac G5 of 2005 had that: its Radeon isn't in the driver's table of Macs. But the driver finds
+#	the built-in screen by itself)
 # safe	the firmware's picture. If it made none, as on a Power Mac G5 whose firmware didn't know the monitor: this Mac's own driver makes one, without
 #	acceleration. X draws on /dev/fb0 either way
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin; mode=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^ppc\.graphics=//p' | tail -n 1)
 case $mode in
-2d|3d) exit 0 ;;
 safe) [ ! -e /dev/fb0 ] || exit 0 ;;
-*)	[ -e /dev/fb0 ] || exit 0
-	case "$(tr -d '\0' < /proc/device-tree/model)" in
-	PowerMac8,2) v=0x1002 d=radeon ;;	# iMac G5 of 2005, Radeon 9600: not in the kernel's table of Macs' screens (radeon_combios.c, Linux 7.3.9)
-	*) exit 0 ;;
-	esac
-	for p in /sys/bus/pci/devices/*; do case "$(cat "$p/class") $(cat "$p/vendor")" in 0x03*" $v") echo "ppc: $d doesn't know this Mac's screen, the firmware's picture stays" > /dev/kmsg; echo "blacklist $d" ;; esac; done
-	exit 0 ;;
+*)	exit 0 ;;
 esac
 for d in /sys/bus/pci/devices/*; do
 	case "$(cat "$d/class")" in 0x03*) ;; *) continue ;; esac

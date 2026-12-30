@@ -88,7 +88,7 @@ static gboolean draw(GtkWidget *w, cairo_t *c, gpointer d)
 /* ---- What is new ---- */
 static const struct { const char *name, *icon; } icons[] = {
 	{ "ppc-update", "system-software-update" }, { "ppc-base", "preferences-system" }, { "ppc-graphics", "video-display" }, { "ppc-firmware", "network-wireless" }, { "ppc-styles", "org.xfce.settings.appearance" }, { "ppc-icons", "image-x-generic" },
-	{ "ppc-webkit", "applications-internet" }, { "ppc-web", "ppc-web" }, { "ppc-programs", "ppc-programs" }, { "ppc-kernel-", "computer" } };
+	{ "ppc-webkit", "applications-internet" }, { "ppc-web", "ppc-web" }, { "ppc-programs", "ppc-programs" }, { "ppc-benchmark", "ppc-bench" }, { "ppc-kernel-", "computer" } };
 static gboolean on_seen(gpointer l) { GtkWidget *r = gtk_widget_get_ancestor(l, GTK_TYPE_SCROLLED_WINDOW), *h = gtk_widget_get_parent(gtk_widget_get_parent(l)); GtkAllocation a; if (r) { gtk_widget_get_allocation(h, &a); gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(r)), a.y); } g_object_unref(l); return FALSE; }
 static void on_all(GtkToggleButton *b, gpointer l) { gboolean on = gtk_toggle_button_get_active(b); gtk_label_set_lines(GTK_LABEL(l), on ? -1 : 1); gtk_label_set_ellipsize(GTK_LABEL(l), on ? PANGO_ELLIPSIZE_NONE : PANGO_ELLIPSIZE_END); gtk_button_set_label(GTK_BUTTON(b), on ? "Fewer" : "Show all"); if (on) g_timeout_add(60, on_seen, g_object_ref(l)); }
 static void row(const char *icon, const char *text, GPtrArray *names)

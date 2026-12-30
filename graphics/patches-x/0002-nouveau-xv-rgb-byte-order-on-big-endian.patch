@@ -1,0 +1,29 @@
+nouveau's X driver: say which byte order RGB video really has
+
+XVideo's RGB format was announced as LSBFirst everywhere, but on big-endian
+machines the scaled-image object is marked big-endian (see the patch before
+this one) and the card reads each pixel as a big-endian word. A program that
+kept to the announced order got its colours mixed up: white bars were yellow.
+xf86-video-ati 6.14 announces MSBFirst there for its RGB formats (src/radeon_video.c).
+
+--- a/src/nouveau_xv.c
++++ b/src/nouveau_xv.c
+@@ -174,11 +174,17 @@
+ #define NUM_IMAGES_ALL 5
+ 
+ #define FOURCC_RGB 0x0000003
++/* 32 bits a pixel, which the card reads in the machine's own byte order */
++#if X_BYTE_ORDER == X_BIG_ENDIAN
++#define XVIMAGE_RGB_ORDER MSBFirst
++#else
++#define XVIMAGE_RGB_ORDER LSBFirst
++#endif
+ #define XVIMAGE_RGB \
+    { \
+         FOURCC_RGB, \
+         XvRGB, \
+-        LSBFirst, \
++        XVIMAGE_RGB_ORDER, \
+         { 0x03, 0x00, 0x00, 0x00, \
+           0x00,0x00,0x00,0x10,0x80,0x00,0x00,0xAA,0x00,0x38,0x9B,0x71}, \
+         32, \

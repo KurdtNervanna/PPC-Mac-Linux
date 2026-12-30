@@ -22,8 +22,8 @@ hfs() { { true < "$1"; } 2>/dev/null || return 1
 	*) dd if="$1" bs=512 skip=2 count=1 2>/dev/null | dd bs=1 count=2 2>/dev/null | grep -qE '^H[+X]' ;;
 	esac; }
 hfs_modules() { [ -z "$hfs_loaded" ] || return 0; hfs_loaded=1; insmod /lib/nls_utf8.ko && insmod /lib/hfsplus.ko; }
-# A drive on FireWire: only when a few seconds have shown no disc anywhere else
-firewire_modules() { [ -z "$firewire_loaded" ] || return 0; firewire_loaded=1; for m in crc-itu-t firewire-core firewire-ohci firewire-sbp2; do insmod "/lib/$m.ko" || return; done; say "looking on FireWire too"; }
+# A drive on FireWire: only when a few seconds have shown no disc anywhere else. (The G4's kernel has these built in)
+firewire_modules() { [ -z "$firewire_loaded" ] || return 0; firewire_loaded=1; for m in crc-itu-t firewire-core firewire-ohci firewire-sbp2; do [ -e "/lib/$m.ko" ] || continue; insmod "/lib/$m.ko" || return; done; say "looking on FireWire too"; }
 # The system that this kernel came with: the first bytes of its file say when it was made and how big it is
 own() { [ ! -s /system ] || cmp -s -n 96 /system /mnt/cdrom/linux/system.sfs; }
 try_disc() {   # try_disc DEVICE TYPE: mounted, if it is our disc; another one of ours only after half a minute

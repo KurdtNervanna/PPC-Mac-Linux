@@ -35,6 +35,7 @@ If Debian's server doesn't answer, this project's own updates still come through
 | `ppc-styles`, `ppc-icons` | the three looks, and this system's windows, *Update This Mac* among them. The 80,000 icons are apart, because they seldom change |
 | `ppc-webkit`, `ppc-web` | [the browser](../web/README.md): its engine, and the window around it. The engine takes the place of Debian's |
 | `ppc-programs` | [Get Programs](../programs/README.md), with its list |
+| `ppc-benchmark` | [Benchmark](../bench/README.md), how fast this Mac is |
 | `ppc-kernel-VERSION` | one kernel with its modules and start-up archive |
 | `ppc-kernel-g4`, `ppc-kernel-g5` | empty: each needs the newest kernel for its kind of Mac |
 | `ppc-system` | empty: needs all the others, so that a new part comes along by itself |
@@ -69,6 +70,8 @@ In QEMU. No real Mac has been updated yet.
 With a program that only pretended to update, the message at the end of a closed window came up too. The bench (step 4 below) ran with the packages of 0.6.1 and the pretended 0.6.2: all of its 69 checks were all right.
 
 **0.6.2, the Mac's name on the start-up picture,** on 29 December 2026: a G4 and a G5 started with it, the G5 also with 256 colours. Their self-tests were all right, and so were the 69 checks of the bench.
+
+**0.6.3, new kernels, the program Benchmark and a quicker desktop,** on 29 December 2026, with a key made for the test and a list on the same computer: a G4 and a G5 went from 0.6.0 straight to it, in 11 minutes each, and started with the new kernels. The bench was all right in all of its 69 checks, a Mac installed from 0.4.0 among them.
 
 **With the real key and the real address,** on 28 December 2026:
 
@@ -121,7 +124,7 @@ To try it on any Linux PC, set `PPC_UPDATE` to a program that says such lines.
 In the build container, as for [the disc](../README.md#building-it):
 
 1. Raise `version`. A package whose contents didn't change keeps its old number, so nobody fetches it again.
-2. `system/disc.sh parts FOLDER`, then `updates/packages.sh FOLDER PUBLISHED`, where PUBLISHED is a copy of the source that Macs use now. It refuses a changed kernel under an old name: give it a new `CONFIG_LOCALVERSION`.
+2. `system/disc.sh parts FOLDER`, then `updates/packages.sh FOLDER PUBLISHED`, where PUBLISHED is a copy of the source that Macs use now. It refuses a changed kernel under an old name: give the G5's a new `CONFIG_LOCALVERSION`. The G4's is named in `build/g4-kernel.sh`.
 3. `updates/source.sh FOLDER/own NEW` makes and signs the list, with the secret key in the folder that `GNUPGHOME` names. It is not in this repository. `key.pgp` is its public half; the fingerprint is `A162 CDCE A3B3 1BAC B5AF 6988 168F 8842 9EB9 E475`.
 4. `updates/test.sh` tries the update without starting a Mac: a wrong signature, a damaged package, an update broken off in the middle, Debian's files under ours, a Mac from an older disc.
 5. Then the same update on an emulated G4 and G5 that were installed from the last disc.

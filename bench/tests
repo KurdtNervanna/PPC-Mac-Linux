@@ -1,0 +1,20 @@
+# The tests in their order: NAME, GROUP, TITLE, what is counted each second, WHAT it is. The numbers come from ppc-bench-run; "reference" has those that count as 100 points.
+# A group's score is the geometric mean of its tests' points, and the total that of the groups. A test that a chip can't do, or whose result is wrong, doesn't count, for or against it.
+# groups: cpu Processor | all All processors | memory Memory | 2d Windows and letters | 3d 3D graphics
+pack	cpu	Packing	MB	finds repetitions and packs them, as zip does
+sha	cpu	Checksums	MB	SHA-256: sums and shifts of whole numbers
+sort	cpu	Sorting	million numbers	decisions that can't be guessed
+float	cpu	Fractions	million operations	a Fourier transform in double precision
+altivec	cpu	AltiVec	million operations	the vector unit: points in space, and mixing pictures
+all	all	All processors at once	rounds	packing and fractions on every processor
+memory	memory	Reading and writing	MB	big tables, far larger than the caches
+jumps	memory	Jumping about	million places	one place after the other, all over the memory
+areas	2d	Filling areas	million points	areas in one colour
+moved	2d	Moving areas	million points	scrolling
+letters	2d	Letters	thousand letters	text as programs draw it
+layers	2d	See-through pictures	million points	shadows and round corners
+shapes	3d	Shapes and light	million triangles	turning rings, lit by two lamps
+textures	3d	Pictures on surfaces	million points	two pictures on each surface
+glass	3d	See-through surfaces	million points	one behind the other
+carry	3d	Pictures to the chip	MB	how fast they get there
+light	3d	Light on each point	million points	a program of its own for each point (OpenGL 2)

@@ -6,7 +6,8 @@
  * PowerBook's, an iBook's and a Drive Doors Power Mac's by their own drivers; the other G4s' by the Mac itself. This program looks after the rest:
  *
  *   speed   automatic: slow while there is little to do, full speed at once when there is work (Linux's "ondemand"; where the G4's speed driver
- *           refuses that, because each change stops the processor for a moment, done here and seldom). Or "highest", or "reduced".
+ *           refuses that, because each change stops the processor for a moment, done here and seldom). A hand on the mouse or the keyboard is
+ *           enough for full speed: what a click starts is mostly over before the load would show. Or "highest", or "reduced".
  *   warm    a sensor is a few degrees over what the fans aim at: the processor goes to its lowest speed until it has been cool for a minute; if it
  *           then gets warm again within ten, for two minutes the next time, then four, up to half an hour.
  *   warmer  that wasn't enough, or this Mac's speed can't be changed: the programs of the desktop also pause for a part of each second, half of it to
@@ -20,13 +21,17 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <glob.h>
+#include <linux/input.h>
 #include <math.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/inotify.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -185,19 +190,53 @@ static void set_mode(void)
 	/* a look at the load ten times a second; from half of it on, full speed, and that for two seconds at least (a G5's change goes through its power chip) */
 	put(TUNE "/sampling_rate", "100000"); put(TUNE "/up_threshold", "50"); put(TUNE "/sampling_down_factor", "20");
 }
+static bool quick, high = true;
 static void step(void)	/* once a second, on Macs where Linux may not change the speed by itself */
 {
-	static unsigned long long was, idle; static int quiet; static bool high = true; unsigned long long v[8] = { 0 }, all = 0, rest; char b[256]; int i; double busy;
+	static unsigned long long was, idle; static int quiet; unsigned long long v[8] = { 0 }, all = 0, rest; char b[256]; int i; double busy;
 	if (!get("/proc/stat", b, sizeof b) || sscanf(b, "cpu %llu %llu %llu %llu %llu %llu %llu %llu", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6, v + 7) < 5) return;
 	for (i = 0; i < 8; i++) all += v[i];
 	rest = v[3] + v[4]; busy = all > was ? 1 - (double)(rest - idle) / (all - was) : 0; was = all; idle = rest;
-	quiet = busy < .2 ? quiet + 1 : 0;
+	quiet = busy < .2 && !quick ? quiet + 1 : 0;
 	if (busy >= .5 && !high) { high = true; each("scaling_governor", "performance"); } else if (quiet >= 8 && high) { high = false; each("scaling_governor", "powersave"); }
+}
+static void hurry(bool on)	/* full speed for a hand at the Mac */
+{
+	char p[160]; int i; if (on == quick) return;
+	quick = on; if (stepping) { if (on && !high) { high = true; each("scaling_governor", "performance"); } return; }	/* (step() takes it back) */
+	for (i = 0; i < nc; i++) { snprintf(p, sizeof p, "%s/scaling_min_freq", c[i].dir); put(p, "%ld", on ? c[i].max : c[i].min); }
 }
 static void slow(bool on)
 {
 	char p[160]; int i; if (on == slowed) return;
+	if (on) hurry(false);
 	slowed = on; for (i = 0; i < nc; i++) { snprintf(p, sizeof p, "%s/scaling_max_freq", c[i].dir); put(p, "%ld", on ? c[i].min : c[i].max); }
+}
+
+/* ---- the keyboard and the mouse: only that something came from them. What it was is thrown away unread */
+
+static int hand[16], hands, dir = -1;
+static void find_hands(void)
+{
+	glob_t g; size_t i; unsigned long kinds; char b[4096];
+	while (hands) close(hand[--hands]);
+	if (dir < 0) dir = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+	inotify_add_watch(dir, at("/dev/input"), IN_CREATE | IN_DELETE | IN_ATTRIB); while (read(dir, b, sizeof b) > 0) ;
+	if (glob(at("/dev/input/event*"), 0, NULL, &g)) return;
+	for (i = 0; i < g.gl_pathc && hands < 16; i++) {
+		int d = open(g.gl_pathv[i], O_RDONLY | O_NONBLOCK | O_CLOEXEC); if (d < 0) continue;
+		kinds = 0; if (ioctl(d, EVIOCGBIT(0, sizeof kinds), &kinds) < 0 ? !*root : !(kinds & (1UL << EV_REL | 1UL << EV_KEY | 1UL << EV_ABS))) close(d); else hand[hands++] = d;
+	}
+	globfree(&g);
+}
+static bool touched(double seconds)	/* waits so long at most, and says whether there was something */
+{
+	struct pollfd p[17]; char b[4096]; int i; bool some = false;
+	for (i = 0; i < hands; i++) p[i] = (struct pollfd){ hand[i], POLLIN, 0 };
+	p[hands] = (struct pollfd){ dir, POLLIN, 0 }; if (poll(p, hands + 1, (int)(seconds * second)) <= 0) return false;
+	for (i = 0; i < hands; i++) if (p[i].revents & POLLIN) { some = true; while (read(hand[i], b, sizeof b) > 0) ; }
+	for (i = 0; i <= hands; i++) if (p[i].revents & (i < hands ? POLLERR | POLLHUP | POLLNVAL : POLLIN)) { struct timespec t = { 0, 20000000 }; nanosleep(&t, NULL); find_hands(); break; }	/* (one was plugged in or out) */
+	return some;
 }
 static void rest(double seconds) { struct timespec t = { (time_t)(seconds * second / 1000), 0 }; t.tv_nsec = (long)((seconds * second / 1000 - t.tv_sec) * 1e9); nanosleep(&t, NULL); }
 static void wish(void)	/* what ppc-energy has asked for: kept for the next start */
@@ -222,7 +261,7 @@ static void stop(int sig) { over = 1; }
 int main(int argc, char **argv)
 {
 	static const char *const known[] = { "PowerMac7,2", "PowerMac7,3", "PowerMac8,1", "PowerMac8,2", "PowerMac9,1", "PowerMac11,2", "PowerMac12,1", "RackMac3,1" };
-	struct timespec t0, t1; double now = 0, up0 = 0, cool = 0, since = 0, hot = 0, burning = 0, down = -1, next = 0, look = 0, wait = 60, eased = -1e9; double pause = .5; int level = 0, i; char b[96];
+	struct timespec t0, t1; double now = 0, up0 = 0, cool = 0, since = 0, hot = 0, burning = 0, down = -1, next = 0, look = 0, wait = 60, eased = -1e9; double pause = .5; int level = 0, lately = 0, i; char b[96];
 	if (getenv("COOLING_ROOT")) root = getenv("COOLING_ROOT");
 	if (getenv("COOLING_SECOND")) second = atol(getenv("COOLING_SECOND"));
 	put(FREEZE, "0"); if (argc > 1) return strcmp(argv[1], "thaw") != 0;
@@ -231,13 +270,13 @@ int main(int argc, char **argv)
 	if (get("/etc/ppc-speed", b, sizeof b) && (!strcmp(b, "highest") || !strcmp(b, "reduced"))) snprintf(mode, sizeof mode, "%.15s", b);
 	{ int d = open(at(RUN "/speed"), O_WRONLY | O_CREAT | O_TRUNC, 0666); if (d >= 0) { fchmod(d, 0666); dprintf(d, "%s\n", mode); close(d); } }
 	up0 = number("/proc/uptime"); if (isnan(up0)) up0 = 0;
-	find_speeds(); set_mode(); slowed = true; slow(false);
+	find_speeds(); set_mode(); quick = true; hurry(false); slowed = true; slow(false); find_hands();
 	if (nc) say("%s: %ld to %ld MHz, %s%s", model, c[0].min / 1000, c[0].max / 1000, mode, stepping ? " (changed here)" : ""); else say("%s: Linux can't change this Mac's speed", model);
 	clock_gettime(CLOCK_MONOTONIC, &t0);
 	while (!over) {
 		if (now >= next) {	/* every two seconds; each one while something is warm: a processor heats up fast */
 			const struct sensor *worst = NULL; bool dark, near = false, is_warm = false, is_mid = false, is_hot = false, is_calm = true, burns = false;
-			if (now >= look) { int had = ns; scan(); look = now + (ns ? 60 : 10); if (!nc) { find_speeds(); if (nc) set_mode(); } if (ns != had) say("%d sensors, %d fans", ns, nf); }
+			if (now >= look) { int had = ns; scan(); if (!hands) find_hands(); look = now + (ns ? 60 : 10); if (!nc) { find_speeds(); if (nc) set_mode(); } if (ns != had) say("%d sensors, %d fans", ns, nf); }
 			read_all(); *word = 0; dark = blind(up0 + now);
 			for (i = 0; i < ns; i++) {
 				const struct sensor *x = &s[i]; if (!x->warm || x->bad || isnan(x->now)) continue;
@@ -268,7 +307,9 @@ int main(int argc, char **argv)
 			tell(level); next = now + (near || level ? 1 : 2) - .1;
 		}
 		wish(); if (stepping && !slowed && !strcmp(mode, "automatic")) step();
-		if (level == 2) { put(FREEZE, "1"); rest(pause); put(FREEZE, "0"); rest(1 - pause); } else rest(1);
+		if (level == 2) { put(FREEZE, "1"); rest(pause); put(FREEZE, "0"); rest(1 - pause); } else if (!nc || slowed || strcmp(mode, "automatic")) { hurry(false); rest(1); }
+		else if (quick) { rest(1); if (touched(0)) lately = 0; else if (++lately >= 4) hurry(false); }	/* (not a look at each move of the mouse) */
+		else if (touched(1)) { hurry(true); lately = 0; }
 		clock_gettime(CLOCK_MONOTONIC, &t1); now = ((t1.tv_sec - t0.tv_sec) + (t1.tv_nsec - t0.tv_nsec) / 1e9) * 1000 / second;
 	}
 	put(FREEZE, "0"); return 0;	/* (the lowest speed stays, if it was needed: the Mac is on its way down, or this program starts again) */

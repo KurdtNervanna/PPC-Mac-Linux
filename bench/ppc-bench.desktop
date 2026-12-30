@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Benchmark
+GenericName=How fast is this Mac?
+Comment=Measures the processor, the memory and the graphics, and compares them with other Macs
+Exec=ppc-bench
+Icon=ppc-bench
+Terminal=false
+Categories=System;Utility;
+Keywords=speed;score;performance;test;fast;

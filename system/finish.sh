@@ -20,7 +20,7 @@ systemctl -q mask proc-sys-fs-binfmt_misc.automount NetworkManager-wait-online.s
 sed 's/ network.target//' /usr/lib/systemd/system/systemd-user-sessions.service > /etc/systemd/system/systemd-user-sessions.service	# the desktop doesn't wait for the network either
 systemctl -q --global disable filter-chain.service 2> /dev/null || true
 systemctl -q disable apt-daily.timer apt-daily-upgrade.timer man-db.timer dpkg-db-backup.timer e2scrub_all.timer fstrim.timer 2> /dev/null || true
-for u in ppc-splash ppc-splash-poweroff ppc-splash-reboot ppc-hardware ppc-cooling ppc-graphics ppc-test; do systemctl -q is-enabled $u; done	# (their package has done it)
+for u in ppc-splash ppc-splash-poweroff ppc-splash-reboot ppc-hardware ppc-cooling ppc-graphics ppc-warm ppc-test; do systemctl -q is-enabled $u; done	# (their package has done it)
 for i in /usr/share/icons/*/; do [ ! -e $i/index.theme ] || gtk-update-icon-cache -q -f -t $i 2> /dev/null || true; done
 # XFCE's keyboard shortcuts name some programs that aren't here: its own menu, search and file window. Ours instead, else a key only brings an error
 K=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml; sed -i -E 's/value="(xfce4-popup-applicationsmenu|xfce4-appfinder[^"]*|xfdesktop --menu)"/value="xfce4-popup-whiskermenu"/; s/value="thunar"/value="pcmanfm"/; /value="orca"/d' $K

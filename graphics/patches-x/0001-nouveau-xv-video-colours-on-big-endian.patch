@@ -1,0 +1,37 @@
+nouveau's X driver: right video colours on big-endian machines
+
+Video shown by XVideo's blitter adaptor (every chip before the GeForce 8, and
+the only adaptor up to the GeForce4) came out green and purple on a PowerPC:
+brightness was taken for colour and the other way round.
+
+The scaled-image object is marked big-endian there (nouveau's kernel part does
+it for every drawing object, nv04_gr_object_bind), so the card swaps the two
+bytes of each 16 bits it reads. The formats' names hold without that swap; with
+it, V8YB8U8YA8 is UYVY and YB8V8YA8U8 is YUY2.
+
+--- a/src/nv04_xv_blit.c
++++ b/src/nv04_xv_blit.c
+@@ -84,11 +84,23 @@
+ 	case FOURCC_RGB:
+ 		src_format = NV03_SIFM_COLOR_FORMAT_X8R8G8B8;
+ 		break;
++	/* The names are the little-endian ones. On big-endian machines the
++	 * object is marked as such, and the card then swaps each 16 bits it
++	 * reads: brightness and colour change places, and so do the formats.
++	 */
+ 	case FOURCC_UYVY:
++#if X_BYTE_ORDER == X_BIG_ENDIAN
++		src_format = NV03_SIFM_COLOR_FORMAT_V8YB8U8YA8;
++#else
+ 		src_format = NV03_SIFM_COLOR_FORMAT_YB8V8YA8U8;
++#endif
+ 		break;
+ 	default:
++#if X_BYTE_ORDER == X_BIG_ENDIAN
++		src_format = NV03_SIFM_COLOR_FORMAT_YB8V8YA8U8;
++#else
+ 		src_format = NV03_SIFM_COLOR_FORMAT_V8YB8U8YA8;
++#endif
+ 		break;
+ 	}
+ 

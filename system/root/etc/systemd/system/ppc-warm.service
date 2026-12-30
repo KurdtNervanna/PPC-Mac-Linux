@@ -1,0 +1,16 @@
+[Unit]
+Description=The main programs, read ahead
+After=display-manager.service
+ConditionPathExists=/usr/libexec/ppc/warm
+# only an installed system is started with root=; the CD drive of one that runs from the disc is left alone
+ConditionKernelCommandLine=root
+[Service]
+Type=simple
+# the desktop itself comes first
+ExecStartPre=/bin/sleep 20
+ExecStart=/usr/libexec/ppc/warm
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+[Install]
+WantedBy=graphical.target

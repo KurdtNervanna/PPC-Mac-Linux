@@ -39,13 +39,13 @@ A
 put ppc-base $R .; (cd $W/live && find . -type f) | take ppc-base; (cd $W/ppc-update && find . -type f) | take ppc-base; put ppc-base $P usr/bin usr/libexec usr/share/ppc
 mkdir -p $W/ppc-base/usr/share/doc/ppc-base; cp $Y/SOURCES.md $W/ppc-base/usr/share/doc/ppc-base/; grep -v '^#' $Y/packages | tr -s ' \t' '\n' | sort -u > $W/ppc-base/usr/share/ppc/programs
 mkdir -p $W/ppc-icons/usr/share; mv $W/looks/usr/share/icons $W/ppc-icons/usr/share/; mv $W/looks $W/ppc-styles; put ppc-graphics $P usr/lib/powerpc-linux-gnu usr/lib/xorg
-E=usr/lib/powerpc-linux-gnu; put ppc-webkit $F/web/out $(cd $F/web/out && ls -d $E/lib*-4.1.so.0* $E/webkit2gtk-4.1 usr/share/locale); put ppc-web $F/web/browser usr; put ppc-programs $F/programs usr
+E=usr/lib/powerpc-linux-gnu; put ppc-webkit $F/web/out $(cd $F/web/out && ls -d $E/lib*-4.1.so.0* $E/webkit2gtk-4.1 usr/share/locale); put ppc-web $F/web/browser usr; put ppc-programs $F/programs usr; put ppc-benchmark $F/bench usr
 # what our web engine needs of Debian's: the package of every library that its files ask for
 own=$(cd $W/ppc-webkit/$E && ls lib*.so.*); webkit=$(find $W/ppc-webkit $W/ppc-web/usr/bin -type f -exec sh -c 'powerpc-linux-gnu-readelf -d "$1" 2> /dev/null' - {} \; | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | grep -vxF "$own" | while read -r l; do
 	p=$(grep -lE "/$(sed 's/[.+]/\\&/g' <<< "$l")\$" $F/root/var/lib/dpkg/info/*.list | head -n 1); [ -n "$p" ] || { echo "WRONG: no package of the system has $l" >&2; echo MISSING; break; }; basename "$p" .list | sed 's/:.*//'; done | sort -u | paste -sd, | sed 's/,/, /g'); [[ $webkit != *MISSING* ]] || exit 1
 mkdir -p $W/ppc-firmware/usr/{lib/firmware/updates,share/doc/ppc-firmware} $W/ppc-system; cp -r $P/usr/lib/firmware/. $W/ppc-firmware/usr/lib/firmware/updates/; cp -r $Y/firmware-licences $W/ppc-firmware/usr/share/doc/ppc-firmware/licences
 g4=$(ls $P/usr/lib/modules | grep -- -g4) g5=$(cat $G/kout/release); for g in g4 g5; do k=${!g}; n=ppc-kernel-$k; m=$W/$n/usr/lib/modules/$k; put $n $P usr/lib/modules/$k; mkdir -p $W/$n/boot/$k $W/ppc-kernel-$g
-	cp $([ $g = g4 ] && echo $G/iso/boot/vmlinux || echo $G/kout/vmlinux) $W/$n/boot/$k/vmlinux; cp $P/usr/lib/ppc/boot/$g.xz $W/$n/boot/$k/initramfs.xz; grep -qaF "$k" $W/$n/boot/$k/vmlinux || wrong "the kernel isn't $k"
+	cp $([ $g = g4 ] && echo $G/k4/vmlinux || echo $G/kout/vmlinux) $W/$n/boot/$k/vmlinux; cp $P/usr/lib/ppc/boot/$g.xz $W/$n/boot/$k/initramfs.xz; grep -qaF "$k" $W/$n/boot/$k/vmlinux || wrong "the kernel isn't $k"
 	depmod -b $W/$n/usr $k 2> /dev/null; [ -s $m/modules.dep.bin ] && [ $m/modules.dep.bin -nt $W/$n/boot/$k/vmlinux ] || wrong "no new list of modules for $k"; [ ! -e $W/$n/lib ] || wrong "depmod made /lib in $n"; done
 chmod -R u=rwX,go=rX $W; find $W -mindepth 2 -type f \( -path '*/usr/share/applications/*' -o -path '*/usr/share/polkit-1/*' -o -path '*/etc/*' -o -path '*/boot/*/*' -o -name '*.ko' -o -name '*.so*' \) -exec chmod 644 {} +
 chmod 755 $W/*/usr/bin/* $W/*/usr/libexec/ppc/* $W/*/usr/sbin/* $W/*/usr/lib/systemd/system-shutdown/*; chmod 440 $W/live/etc/sudoers.d/90-live

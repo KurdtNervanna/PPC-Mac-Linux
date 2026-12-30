@@ -93,6 +93,8 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 ![Get Programs on an emulated G4](shots/programs-qemu.png)
 
+- **See how fast the Mac is:** *Benchmark* in the menu, since the update 0.6.3, tests the processor, the memory, the windows and the 3D graphics in two to three minutes, and gives points that can be compared from Mac to Mac. [What it measures](bench/README.md)
+
 - **On the disc already:** web browser (*Web*, and the small NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
 - **The packages stay at one date,** 23 December 2026, because Debian's PowerPC edition changes every day and is sometimes broken for some days. [An update](#updating-it) can name a newer date once that one is tested. So security fixes come late: don't use this alpha for anything that matters.
 
@@ -128,7 +130,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
 - **If the power goes off in the middle,** start it again, and it finishes.
 
-What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
 
 **Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new since. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
 
@@ -151,7 +153,7 @@ In QEMU. The first two rows come from the 0.6.0 alpha, on 28 December 2026, with
 | The same, with *safe graphics* | the firmware's picture | yes | all right |
 | G5 on a screen with 256 colours, as a real Mac's firmware leaves it | the firmware's picture; the processor draws 3D | yes | all right |
 | G5 whose firmware makes no picture | the chip's own driver, which makes one | yes | not run |
-| G5 that says it is the iMac of 2005 | keeps the firmware's picture, as it should | yes | not run |
+| G5 that says it is the iMac of 2005 | keeps the firmware's picture; since 0.6.3 [the Radeon's own driver](graphics/README.md) | yes | not run |
 
 The emulated Mac with the GeForce2 MX has no network card. Five of the 0.3.0 alpha's rows come from the disc as it was one line earlier, a line that only counts for *safe graphics* and the second try: *without 3D*, the Rage 128 Pro's own driver, 256 colours, no picture, and the iMac of 2005. The choice was also tested without starting a Mac, against the numbers of all 245 Radeon and 326 GeForce chips that the drivers know.
 
@@ -199,12 +201,17 @@ The emulated Macs took four to seven minutes to the desktop, four or five at onc
 | `SOURCES.md` | what is on the disc, and where its source code is |
 
 - **One set of programs:** Debian's 32-bit PowerPC packages from one dated copy (`system/date`), unchanged but for the graphics drivers. They run on a G5 too.
-- **Three screen drivers from G4 Linux,** for Radeon, GeForce and plain screens. Debian's stay black on a screen that the firmware left with 256 colours, as a real Mac's does.
+- **Three screen drivers from G4 Linux,** for Radeon, GeForce and plain screens. Debian's stay black on a screen that the firmware left with 256 colours, as a real Mac's does. The one for GeForce has [four repairs of our own](graphics/README.md#films-windows-and-pictures).
 - **3D drivers of its own:** Debian's Mesa has none for the older chips, and on a PowerPC it lacks repairs for the GeForce FX. The disc [chooses the right one](graphics/README.md) at every start.
-- **Two kernels:** the G4's is G4 Linux's. The G5's is Linux 7.3.9 with those of G4 Linux's patches that make sense on a G5 and five of our own (`kernel/patches`): four for [the fan control](docs/cooling.md), one for a picture with safe graphics. More on the first two in [the earlier disc's page](docs/installer-disc.md#two-faults-fixed).
+- **Two kernels:** the G4's is G4 Linux's, a newer one (r17) than on its disc. The G5's is Linux 7.3.9 with those of G4 Linux's patches that make sense on a G5 and five of our own (`kernel/patches`): four for [the fan control](docs/cooling.md), one for a picture with safe graphics. A sixth is a newer one of G4 Linux's, for [pictures in a GeForce's memory](graphics/README.md#films-windows-and-pictures). More on the first two in [the earlier disc's page](docs/installer-disc.md#two-faults-fixed).
 - **The start-up picture** is G4 Linux's (`splash/`), with the letters of the Mac it runs on. The *3* and the *5* are drawn with the strokes and corners of G4 Linux's *G*. The kernel tells the program the processor's family, and that picks the letters: 740 to 750GX give G3, 7400 to 7448 give G4, 970 to 970GX give G5. A G3 can't be started yet, so its picture comes from the menu.
 - **The Mac's name stands under the letters** since the update 0.6.2, such as *PowerBook G4* and, smaller, *12-inch, Early 2003*. The firmware gives the model's number, and the installer's list of 46 G4s and G5s (`live/models.txt` and G4 Linux's) has its name. A model that isn't on it shows as *Mac G4* or *Mac G5* with its number. Tried in QEMU on a G4 and a G5, also with 256 colours; the names of all 46 were drawn on a PC. (`live/splash/names.h`)
 - **The letters are the same everywhere:** `ppc-generation` picks them for the login window, the menu and *About This Mac* too.
+- **Quicker answers** since the update 0.6.3:
+  - The processor is at full speed as soon as somebody touches the mouse or the keyboard, and not a moment after the work has begun ([more](docs/cooling.md)).
+  - Buttons and menus change at once, instead of fading for a fifth of a second.
+  - Where no graphics driver runs, windows have no shadows and nothing is see-through, as the processor would have to draw that too (`usr/libexec/ppc/frames`).
+  - On an installed Mac with a hard disk (not with an SSD, which is quick enough), the main programs' files are read into free memory soon after the login window appears, so that a program's first start doesn't wait for the disk (`usr/libexec/ppc/warm`). In QEMU, with the disk slowed down to the pace of an old one, the browser's window came after 25 seconds instead of 137.
 - **From the first second to the desktop:** a small copy of the picture program starts before the system does, and leaves its last picture for the screen server, which would show black otherwise.
 
 ## Building it
@@ -214,8 +221,9 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 | Step | What it does |
 |---|---|
 | `build/fetch.sh`, `tools.sh`, `unpack.sh`, `kernel.sh` | G4 Linux's disc, the tools and the G5's kernel, as for [the earlier disc](docs/installer-disc.md#building-it) |
+| `build/g4-kernel.sh` | the G4's kernel: G4 Linux's newer one, checked against its key |
 | `styles/build.sh` | the three styles and the installer's window, as `looks.tar` |
-| `graphics/amber.sh`, `mesa.sh`, `firmware.sh` | the 3D drivers |
+| `graphics/amber.sh`, `mesa.sh`, `firmware.sh`, `nouveau.sh` | the 3D drivers, and the screen driver for GeForce |
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |

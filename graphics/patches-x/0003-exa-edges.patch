@@ -1,0 +1,248 @@
+GeForce to GeForce4: nothing beyond the edge of a scaled or turned picture
+
+--- a/src/nv10_exa.c
++++ b/src/nv10_exa.c
+@@ -510,11 +510,17 @@ setup_picture(NVPtr pNv, PicturePtr pict, PixmapPtr pixmap, int unit,
+ 		if (!setup_texture(pNv, unit, pict, pixmap))
+ 			return FALSE;
+ 		source = RCSRC_TEX(unit);
+-	} else
+-	if (pict) {
+-		BEGIN_NV04(push, NV10_3D(RC_COLOR(unit)), 1);
+-		PUSH_DATA (push, pict->pSourcePict->solidFill.color);
+-		source = RCSRC_COL(unit);
++	} else {
++		/* Switch the unit off, or it keeps the address of a buffer
++		 * that may have moved since.
++		 */
++		BEGIN_NV04(push, NV10_3D(TEX_ENABLE(unit)), 1);
++		PUSH_DATA (push, 0);
++		if (pict) {
++			BEGIN_NV04(push, NV10_3D(RC_COLOR(unit)), 1);
++			PUSH_DATA (push, pict->pSourcePict->solidFill.color);
++			source = RCSRC_COL(unit);
++		}
+ 	}
+ 
+ 	if (pict && PICT_FORMAT_RGB(pict->format))
+@@ -536,6 +542,19 @@ setup_picture(NVPtr pNv, PicturePtr pict, PixmapPtr pixmap, int unit,
+ 	return TRUE;
+ }
+ 
++#define RCINP_ZERO (NV10_3D_RC_IN_RGB_A_INPUT_ZERO | \
++		    NV10_3D_RC_IN_RGB_B_INPUT_ZERO | \
++		    NV10_3D_RC_IN_RGB_B_MAPPING_UNSIGNED_INVERT)
++
++static void
++set_combiner_inputs(struct nouveau_pushbuf *push, uint32_t alpha, uint32_t rgb)
++{
++	BEGIN_NV04(push, NV10_3D(RC_IN_ALPHA(0)), 1);
++	PUSH_DATA (push, alpha);
++	BEGIN_NV04(push, NV10_3D(RC_IN_RGB(0)), 1);
++	PUSH_DATA (push, rgb);
++}
++
+ Bool
+ NV10EXAPrepareComposite(int op,
+ 			PicturePtr pict_src,
+@@ -566,17 +585,16 @@ NV10EXAPrepareComposite(int op,
+ 		return FALSE;
+ 
+ 	/* configure register combiners */
+-	BEGIN_NV04(push, NV10_3D(RC_IN_ALPHA(0)), 1);
+-	PUSH_DATA (push, sa | ma);
+-	BEGIN_NV04(push, NV10_3D(RC_IN_RGB(0)), 1);
++	pNv->rc_in_alpha = sa | ma;
+ 	if (effective_component_alpha(pict_mask)) {
+ 		if (needs_src_alpha(op))
+-			PUSH_DATA(push, sa | mc);
++			pNv->rc_in_rgb = sa | mc;
+ 		else
+-			PUSH_DATA(push, sc | mc);
++			pNv->rc_in_rgb = sc | mc;
+ 	} else {
+-		PUSH_DATA(push, sc | ma);
++		pNv->rc_in_rgb = sc | ma;
+ 	}
++	set_combiner_inputs(push, pNv->rc_in_alpha, pNv->rc_in_rgb);
+ 
+ 	nouveau_pushbuf_bufctx(push, pNv->bufctx);
+ 	if (nouveau_pushbuf_validate(push)) {
+@@ -586,6 +604,9 @@ NV10EXAPrepareComposite(int op,
+ 
+ 	pNv->pspict = pict_src;
+ 	pNv->pmpict = pict_mask;
++	/* Does a transparent source change the destination? */
++	pNv->empty_src_matters = nv10_pict_op[op].dst == DF(ZERO) ||
++				 nv10_pict_op[op].dst == DF(SRC_ALPHA);
+ 	return TRUE;
+ }
+ 
+@@ -603,6 +624,144 @@ PUSH_VTX2s(struct nouveau_pushbuf *push,
+ 	PUSH_DATAf(push, 0.0);
+ }
+ 
++/* Outside a picture that isn't repeated everything is transparent, but the
++ * card has no border colour and goes on with the picture's edge. Without a
++ * transform EXA never asks for points out there. With one, the area is cut
++ * along the picture's edges here: inside, the texture is drawn; outside,
++ * nothing (or transparent black, if the operation needs it).
++ */
++#define MAX_CORNERS (4 + 2 * 4)
++
++struct corner {
++	float x, y;	/* from the area's upper left corner */
++};
++
++static Bool
++needs_cutting(PicturePtr pict)
++{
++	return pict && pict->pDrawable && pict->transform &&
++	       pict->repeat == RepeatNone;
++}
++
++/* How far a point is inside one of the picture's four edges (< 0: outside) */
++static float
++edge_distance(PicturePtr pict, int edge, int px, int py, struct corner *c)
++{
++	float x = px + c->x, y = py + c->y, v[3];
++	int i;
++
++	for (i = 0; i < 3; i++)
++		v[i] = xFixedToFloat(pict->transform->matrix[i][0]) * x +
++		       xFixedToFloat(pict->transform->matrix[i][1]) * y +
++		       xFixedToFloat(pict->transform->matrix[i][2]);
++
++	switch (edge) {
++	case 0:
++		return v[0];
++	case 1:
++		return v[1];
++	case 2:
++		return pict->pDrawable->width * v[2] - v[0];
++	default:
++		return pict->pDrawable->height * v[2] - v[1];
++	}
++}
++
++/* Splits a convex shape along an edge, returns the number of corners inside */
++static int
++cut_shape(PicturePtr pict, int edge, int px, int py,
++	  struct corner *shape, int n, struct corner *out, int *nout)
++{
++	struct corner in[MAX_CORNERS];
++	int i, nin = 0;
++
++	*nout = 0;
++	for (i = 0; i < n; i++) {
++		struct corner *a = &shape[i], *b = &shape[(i + 1) % n];
++		float da = edge_distance(pict, edge, px, py, a);
++		float db = edge_distance(pict, edge, px, py, b);
++
++		if (da >= 0)
++			in[nin++] = *a;
++		else
++			out[(*nout)++] = *a;
++
++		if ((da < 0) != (db < 0)) {
++			float t = da / (da - db);
++			struct corner c = { a->x + t * (b->x - a->x),
++					    a->y + t * (b->y - a->y) };
++
++			in[nin++] = c;
++			out[(*nout)++] = c;
++		}
++	}
++
++	memcpy(shape, in, nin * sizeof(*in));
++	return nin;
++}
++
++static void
++draw_shape(struct nouveau_pushbuf *push, struct corner *shape, int n,
++	   int sx, int sy, int mx, int my, int dx, int dy)
++{
++	int i;
++
++	BEGIN_NV04(push, NV10_3D(VERTEX_BEGIN_END), 1);
++	PUSH_DATA (push, NV10_3D_VERTEX_BEGIN_END_TRIANGLE_FAN);
++	for (i = 0; i < n; i++) {
++		BEGIN_NV04(push, NV10_3D(VERTEX_TX0_2F_S), 2);
++		PUSH_DATAf(push, sx + shape[i].x);
++		PUSH_DATAf(push, sy + shape[i].y);
++		BEGIN_NV04(push, NV10_3D(VERTEX_TX1_2F_S), 2);
++		PUSH_DATAf(push, mx + shape[i].x);
++		PUSH_DATAf(push, my + shape[i].y);
++		BEGIN_NV04(push, NV10_3D(VERTEX_POS_3F_X), 3);
++		PUSH_DATAf(push, dx + shape[i].x);
++		PUSH_DATAf(push, dy + shape[i].y);
++		PUSH_DATAf(push, 0.0);
++	}
++	BEGIN_NV04(push, NV10_3D(VERTEX_BEGIN_END), 1);
++	PUSH_DATA (push, NV10_3D_VERTEX_BEGIN_END_STOP);
++}
++
++static void
++composite_cut(NVPtr pNv, int sx, int sy, int mx, int my,
++	      int dx, int dy, int w, int h)
++{
++	struct nouveau_pushbuf *push = pNv->pushbuf;
++	struct corner shape[MAX_CORNERS] = { { 0, 0 }, { w, 0 }, { w, h }, { 0, h } };
++	struct corner out[MAX_CORNERS];
++	int unit, edge, n = 4, nout;
++
++	for (unit = 0; unit < 2; unit++) {
++		PicturePtr pict = unit ? pNv->pmpict : pNv->pspict;
++
++		if (!needs_cutting(pict))
++			continue;
++
++		for (edge = 0; edge < 4 && n; edge++) {
++			n = cut_shape(pict, edge, unit ? mx : sx, unit ? my : sy,
++				      shape, n, out, &nout);
++			if (nout < 3 || !pNv->empty_src_matters)
++				continue;
++
++			if (!PUSH_SPACE(push, 16 + MAX_CORNERS * 10))
++				return;
++			/* 0 * (1 - 0), not all zeroes: an emulated card may take
++			 * those for a stage that isn't used.
++			 */
++			set_combiner_inputs(push, RCINP_ZERO, RCINP_ZERO);
++			draw_shape(push, out, nout, sx, sy, mx, my, dx, dy);
++			set_combiner_inputs(push, pNv->rc_in_alpha,
++					    pNv->rc_in_rgb);
++		}
++	}
++
++	if (n < 3 || !PUSH_SPACE(push, 16 + MAX_CORNERS * 10))
++		return;
++	draw_shape(push, shape, n, sx, sy, mx, my, dx, dy);
++}
++
+ void
+ NV10EXAComposite(PixmapPtr pix_dst,
+ 		 int sx, int sy, int mx, int my, int dx, int dy, int w, int h)
+@@ -611,6 +770,11 @@ NV10EXAComposite(PixmapPtr pix_dst,
+ 	NVPtr pNv = NVPTR(pScrn);
+ 	struct nouveau_pushbuf *push = pNv->pushbuf;
+ 
++	if (needs_cutting(pNv->pspict) || needs_cutting(pNv->pmpict)) {
++		composite_cut(pNv, sx, sy, mx, my, dx, dy, w, h);
++		return;
++	}
++
+ 	if (!PUSH_SPACE(push, 64))
+ 		return;
+ 
+--- a/src/nv_type.h
++++ b/src/nv_type.h
+@@ -140,6 +140,8 @@ typedef struct _NVRec {
+ 	/* Acceleration context */
+ 	PixmapPtr pspix, pmpix, pdpix;
+ 	PicturePtr pspict, pmpict;
++	uint32_t rc_in_alpha, rc_in_rgb;
++	Bool empty_src_matters;
+ 	Pixel fg_colour;
+ 
+ 	char *render_node;

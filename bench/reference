@@ -1,0 +1,19 @@
+# What counts as 100 points in each test: round figures, about what a G5 with 2 GHz can do. They never change, or older scores would mean something else.
+mac a G5 with 2 GHz
+pack 100
+sha 60
+sort 10
+float 1000
+altivec 1000
+all 150
+memory 1500
+jumps 3
+areas 800
+moved 700
+letters 200
+layers 300
+shapes 2.5
+textures 200
+glass 250
+carry 25
+light 60

@@ -1,0 +1,4 @@
+Depends: ppc-base, ppc-styles, curl, libgtk-3-0t64, libcairo2, libxrender1, libgl1
+Description: Benchmark, how fast this Mac is
+ Tests the processor, the memory, the windows and the 3D graphics, and gives
+ points that can be compared from Mac to Mac.

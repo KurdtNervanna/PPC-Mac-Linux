@@ -1,0 +1,13 @@
+#!/bin/sh
+# Reads what the desktop's main programs consist of into the memory that is free anyway (ppc-warm.service), so that their first start doesn't wait for a hard disk
+# of 2005. It only reads, as the last in the queue for the disk and the processor, and Linux takes the memory back at once if something else needs it.
+# On a small Mac it reads less: never more than a quarter of what is free. SPDX: GPL-2.0-or-later
+if [ -z "$PPC_WARM" ]; then	# (set for a trial by hand)
+	grep -qw root /proc/cmdline || exit 0	# only an installed system is started with root=. From the disc: a CD drive is better left alone
+	[ "$(lsblk -ndo ROTA "$(findmnt -no SOURCE /)" 2> /dev/null | tr -d ' ')" != 0 ] || exit 0	# an SSD is quick enough without
+fi
+free=$(awk '/^MemAvailable/ {printf "%.0f", $2 * 256}' /proc/meminfo); L=/usr/lib/powerpc-linux-gnu/webkit2gtk-4.1
+# in the order in which somebody is likely to want them; the browser last, as it is the biggest
+for p in /usr/bin/pcmanfm /usr/bin/xfce4-terminal /usr/bin/xfce4-settings-manager /usr/bin/mousepad /usr/bin/ppc-start /usr/bin/ppc-programs /usr/bin/ppc-web $L/WebKitWebProcess $L/WebKitNetworkProcess; do
+	[ ! -e $p ] || { echo $p; ldd $p 2> /dev/null | sed -n 's/.*=> \(\/[^ ]*\) .*/\1/p'; }; done | awk '!seen[$0]++' | xargs stat -Lc '%s %n' |
+	awk -v free="$free" '(n += $1) < free {m = n; print $2} END {printf "%d MB read ahead\n", m / 1048576 > "/dev/stderr"}' | xargs cat > /dev/null

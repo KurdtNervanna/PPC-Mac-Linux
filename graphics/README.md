@@ -17,7 +17,7 @@ The disc looks at the Mac's graphics chip and chooses by itself, on a G4 and on 
 
 Two things the disc does by itself:
 
-- **The iMac G5 with the light sensor (2005, PowerMac8,2) keeps the simple picture** that its firmware makes, because Linux's Radeon driver has no entry for its built-in screen. The last entry of the G5's menu uses the chip's own driver all the same. If that shows a picture, please [say so](https://github.com/KurdtNervanna/PPC-Mac-Linux/issues).
+- **The iMac G5 with the light sensor (2005, PowerMac8,2) uses its Radeon's own driver** since the update 0.6.3. Before that it kept the firmware's simple picture, because Linux's table of Macs has no entry for its built-in screen. The driver finds that screen by itself all the same. From the disc of 0.6.0, take the last entry of the G5's menu.
 - **If the screen server can't start with the chosen driver,** it gets the simplest one on the second try. That can't help when a driver loads but shows nothing.
 
 To see what a Mac got, run `sudo dmesg | grep "ppc: graphics"` and `glxinfo -B` in the terminal, or *Test This Mac*. Please put the result in an [issue](https://github.com/KurdtNervanna/PPC-Mac-Linux/issues), good or bad.
@@ -44,7 +44,26 @@ Mesa, which draws 3D under Linux, dropped the driver for this card in 2022. The 
 | `patches/0003` | red, green, blue and alpha mixed up in ordinary textures; a fix of Mesa's own from 2023, which Amber never got | PowerPC |
 | `patches/0004` | coordinates given as whole numbers shrank to nothing | probably all |
 
-On the emulated card the kernel once wrote 64 lines with `CACHE_ERROR`, when one 3D program ended while another was running. The picture stayed right, and why it happens isn't known.
+The 64 lines with `CACHE_ERROR` that the kernel wrote at times came from the emulated card, not from the driver.
+
+### Films, windows and pictures
+
+Four repairs of our own for the GeForces' screen driver (`patches-x/`), found and tested on 29 December 2026 with an emulated GeForce2 MX. Not tried on a real Mac.
+
+| Patch | What was wrong | Which chips |
+|---|---|---|
+| `patches-x/0001`, `0002` | films came out green and purple where the card enlarges them (XVideo) | GeForce2 to GeForce4 at least, on PowerPC |
+| `patches-x/0003` | scaled or turned pictures ran on past their edge | GeForce 256 to GeForce4 |
+| `patches-x/0004` | the last two points of some small 16-bit pictures were random | up to GeForce 7 |
+
+| Test | Before | With the repairs |
+|---|---|---|
+| Ten test pictures shown as film: five formats, plain and enlarged | 10 wrong | 0 |
+| 268 small drawings by the card, against the processor's | 42 wrong | 0 |
+
+On cards with 32 MB the driver leaves most drawing to the processor, so `0003` and `0004` show less there. The second test had a card with 64 MB.
+
+**The kernel had a fault too,** on every GeForce before the 8: whenever a picture moved into or out of the card's memory, the card wrote a time stamp over four points of some picture. G4 Linux found and repaired it first, and tried it on a real 12-inch PowerBook (its patch 0115). The G4's kernel r17 has it, and the G5's too, as `kernel/patches/0120`. In the emulator, 6 of 48 large pictures were damaged before and none after.
 
 ## Building it
 
@@ -53,9 +72,10 @@ All in the container of [build/](../README.md#building-it):
 | Script | What it makes |
 |---|---|
 | `amber.sh` | `amber/root`: the drivers for the GeForce2 to 4 and the Radeon 7000 to 9200, and Mesa Amber's own GLX library, which stands beside today's Mesa |
+| `nouveau.sh` | `nouveau/root`: the screen driver for the GeForces, with G4 Linux's patches and the four in `patches-x/` |
 | `mesa.sh` | `mesa/root`: today's Mesa, 26.3.3 as in Debian, with G4 Linux's repairs for the GeForce FX and without LLVM, whose code makes every 3D program crash on a 32-bit PowerPC. It takes the place of Debian's files |
 | `firmware.sh` | `firmware/`: what the Radeon X800, X850 and X1900 need, from linux-firmware |
 
 `/usr/libexec/ppc/graphics` chooses among them at every start, and `/usr/libexec/ppc/screen` whether the firmware's picture stays.
 
-The patches are under Mesa's licence (MIT), like the files they change.
+The patches are under the licence of Mesa and of the screen driver (MIT), like the files they change.

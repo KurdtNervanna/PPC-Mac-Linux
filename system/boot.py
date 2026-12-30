@@ -28,7 +28,7 @@ def one(a, secs):
     elif g == "g3" or "ask" not in n and re.search("grub|final|eight|nofb", n): q += ["-boot", "d"]
     else:
         arg = [a for a in re.findall(r"linux \S+ (.*)", open("%s/proj/system/%s.cfg" % (G, g)).read()) if "ppc.install" not in a][0] + " console=ttyS0 console=tty0" + ("" if "ask" in n else " ppc.test=/dev/ttyS0") + " modprobe.blacklist=bochs" + (" systemd.debug_shell=ttyS0 systemd.mask=serial-getty@ttyS0.service" if "ask" in n else "") + (" ppc.install" if "install" in n else "") + (" ppc.steps=" + steps if steps else "")
-        q += ["-kernel", G + ("/iso/boot/vmlinux" if g == "g4" else "/kout/vmlinux"), "-initrd", "%s/%s.xz" % (T, g), "-append", arg]
+        q += ["-kernel", G + ("/k4/vmlinux" if g == "g4" else "/kout/vmlinux"), "-initrd", "%s/%s.xz" % (T, g), "-append", arg]
     p = subprocess.Popen(q, stdout=open(d + "/qemu.out", "w"), stderr=subprocess.STDOUT); t0 = time.time(); done = 0; seen = 0; end = "time is up"
     def hmp(c):
         s = socket.socket(socket.AF_UNIX); s.connect(mon); s.settimeout(5); s.recv(4096); s.sendall((c + "\n").encode()); time.sleep(.5); s.close()

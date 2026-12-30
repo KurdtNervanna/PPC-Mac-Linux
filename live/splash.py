@@ -1,7 +1,7 @@
 # G4 Linux's start-up and shut-down pictures (splash/), with the letters of the Mac that they run on: G3, G4 or G5. splash.py G4SRC OUT
 # writes the changed sources to OUT. The letters are straight edges, made as G4 Linux makes its own (branding/art/make-mark.py), from its
 # mark.svg and from splash/g3.svg and g5.svg here. Place, size, colours and timing are the same on every Mac. The name of G4 Linux's version, which it
-# writes under the letters, is left out (words.h is empty: build/disc.sh).
+# writes under the letters, is left out: words.h is empty (build/disc.sh), or has the Mac's own name (splash/names.h: ../system/disc.sh).
 import importlib.util, os, re, sys
 src, out = sys.argv[1:3]; here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(out, exist_ok=True)
 spec = importlib.util.spec_from_file_location("make_mark", src + "/branding/art/make-mark.py"); mm = importlib.util.module_from_spec(spec); spec.loader.exec_module(mm)
@@ -42,5 +42,5 @@ for a, b in (("	enum { SUB = 8, N = sizeof MARK_EDGES / sizeof MARK_EDGES[0], MA
              ("	uint32_t v = pack(r, g, b);\n	if (bpp == 32)\n", "	if (bpp == 8) {\n		*p = eight(x, y, r, g, b);\n		return;\n	}\n	uint32_t v = pack(r, g, b);\n	if (bpp == 32)\n")):
     assert s.count(a) == 1, a; s = s.replace(a, b)
 assert "MARK_EDGES" not in s; open(out + "/g4-splash.c", "w", encoding="utf-8").write(s)
-for f in (src + "/splash/g4-splash-down.c", src + "/splash/mkwords.c", here + "/splash/eight.h", here + "/splash/render.c"):
+for f in (src + "/splash/g4-splash-down.c", src + "/splash/mkwords.c", here + "/splash/eight.h", here + "/splash/render.c", here + "/splash/names.h", here + "/splash/mkletters.c"):
     s = open(f, encoding="utf-8").read(); assert "MARK_EDGES" not in s; open(out + "/" + os.path.basename(f), "w", encoding="utf-8").write(s)

@@ -74,4 +74,11 @@ sub('	ioctl(tty0, VT_ACTIVATE, vt);\n	ioctl(tty0, VT_WAITACTIVE, vt);\n', """	in
 		ioctl(tty0, VT_WAITACTIVE, vt);
 	}
 """)
+# This Mac's name under the letters, put together at the start (../live/splash/names.h; the first picture, without words, is as it was)
+sub("	double s = (double)H / WORDS_FOR;", "#ifdef WORDS_COMPOSE\n	WORDS_COMPOSE;\n#endif\n	double s = (double)H / WORDS_FOR;")
+sub("static int words_at;            /* of 256 */\n", "static int words_at;            /* of 256 */\n#ifndef WORDS_COME_AT\n#define WORDS_COME_AT (1 / 3.0)\n#endif\n")
+sub("(!words_at && shown < 1 / 3.0)", "(!words_at && shown < WORDS_COME_AT)")
+# (with 256 colours: greys that are among them, instead of a mixture, which makes small letters rough)
+sub("			const unsigned char *c = v & 1 ? SOFT : NAME;\n", "			static const unsigned char name8[3] = {204, 204, 204}, soft8[3] = {153, 153, 153};\n			const unsigned char *c = bpp == 8 ? v & 1 ? soft8 : name8 : v & 1 ? SOFT : NAME;\n")
+sub("	draw_columns(0, LW, LW + 8);\n	if ((f = fopen(", "	draw_columns(0, LW, LW + 8);\n	draw_words(256);\n	if ((f = fopen(")
 s = '#define PLANNED 38\n' + s.replace("g4-splash: ", "ppc-splash: "); open(o + "/g4-splash.c", "w", encoding="utf-8").write(s)

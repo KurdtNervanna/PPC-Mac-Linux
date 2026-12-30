@@ -20,7 +20,9 @@ if [ "$1" = parts ]; then
   ${X}gcc -m32 -mcpu=powerpc -std=gnu99 -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -s -o $P/root/usr/libexec/ppc/cooling $H/cooling.c -lm
   # the pictures with this Mac's letters: G4 Linux's, with each generation's (live/splash.py), following this start system (splash.py)
   python3 -I $L/splash.py g4src $S; python3 -I $H/splash.py $S; i=sys/usr/share/fonts/inter/Inter-Regular.ttf; words() { sed -n "s/^$1 ?= //p" g4src/splash/Makefile; }
-  gcc -std=gnu99 -O2 $(pkg-config --cflags freetype2) -o $S/mkwords $S/mkwords.c $(pkg-config --libs freetype2); : > $S/words.h	# nothing under the letters
+  gcc -std=gnu99 -O2 $(pkg-config --cflags freetype2) -o $S/mkwords $S/mkwords.c $(pkg-config --libs freetype2); 
+  # this Mac's name under the letters: looked up at each start (live/splash/names.h). The first picture, in the kernels' archives, has none (NO_WORDS)
+  gcc -std=gnu99 -O2 $(pkg-config --cflags freetype2) -o $S/mkletters $S/mkletters.c $(pkg-config --libs freetype2); $S/mkletters $i > $S/letters-for-names.h; echo '#include "names.h"' > $S/words.h
   $S/mkwords sys/etc/os-release $i say "$(words SLOW)" "$(words STAYS_ON)" "$(words NO_RESTART)" > $S/down.h
   C="${X}gcc -m32 -mcpu=powerpc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -static -s"
   $C -o $P/root/usr/bin/ppc-splash $S/g4-splash.c -lm; $C -o $P/root/usr/bin/ppc-splash-down $S/g4-splash-down.c -lm; $C -DNO_WORDS -o $S/first $S/g4-splash.c -lm

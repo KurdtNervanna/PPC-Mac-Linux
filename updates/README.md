@@ -68,6 +68,8 @@ In QEMU. No real Mac has been updated yet.
 
 With a program that only pretended to update, the message at the end of a closed window came up too. The bench (step 4 below) ran with the packages of 0.6.1 and the pretended 0.6.2: all of its 69 checks were all right.
 
+**0.6.2, the Mac's name on the start-up picture,** on 29 December 2026: a G4 and a G5 started with it, the G5 also with 256 colours. Their self-tests were all right, and so were the 69 checks of the bench.
+
 **With the real key and the real address,** on 28 December 2026:
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.

@@ -133,7 +133,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
 - **If the power goes off in the middle,** start it again, and it finishes.
 
-What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 and on to 0.6.4 over the internet, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
 
 **Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new since. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
 

@@ -23,14 +23,18 @@ detect() {
 # Plain ASCII, and "<" written as "&lt;": the file is a kind of SGML, and a bare one would swallow the rest. Each start is a word that is made before anything is shown;
 # free-script gives back the memory that this file was read into, before the firmware reads the next one to the same place
 word() { printf ': start-%s " Starting %s..." type cr 100 ms free-script " %s" $boot ;\n' "$1" "$2" "$3"; }
+# A black screen, in the firmware's own words, as Linux's old start-up program yaboot made it on these Macs: otherwise the firmware's light one stays until GRUB clears it.
+# "catch": whatever goes wrong in there, the Mac starts all the same
+black() { printf '%s\n' ': ppc-black " screen" output 0 0 0 0 " color!" stdout @ $call-method h# ff h# ff h# ff d# 15 " color!" stdout @ $call-method d# 15 to foreground-color 0 to background-color " "(0C)" " fb8-write" $find if execute drop else 2drop type then ;' "' ppc-black catch drop"; }
 script() {
 	x= nine=; while read -r k d n t; do case $k in macosx) [ -n "$x" ] || { x=$n; xt=$t; } ;; macos9) [ -n "$nine" ] || nine=$n ;; esac; done
 	printf '%s\n' '<CHRP-BOOT>' '<COMPATIBLE>' 'MacRISC MacRISC3 MacRISC4' '</COMPATIBLE>' '<DESCRIPTION>' Linux '</DESCRIPTION>' '<BOOT-SCRIPT>' ': free-script " release-load-area" $find if load-base swap execute else 2drop then ;'
 	word linux Linux "$1,\\System\\Library\\CoreServices\\grub.elf"; [ -z "$x" ] || word macosx "$xt" "$2:$x,\\\\:tbxi"; [ -z "$nine" ] || word macos9 "Mac OS 9" "$2:$nine,\\\\:tbxi"
-	printf '%s\n' '" screen" output' 'cr cr' '" Linux starts in 3 seconds." type cr'; [ -z "$x" ] || echo "\" Press X for $xt.\" type cr"; [ -z "$nine" ] || echo '" Press 9 for Mac OS 9." type cr'
+	printf '%s\n' '" screen" output'; black; printf '%s\n' 'cr cr' '" Linux starts in 3 seconds." type cr'; [ -z "$x" ] || echo "\" Press X for $xt.\" type cr"; [ -z "$nine" ] || echo '" Press 9 for Mac OS 9." type cr'
 	printf '%s\n' '" Press Return for Linux now, or hold Option as the Mac chimes for every disk." type cr' 'get-msecs d# 3000 +' begin 'key? if' 'key case'; [ -z "$x" ] || printf 'ascii %s of start-macosx endof\n' x X; [ -z "$nine" ] || echo 'ascii 9 of start-macos9 endof'
 	printf '%s\n' 'd# 13 of start-linux endof' endcase then 'dup get-msecs &lt;' until drop start-linux '</BOOT-SCRIPT>' '</CHRP-BOOT>'
 }
 case $1 in --detect) detect "$2" ;; --script) script "$2" "$3" ;;
---plain) printf '%s\n' '<CHRP-BOOT>' '<COMPATIBLE>' 'MacRISC MacRISC3 MacRISC4' '</COMPATIBLE>' '<DESCRIPTION>' Linux '</DESCRIPTION>' '<BOOT-SCRIPT>' 'boot &device;:\System\Library\CoreServices\grub.elf' '</BOOT-SCRIPT>' '</CHRP-BOOT>' ;;
-*) echo "macos --detect DISK | --script BOOT DISK | --plain" >&2; exit 2 ;; esac
+--plain) printf '%s\n' '<CHRP-BOOT>' '<COMPATIBLE>' 'MacRISC MacRISC3 MacRISC4' '</COMPATIBLE>' '<DESCRIPTION>' Linux '</DESCRIPTION>' '<BOOT-SCRIPT>'; black; printf '%s\n' 'boot &device;:\System\Library\CoreServices\grub.elf' '</BOOT-SCRIPT>' '</CHRP-BOOT>' ;;
+--black) black ;;
+*) echo "macos --detect DISK | --script BOOT DISK | --plain | --black" >&2; exit 2 ;; esac

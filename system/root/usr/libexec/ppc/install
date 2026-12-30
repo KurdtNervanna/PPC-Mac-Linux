@@ -12,13 +12,16 @@ LIVE=/run/live/lower CD=/run/live/cdrom T=/mnt/target LOG=/var/log/ppc-install.l
 NEED=8192		# MiB, the least room
 FW_LINE=131072		# MiB: what the firmware of the older G4s can read of a disk
 SYSTEM=40960 HOME_LEAST=8192	# such a disk's share for the system, and what a /home of its own is worth
+MAC_ROOM=4096		# MiB that stay free for Mac OS X, at the least, when its part of the disk is made smaller
 [ "$(id -u)" = 0 ] || { echo "install: only for the administrator (sudo)" >&2; exit 1; }
 exec 3>> "$LOG"; note() { printf '%s %s\n' "$(date +%T)" "$*" >&3; }
 GEN=$(ppc-generation); KR=$(uname -r); MODEL=$({ tr -d '\0' < $DT/model; } 2> /dev/null)
 NAME=$(awk -F'|' -v m="$MODEL" '$1 == m {print $3 ($4 == "" ? "" : ", " $4); exit}' /usr/share/ppc/models.txt 2> /dev/null)
 fail() { note "FAILED: $*"; printf 'ERROR %s\n' "$*${LEFT:+ $LEFT}"; clean; exit 1; }
 clean() { ! mountpoint -q $T || umount -R $T 2>&3 || umount -lR $T 2>&3; }
-progress() { note "$1% $2"; printf 'PROGRESS %s %s\n' "$1" "$2"; }
+progress() {	# (with a Mac partition to be made smaller, that comes between 10 and 35 percent, and the rest moves together)
+	local p=$1; [ "${LAYOUT:-}" != shrink ] || { [ "$p" -le 14 ] && p=$((p * 10 / 14)) || p=$((35 + (p - 15) * 65 / 85)); }; note "$p% $2"; printf 'PROGRESS %s %s\n' "$p" "$2"
+}
 
 # ---- The disks ----
 mib() { echo $(($(blockdev --getsize64 "$1") / 1048576)); }
@@ -63,13 +66,26 @@ map() { LC_ALL=C parted -sm "$1" print 2> /dev/null | awk -F: 'NR == 2 {print $6
 free_space() {	# the largest run of free space, "START END" in MiB, or nothing
 	LC_ALL=C parted -sm "$1" unit MiB print free 2> /dev/null | awk -F: '$5 == "free;" {s = $2; e = $3; sub(/MiB/, "", s); sub(/MiB/, "", e); if (e - s > best) {best = e - s; bs = s; be = e}} END {if (best > 10) printf "%d %d\n", bs + 1, be - 1}'
 }
+free_after() {	# DISK SECTOR: the free space that begins there, "START END" in MiB, or nothing
+	LC_ALL=C parted -sm "$1" unit s print free 2> /dev/null | awk -F: -v at="$2" '$5 == "free;" {s = $2 + 0; e = $3 + 0; if (s <= at && e > at) {printf "%d %d\n", at / 2048 + ((at % 2048) ? 2 : 1), (e + 1) / 2048 - 1; exit}}'
+}
+# A Mac's volume can be made smaller where it is (ppc-shrink), so that there is room beside it
+hfs_parts() { LC_ALL=C parted -sm "$1" unit s print 2> /dev/null | tr -d ';' | awk -F: '$1 ~ /^[0-9]+$/ && $5 ~ /^hfs[+x]$/ {print $1, $2 + 0, $3 + 0}'; }	# NUMBER FIRST LAST (sectors)
+shrink_room() {	# DISK NUMBER FIRST LAST: "SIZE LEAST MOST AFTER" in MiB: how large it is, how small and how large it may become, and what is free behind it; or "no REASON"
+	local look size used after most line; look=$(ppc-shrink --look "$(part_of "$1" "$2")" 2>&3); case $look in "size "*) ;; "no "*) echo "$look"; return ;; *) echo "no It can't be read."; return ;; esac
+	size=$(awk '$1 == "size" {print $2}' <<< "$look") used=$(awk '$1 == "least" {print $2}' <<< "$look"); line=$(free_after "$1" $(($4 + 1))); after=0; [ -z "$line" ] || after=$((${line#* } - $4 / 2048)); [ $after -ge 0 ] || after=0
+	most=$((size + after - NEED - 4)); [ $most -lt $size ] || most=$((size - 1)); if fw_line "$1"; then line=$((FW_LINE - 8 - NEED - $3 / 2048 - 2)); [ $most -le $line ] || most=$line; fi
+	if [ $((used + MAC_ROOM)) -gt $most ]; then echo "no There isn't enough free space on it."; else echo "$size $((used + MAC_ROOM)) $most $after"; fi
+}
 
 # ---- What is here (--probe) ----
 #	machine MODEL NAME		"PowerMac8,1", "iMac G5, 2004"
 #	power yes|no|unknown		on the mains?
 #	need MIB
 #	disk DEVICE BYTES NAME MAP FREE_MIB ID FIT	MAP: parted's word (mac, msdos...); FREE_MIB: the room beside what is there, 0 if it can't be used
-#	home DEVICE erase|free		using the disk so gives /home a partition of its own
+#	home DEVICE erase|free|shrink	using the disk so gives /home a partition of its own
+#	shrink DEVICE NUMBER SIZE LEAST MOST AFTER	this Mac partition can be made smaller: to between LEAST and MOST MiB. AFTER: what is free behind it already
+#	kept DEVICE NUMBER REASON	this one can't
 #	part DEVICE NUMBER START_MIB MIB KIND NAME	KIND: macosx, macos9, mac, linux, free, other
 #	end
 probe() {
@@ -85,6 +101,9 @@ probe_disks() {
 		split=; [ $free = 0 ] || split=$(home_split "$n" $f); [ "$split" != far ] || free=0
 		printf 'disk\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$z" "$m" "${label:-none}" "$free" "$i" "$(fit "$n")"
 		case $(home_split "$n" 1 $((z / 1048576 - 1))) in [0-9]*) printf 'home\t%s\terase\n' "$n" ;; esac; case $split in [0-9]*) printf 'home\t%s\tfree\n' "$n" ;; esac
+		[ "$label" != mac ] || [ "$(fit "$n")" != ok ] || while read -r num s e; do [ -n "$num" ] || continue; rest=$(shrink_room "$n" "$num" "$s" "$e")
+			case $rest in no\ *) printf 'kept\t%s\t%s\t%s\n' "$n" "$num" "${rest#no }" ;; *) printf 'shrink\t%s\t%s\t%s\n' "$n" "$num" "${rest// /$'\t'}"
+				set -- $rest; case $(home_split "$n" $((s / 2048 + $2)) $((s / 2048 + $1 + $4))) in [0-9]*) printf 'home\t%s\tshrink\n' "$n" ;; esac ;; esac; done <<< "$(hfs_parts "$n")"
 		found=$(/usr/libexec/ppc/macos --detect "$n")
 		LC_ALL=C parted -sm "$n" unit MiB print free 2> /dev/null | sed -n '3,$p' | tr -d ';' | while IFS=: read -r num s e size fs name flags; do
 			s=${s%MiB}; size=${size%MiB}; s=${s%.*}; size=${size%.*}; [ "${size:-0}" -ge 64 ] || continue; kind=other
@@ -97,14 +116,15 @@ probe_disks() {
 }
 
 # ---- The answers ----
-#	DISK= LAYOUT=erase|free CONFIRM=LAYOUT DISK ID	(the ID is --probe's: a name alone can become another disk's)
+#	SHRINK=NUMBER MIB		with LAYOUT=shrink: this Mac partition is made so large, and Linux gets what comes free behind it
+#	DISK= LAYOUT=erase|free|shrink CONFIRM=LAYOUT DISK ID	(the ID is --probe's: a name alone can become another disk's)
 #	FULLNAME= USERNAME= PASSWORD= HOST= KEYBOARD=LAYOUT:VARIANT TIMEZONE= STYLE=linux|mac|windows MODE=light|dark
 declare -A A=(); a() { printf %s "${A[$1]:-}"; }
-read_answers() { local l; while IFS= read -r l || [ -n "$l" ]; do case ${l%%=*} in DISK|LAYOUT|CONFIRM|FULLNAME|USERNAME|PASSWORD|HOST|KEYBOARD|TIMEZONE|STYLE|MODE) A[${l%%=*}]=${l#*=} ;; esac; done; }	# (a value is only ever a value: never run)
+read_answers() { local l; while IFS= read -r l || [ -n "$l" ]; do case ${l%%=*} in DISK|LAYOUT|SHRINK|CONFIRM|FULLNAME|USERNAME|PASSWORD|HOST|KEYBOARD|TIMEZONE|STYLE|MODE) A[${l%%=*}]=${l#*=} ;; esac; done; }	# (a value is only ever a value: never run)
 check_answers() {
 	local n m i f k; DISK=$(a DISK) LAYOUT=$(a LAYOUT) DISK_ID=; while IFS=$'\t' read -r n m i; do [ "$n" != "$DISK" ] || DISK_ID=$i; done < <(disks); [ -n "$DISK_ID" ] || fail "There is no disk ${DISK:-(none chosen)} to install to."
 	case $(fit "$DISK") in small) fail "$DISK is too small: a little more than $((NEED / 1024)) GB are needed." ;; big) fail "$DISK is bigger than 2 TB, more than these Macs can start from." ;; outside) fail "This Mac couldn't start from $DISK: one of its own disks is needed, not one on USB, FireWire or a SCSI card." ;; esac
-	case $LAYOUT in erase) ;; free) [ "$(map "$DISK")" = mac ] || fail "$DISK has no Mac partition map, so there is no free space beside Mac OS X to use."
+	case $LAYOUT in erase) ;; shrink) check_shrink ;; free) [ "$(map "$DISK")" = mac ] || fail "$DISK has no Mac partition map, so there is no free space beside Mac OS X to use."
 		f=$(free_space "$DISK"); [ -n "$f" ] && [ $((${f#* } - ${f% *})) -ge $NEED ] || fail "$DISK has less than $((NEED / 1024)) GB of free space in one piece."; [ "$(home_split "$DISK" $f)" != far ] || fail "$FAR" ;; *) fail "No way of using $DISK was chosen." ;; esac
 	[ "$(a CONFIRM)" = "$LAYOUT $DISK $DISK_ID" ] || fail "Nothing was changed: the installer wasn't told to go ahead with this disk."
 	USERNAME=$(a USERNAME) FULLNAME=$(a FULLNAME | tr -d ':,\n') PASSWORD=$(a PASSWORD) HOST=$(a HOST); [[ $USERNAME =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && ! grep -q "^$USERNAME:" <(grep -v '^live:' $LIVE/etc/passwd) && [ "$USERNAME" != live ] || fail "\"$USERNAME\" can't be a login name."
@@ -113,6 +133,13 @@ check_answers() {
 	ZONE=$(a TIMEZONE); [[ ${ZONE:=Etc/UTC} =~ ^[A-Za-z0-9_+/-]+$ ]] && [ -f "/usr/share/zoneinfo/$ZONE" ] || fail "There is no time zone called $ZONE."
 	STYLE=$(a STYLE) MODE=$(a MODE); case ${STYLE:=linux}-${MODE:=light} in linux-light|linux-dark|mac-light|mac-dark|windows-light|windows-dark) ;; *) fail "There is no style called $STYLE $MODE." ;; esac
 	for k in "$CD/boot/$GEN/vmlinux" "$LIVE/boot/$KR/initramfs.xz" "$B/grub.elf" "$B/grub/linux.mod" "$LIVE/usr/lib/modules/$KR/modules.dep"; do [ -s "$k" ] || fail "This disc isn't complete: ${k##*/} is missing."; done
+}
+
+check_shrink() {
+	local n s e k r; [ "$(map "$DISK")" = mac ] || fail "$DISK has no Mac partition map."; [[ $(a SHRINK) =~ ^([0-9]{1,3})\ ([0-9]{1,8})$ ]] || fail "It wasn't said how large the Mac partition should be."; SHRINK=${BASH_REMATCH[1]} KEEP=${BASH_REMATCH[2]} FIRST=
+	while read -r n s e; do [ "$n" != "$SHRINK" ] || { FIRST=$s; k=$e; }; done <<< "$(hfs_parts "$DISK")"; [ -n "$FIRST" ] || fail "Partition $SHRINK isn't one of Mac OS X's."
+	r=$(shrink_room "$DISK" "$SHRINK" "$FIRST" "$k"); case $r in no\ *) fail "The Mac partition can't be made smaller. ${r#no }" ;; esac; set -- $r; [ "$KEEP" -ge "$2" ] && [ "$KEEP" -le "$3" ] || fail "The Mac partition can become $2 to $3 MiB large, not $KEEP."
+	for k in $SYS/class/power_supply/*; do [ "$(cat "$k/type" 2> /dev/null)" = Mains ] && [ "$(cat "$k/online" 2> /dev/null)" = 0 ] && fail "This Mac runs on its battery. Plug in the power adapter first: Mac OS X's files are about to be moved."; done
 }
 
 # ---- Doing it ----
@@ -125,13 +152,31 @@ starts() { LC_ALL=C parted -sm "$1" unit s print | awk -F: '$1 ~ /^[0-9]+$/ {pri
 new_part() {	# DISK NAME STARTS-BEFORE: the number of the one partition of that name that wasn't there before. Never by its name alone: a disk can hold an older Linux
 	LC_ALL=C parted -sm "$1" unit s print | awk -F: -v name="$2" -v before="${3//$'\n'/ }" 'BEGIN {n = split(before, b, / +/); for (i = 1; i <= n; i++) old[b[i]] = 1} $1 ~ /^[0-9]+$/ && $6 == name && !($2 in old) {c++; num = $1} END {if (c == 1) print num}'
 }
+# Mac OS X's part of the disk, made smaller. Everything is looked at before and after by a second program, hfsprogs' checker, which is Apple's own. The partition itself comes last:
+# whatever goes wrong before that, Mac OS X has all of its files and starts as always
+checked() {	# DEVICE: is all well with the volume? What a run that was cut off left behind (blocks marked as used that are nobody's) is put right by the next one
+	local o r; o=$(fsck.hfsplus -fn "$1" 2>&1); r=$?; printf '%s\n' "$o" >&3; [ $r != 0 ] || return 0
+	! grep -vE '^\*\*|^ *(Executing |The volume name is |Volume bitmap needs minor repair|Invalid volume free block count|\(It should be |Volume header needs minor repair)|^\([0-9]+, [0-9]+\)$|^ *$' <<< "$o" | grep -q . && [ "${2:-}" = before ] && grep -q 'needs minor repair' <<< "$o"
+}
+shrink() {
+	local d w r ok= why= last=-1; d=$(part_of "$DISK" "$SHRINK"); note "shrink: $d to $KEEP MiB"; say() { note "$1% $2"; printf 'PROGRESS %s %s\n' "$1" "$2"; }
+	say 10 "Checking Mac OS X's files"; checked "$d" before || fail "Something is wrong with the list of files on the Mac partition, so it was left alone. Start Mac OS X from its own disc, repair the disk with Disk Utility, and come back."
+	LEFT="Mac OS X has all of its files, and its part of the disk is as large as before."; same_disk; say 12 "Making room beside Mac OS X"
+	while read -r w r; do case $w in PROGRESS) [ "$r" -le $last ] || { last=$r; say $((12 + r * 21 / 100)) "Making room beside Mac OS X"; } ;; DONE) ok=1 ;; ERROR) why=$r ;; *) note "ppc-shrink: $w $r" ;; esac; done < <(ppc-shrink "$d" "$KEEP" 2>&3)
+	[ -n "$ok" ] || fail "The Mac partition couldn't be made smaller. ${why:-The program for it stopped.}"; blockdev --flushbufs "$d" 2>&3; say 33 "Checking Mac OS X's files again"
+	checked "$d" || fail "The Mac partition didn't pass the check afterwards. Repair it with Disk Utility in Mac OS X."
+	# (parted asks before it makes a partition smaller, even with -s: here it was made ready for just that)
+	same_disk; printf 'Yes\n' | LC_ALL=C parted ---pretend-input-tty "$DISK" unit s resizepart "$SHRINK" $((FIRST + KEEP * 2048 - 1))s >&3 2>&1; partprobe "$DISK" >&3 2>&1; udevadm settle -t 20 2> /dev/null
+	[ "$(hfs_parts "$DISK" | awk -v n="$SHRINK" '$1 == n {print $2, $3}')" = "$FIRST $((FIRST + KEEP * 2048 - 1))" ] && [ "$(blockdev --getsize64 "$d")" = $((KEEP * 1048576)) ] || fail "The disk's list of partitions couldn't be changed."
+	LEFT="Mac OS X has all of its files. Its part of the disk is smaller now, and the room beside it is free."; checked "$d" || fail "The Mac partition didn't pass the last check. Repair it with Disk Utility in Mac OS X."; note "shrink: done"
+}
 partition() {
 	local start end n m h= before= split p
 	exec {OPEN}< "$DISK" || fail "$DISK couldn't be opened."; same_disk	# (kept open: an open disk's name can't become another's)
 	for p in $(lsblk -lnpo NAME "$DISK"); do swapoff "$p" 2> /dev/null; while findmnt -n -S "$p" > /dev/null; do umount "$p" 2>&3 || fail "$p is in use. Close the windows that show its files, and try again."; done; done
 	case $LAYOUT in
 	erase) wipefs -aq "$DISK" >&3 2>&1; parted -s "$DISK" mklabel mac >&3 2>&1 || fail "The disk couldn't be given a new partition map."; start=1 end=$(($(mib "$DISK") - 1)) ;;
-	free) read -r start end <<< "$(free_space "$DISK")"; before=$(starts "$DISK") && [ -n "$before" ] || fail "The disk's partitions couldn't be read."; LEFT="Some new, empty partitions may have been left on the disk. Nothing that was there was changed." ;; esac
+	free|shrink) if [ $LAYOUT = free ]; then read -r start end <<< "$(free_space "$DISK")"; else shrink; read -r start end <<< "$(free_after "$DISK" $((FIRST + KEEP * 2048)))"; [ $((${end:-0} - ${start:-0})) -ge $((NEED - 8)) ] || fail "The room beside Mac OS X couldn't be found."; fi; before=$(starts "$DISK") && [ -n "$before" ] || fail "The disk's partitions couldn't be read."; LEFT="Some new, empty partitions may have been left on the disk. ${LEFT:-Nothing that was there was changed.}" ;; esac
 	split=$(home_split "$DISK" "$start" "$end"); [ "$split" != far ] || fail "$FAR"; case $split in only*) end=${split#only } split= ;; esac
 	parted -s -a optimal "$DISK" unit MiB mkpart bootstrap hfs "$start" $((start + 8)) >&3 2>&1 && parted -s -a optimal "$DISK" unit MiB mkpart linux ext4 $((start + 8)) "${split:-$end}" >&3 2>&1 &&
 		{ [ -z "$split" ] || parted -s -a optimal "$DISK" unit MiB mkpart home ext4 "$split" "$end" >&3 2>&1; } || fail "The new partitions couldn't be made."
@@ -152,7 +197,7 @@ copy() {
 	# (the folder under it can't be written to: should /home ever not be mounted, nobody's files land on the system's partition)
 	[ -z "$HOMEPART" ] || { mkdir -p $T/home && { chattr +i $T/home 2>&3 || true; } && mount -o noatime "$HOMEPART" $T/home; } || fail "The partition for everyone's files couldn't be opened."
 	x=(); for o in $LIVE/usr/lib/modules/*; do [ "${o##*/}" = "$KR" ] || x+=(--exclude="/usr/lib/modules/${o##*/}" --exclude="/boot/${o##*/}"); done	# (the other generation's)
-	for o in usr/bin/ppc-installer usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop home/live etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/lib/ppc/boot usr/share/icons/hicolor/scalable/apps/ppc-installer.svg; do x+=(--exclude="/$o"); done	# (what is only for the disc)
+	for o in usr/bin/ppc-installer usr/bin/ppc-shrink usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop home/live etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/lib/ppc/boot usr/share/icons/hicolor/scalable/apps/ppc-installer.svg; do x+=(--exclude="/$o"); done	# (what is only for the disc)
 	rsync -aHx --numeric-ids --no-inc-recursive --info=progress2 "${x[@]}" $LIVE/ $T/ 2>&3 | while read -r -d $'\r' _ p r; do p=${p%\%}; [[ $p =~ ^[0-9]+$ ]] || continue; : ${t0:=$SECONDS}; if [[ $r =~ to-chk=([0-9]+)/([0-9]+) ]]; then f=$((100 - 100 * BASH_REMATCH[1] / BASH_REMATCH[2])); fi; p=$(((p + f) / 2));	# (half by size, half by number: small files take longer than their size says)
 		[ "$p" -le 99 ] || p=99; [ "$p" -gt $last ] || continue; last=$p
 		[ "$p" -lt 3 ] || printf 'ETA %d\n' $(((SECONDS - t0) * (100 - p) / p)); progress $((18 + p * 70 / 100)) "Copying the system"; done; rc=${PIPESTATUS[0]}; [ "$rc" = 0 ] || fail "Copying the system failed (rsync $rc)."
@@ -222,7 +267,7 @@ case ${1:-} in
 --probe) [ $GEN != g5 ] || modprobe sata_svw 2>&3; probe ;;	# (the disc leaves a G5's own disks alone until somebody opens the installer)
 --boot-device) DISK=$2; boot_device ;;	# (for tests)
 --answers) read_answers; { exec {LOCKED}>> $LOCK; } 2> /dev/null && ! flock -n $LOCKED && { echo "ERROR The installer is already at work."; exit 1; }; [ -d $LIVE/etc ] || fail "This isn't the disc."
-	LEFT= DISK_ID=; note "---- $(date), $MODEL, $GEN, $KR"; trap '' HUP PIPE; check_answers; note "$DISK $LAYOUT, $USERNAME on $HOST, $KEYBOARD, $ZONE, $STYLE $MODE"
-	check_disc; progress 15 "Making room on the disk"; partition; progress 16 "Formatting"; format; progress 18 "Copying the system"; copy; progress 89 "Making your account"; configure; progress 93 "Setting up how this Mac starts"; boot
+	LEFT= DISK_ID= SHRINK=; note "---- $(date), $MODEL, $GEN, $KR"; trap '' HUP PIPE; check_answers; note "$DISK $LAYOUT${SHRINK:+ $SHRINK to $KEEP MiB}, $USERNAME on $HOST, $KEYBOARD, $ZONE, $STYLE $MODE"
+	check_disc; [ $LAYOUT = shrink ] || progress 15 "Making room on the disk"; partition; progress 16 "Formatting"; format; progress 18 "Copying the system"; copy; progress 89 "Making your account"; configure; progress 93 "Setting up how this Mac starts"; boot
 	progress 96 "Finishing"; cp $LOG $T/var/log/ 2> /dev/null; sync; umount -R $T 2>&3 || { sleep 2; umount -R $T 2>&3 || umount -lR $T; }; sync; progress 100 "Done"; echo DONE ;;
 *) sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

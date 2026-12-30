@@ -1,0 +1,20 @@
+uhid: read the whole event type of a 32-bit program
+
+uhid_event_from_user() looks at the type of an event that a 32-bit program writes to a 64-bit
+kernel. It does so with get_user(type, buffer), and buffer points to char: only one byte is read.
+On a little-endian machine that is the lowest byte, so it works. On a big-endian one it is the
+highest, always 0, which is UHID_CREATE: every event is taken for the old kind with a pointer, and
+UHID_CREATE2 ends with -EINVAL. bluetoothd uses it for each keyboard and mouse, so on a G5 none
+could be used, though they could be paired. Seen in an emulator, with BlueZ 5.88.
+---
+--- a/drivers/hid/uhid.c
++++ b/drivers/hid/uhid.c
+@@ -422,7 +422,7 @@
+ 	if (in_compat_syscall()) {
+ 		u32 type;
+ 
+-		if (get_user(type, buffer))
++		if (get_user(type, (const u32 __user *)buffer))
+ 			return -EFAULT;
+ 
+ 		if (type == UHID_CREATE) {

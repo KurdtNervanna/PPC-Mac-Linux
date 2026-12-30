@@ -4,16 +4,16 @@
 #	starting show			what is set: "menu hidden|shown|own|none" and "login NAME|off"
 #	starting menu hidden|shown	hidden: the menu comes only if Shift is held as the Mac starts (live/ppckeys.c asks the firmware)
 #	starting login NAME|off		NAME's desktop comes without a password when the Mac is switched on
-#	starting update			after an update: the menu that an older installer wrote is hidden too, once. One that was changed by hand stays as it is
+#	starting update			after an update: the menu that an older installer wrote is hidden too, once, and one of our own gets what is new in it. One that was changed by hand stays
 # A hidden menu still shows itself for four seconds after each new kernel, until that one has brought the Mac to its desktop once (kernel works).
-set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; B=${PPC_BOOT:-/boot}; M=$B/grub/grub.cfg; L=${PPC_LOGIN:-/etc/lightdm/lightdm.conf.d/70-ppc-login.conf}; K=/usr/share/ppc/ppckeys.mod
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; B=${PPC_BOOT:-/boot}; M=$B/grub/grub.cfg; L=${PPC_LOGIN:-/etc/lightdm/lightdm.conf.d/70-ppc-login.conf}; K=/usr/share/ppc
 fail() { echo "starting: $*" >&2; exit 1; }
 menu() {
 	[ -f "$M" ] || { echo none; return; }; local s; s=$(sed -n 's/^# starting: \(hidden\|shown\) .*/\1/p' "$M" | head -n 1); [ -z "$s" ] || { echo "$s"; return; }
 	if [ "$(grep -c '^set timeout=' "$M")" = 1 ] && grep -q '^set timeout=[24]$' "$M" && grep -q '^# The start-up menu, written by the installer' "$M"; then echo shown; else echo own; fi
 }
 lines() {	# hidden|shown SECONDS
-	echo "# starting: $1 $2 (the window \"Starting Up\" writes the lines from here to \"starting: end\")"; echo "set timeout=$2"
+	echo "# starting: $1 $2 (the window \"Starting Up\" writes the lines from here to \"starting: end\")"; echo 'if [ -e $prefix/powerpc-ieee1275/ppcblack.mod ]; then insmod ppcblack; fi'; echo clear; echo "set timeout=$2"
 	[ "$1" = shown ] || cat <<'G'
 if [ -e /boot/now/works ]; then
 	if [ -e $prefix/powerpc-ieee1275/ppckeys.mod ]; then insmod ppckeys; fi
@@ -25,9 +25,9 @@ G
 	echo "# starting: end"
 }
 set_menu() {
-	local now n; now=$(menu); case $now in none) fail "no start-up menu here" ;; own) fail "the start-up menu was changed by hand, so it stays as it is" ;; esac
+	local now n p; now=$(menu); case $now in none) fail "no start-up menu here" ;; own) fail "the start-up menu was changed by hand, so it stays as it is" ;; esac
 	n=$(sed -n 's/^# starting: [a-z]* \([0-9]*\) .*/\1/p; s/^set timeout=\([24]\)$/\1/p' "$M" | head -n 1); [ -d "$B/grub/powerpc-ieee1275" ] || fail "GRUB's folder is missing"
-	if [ "$1" = hidden ] && ! cmp -s "$K" "$B/grub/powerpc-ieee1275/ppckeys.mod"; then cp "$K" "$B/grub/powerpc-ieee1275/.ppckeys" && mv "$B/grub/powerpc-ieee1275/.ppckeys" "$B/grub/powerpc-ieee1275/ppckeys.mod" || fail "ppckeys.mod couldn't be copied"; fi
+	for p in ppckeys ppcblack; do cmp -s "$K/$p.mod" "$B/grub/powerpc-ieee1275/$p.mod" || { cp "$K/$p.mod" "$B/grub/powerpc-ieee1275/.$p" && mv "$B/grub/powerpc-ieee1275/.$p" "$B/grub/powerpc-ieee1275/$p.mod"; } || fail "$p.mod couldn't be copied"; done
 	lines "$1" "${n:-4}" > "$M.lines" && awk -v f="$M.lines" '
 		function put() {while ((getline l < f) > 0) print l; close(f); done = 1}
 		/^# starting: (hidden|shown) / {put(); skip = 1} !skip && !done && /^set timeout=/ {put(); next} !skip {sub(/ It can be changed by hand: nothing writes it again\.$/, " It can be changed by hand."); print} /^# starting: end/ {skip = 0} END {if (!done || skip) exit 1}' "$M" > "$M.new" && [ -s "$M.new" ] && [ "$(grep -c '^menuentry\|^	*menuentry' "$M.new")" = "$(grep -c '^menuentry\|^	*menuentry' "$M")" ] ||
@@ -41,5 +41,6 @@ show)	echo "menu $(menu)"; echo "login $(login)" ;;
 menu)	case ${2:-} in hidden|shown) set_menu "$2" ;; *) fail "menu hidden or shown?" ;; esac ;;
 login)	[ -d "${L%/*}" ] || fail "no login window here"
 	if [ "${2:-}" = off ]; then rm -f "$L"; else person "${2:-}" || fail "nobody here is called \"${2:-}\""; printf '# Written by the window "Starting Up". This file away: the Mac asks for the password again.\n[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$2" > "$L.new" && chmod 644 "$L.new" && mv "$L.new" "$L" || fail "it couldn't be written"; fi; sync ;;
-update)	[ "$(menu)" = shown ] && ! grep -q '^# starting: ' "$M" || exit 0; set_menu hidden ;;
+update)	now=$(menu); case $now in hidden|shown) ;; *) exit 0 ;; esac
+	if ! grep -q '^# starting: ' "$M"; then set_menu hidden; elif ! grep -q "insmod ppcblack" "$M"; then set_menu "$now"; fi ;;	# (0.6.7: a black screen from there on, live/ppcblack.c)
 *)	sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

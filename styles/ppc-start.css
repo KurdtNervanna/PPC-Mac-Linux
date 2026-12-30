@@ -33,3 +33,6 @@
 #ppc-appearance .lines separator { background-color: alpha(@theme_fg_color, 0.10); min-height: 1px; margin: 0; }
 #ppc-appearance .dim { opacity: 0.68; font-size: 94%; }
 #ppc-appearance .note { margin: 8px 4px 2px 4px; opacity: 0.75; font-size: 94%; }
+/* ppc-bluetooth: the code to type */
+#ppc-appearance .ask { background-color: alpha(@theme_selected_bg_color, 0.12); border: 1px solid alpha(@theme_selected_bg_color, 0.45); border-radius: 8px; padding: 14px; margin-top: 12px; }
+#ppc-appearance .ask .code { font-weight: bold; font-size: 300%; letter-spacing: 6px; }

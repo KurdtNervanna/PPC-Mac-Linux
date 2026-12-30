@@ -1,0 +1,28 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Whether this Mac uses its Bluetooth chip. The window "Bluetooth" (ppc-bluetooth) uses it.
+#	bluetooth show		what there is: "chip none|posing|ready" and "bluetooth on|off"
+#	bluetooth on|off	switches it, now and for each start
+#	bluetooth chip DEVICE	(from udev) a chip that poses as a USB keyboard and mouse has come up
+#	bluetooth settle	after an update: Bluetooth is off, unless somebody uses it already
+# The chips of many Macs start "posing": as a USB keyboard and mouse, which pass on what a keyboard sends that Mac OS X knows. So such a keyboard works at once, also
+# before Linux runs. As a Bluetooth chip it forgets that, and each keyboard has to be paired in Linux. Debian's own rule would switch every such chip over at each start,
+# and somebody without another keyboard couldn't even log in any more. So nothing happens until Bluetooth is switched on, and at a start only if something is paired.
+set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; S=${PPC_SYS:-/sys}; M=${PPC_BLUETOOTH:-/etc/ppc/bluetooth}; P=${PPC_PAIRED:-/var/lib/bluetooth}; T=${PPC_HID2HCI:-/usr/lib/udev/hid2hci}
+fail() { echo "bluetooth: $*" >&2; exit 1; }
+ready() { compgen -G "$S/class/bluetooth/hci*" > /dev/null; }
+posing() { local d; for d in "$S"/bus/usb/devices/*; do case $(cat "$d/idVendor" "$d/idProduct" 2> /dev/null | tr '\n' :) in 05ac:1000:|0a12:1000:|0458:1000:) [ "$(cat "$d/bDeviceClass")" != 00 ] || readlink -f "$d" ;; esac; done; }
+paired() { grep -qsE '^\[(LinkKey|LongTermKey|SlaveLongTermKey|PeripheralLongTermKey)\]' "$P"/*/*/info; }
+turn() { "$T" --method=csr --devpath="${1#"$S"}" > /dev/null 2>&1; }	# (it calls it an error if the chip answers; what counts is what comes)
+case ${1:-} in
+show)	if ready; then echo "chip ready"; elif [ -n "$(posing)" ]; then echo "chip posing"; else echo "chip none"; fi
+	if [ -e "$M" ] && { ready || [ -z "$(posing)" ]; }; then echo "bluetooth on"; else echo "bluetooth off"; fi ;;
+on)	mkdir -p "${M%/*}"; echo "Switched on in the window \"Bluetooth\". This file away: Bluetooth is off from the next start on." > "$M" || fail "it couldn't be written"
+	systemctl -q unmask bluetooth.service; systemctl -q enable bluetooth.service || fail "Bluetooth's program is missing"
+	if ! ready; then for d in $(posing); do turn "$d"; done; for i in $(seq 100); do ready && break; sleep .1; done; fi
+	if ready; then systemctl start bluetooth.service || fail "Bluetooth's program didn't start"; elif [ -n "$(posing)" ]; then rm -f "$M"; systemctl -q disable bluetooth.service; fail "the chip stays a USB keyboard and mouse"; fi; sync ;;
+off)	rm -f "$M"; systemctl -q disable --now bluetooth.service; for h in "$S"/class/bluetooth/hci*; do [ ! -e "$h" ] || hciconfig "${h##*/}" down 2> /dev/null; done; sync ;;
+chip)	[ -e "$M" ] && paired || exit 0; turn "$S${2:?}" ;;
+settle)	if [ ! -e "$M" ]; then if paired; then mkdir -p "${M%/*}"; echo "Bluetooth was in use before there was a switch for it." > "$M"; else systemctl -q disable --now bluetooth.service; fi; fi
+	systemctl -q --global disable mpris-proxy.service ;;	# (keys of headphones for film players: a program for each person that is logged in, which nothing here needs)
+*)	sed -n '3,/^set/p' "$0" | sed -n 's/^# \{0,1\}//p'; exit 2 ;; esac

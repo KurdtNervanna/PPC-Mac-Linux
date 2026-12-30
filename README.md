@@ -16,13 +16,13 @@ The programs come from Debian's PowerPC edition, and tens of thousands more can 
 
 ## Download
 
-**[PPC-Mac-Linux 0.6.0 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.6.0-alpha)**, 690 MB, for a CD-R of 700 MB or a DVD. New in it: [a modern web browser](#on-the-web), mail with colours and tables, and *Get Programs*, a window for finding and installing programs.
+**[PPC-Mac-Linux 0.6.7 alpha](https://github.com/KurdtNervanna/PPC-Mac-Linux/releases/tag/v0.6.7-alpha)**, 708 MB, for a DVD or a CD-R of "700 MB" (it holds 737). New on the disc since the 0.6.0 alpha: the installer can [make Mac OS X's part of the disk smaller](installer/README.md#making-room), [Bluetooth](docs/bluetooth.md) keyboards and mice, [Benchmark](bench/README.md), films with AltiVec, [NTFS](docs/disks.md), a black screen instead of a white one while it starts, and all the other updates until now.
 
-**Installed from the 0.5.0 alpha already?** You don't need the disc: *Update This Mac* in the menu brings all of it, but for [one step for mail](updates/README.md#if-something-goes-wrong).
+**Installed already?** You don't need the disc. *Update This Mac* in the menu brings all of it, but for the installer. From the 0.4.0 alpha or older it takes [three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) first.
 
 **On a G5, don't use *Sleep* with 0.3.0 or older:** it stops the fan control while the Mac stays on.
 
-> **This is an alpha: a version to try out, tested only in an emulator (QEMU), never on a real Mac.** It runs from the disc and leaves the Mac's disks alone unless you install it. Before you do, copy everything you want to keep to another disk. Without installing, what you save is gone when you switch the Mac off, unless you save it to a USB stick.
+> **This is an alpha: a version to try out. Everything here was tested in an emulator (QEMU).** It runs from the disc and leaves the Mac's disks alone unless you install it. Before you do, copy everything you want to keep to another disk. Without installing, what you save is gone when you switch the Mac off, unless you save it to a USB stick.
 
 ## Project status
 
@@ -38,8 +38,9 @@ As of 30 December 2026.
 | [Install on the Mac's disk](#installing-it), alone or beside Mac OS X | works in QEMU | works in QEMU | - |
 | [Updating it](#updating-it), once installed | works in QEMU | works in QEMU | - |
 | [Disks from Windows and older Macs](docs/disks.md), since the update 0.6.6 | works in QEMU | works in QEMU | - |
+| [Bluetooth keyboards and mice](docs/bluetooth.md), since the update 0.6.7 | works in QEMU, with a make-believe chip | works in QEMU, with a make-believe chip | - |
 | [Keeping cool](docs/cooling.md): fans, speed that follows the work, a guard that slows the Mac down in time | works with simulated sensors, **not tried on a real Mac yet** | works with simulated sensors and fans, **not tried on a real Mac yet** | - |
-| Real fans, sound, Wi-Fi, network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
+| Real fans, sound, Wi-Fi, Bluetooth, network and graphics chips | **not tried yet: an emulator doesn't have them** | **not tried yet** | - |
 | [Graphics driver](graphics/README.md) chosen by itself, with 3D | GeForce2 MX: works in an emulator. Other chips: driver on the disc, **not tried yet** | driver on the disc, **not tried yet** | - |
 
 | Next steps | State |
@@ -101,6 +102,8 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 - **Open disks from other computers,** since the update 0.6.6 also Windows' NTFS: to read and to write. HFS+ of a Mac with a "journal" can only be read. [All kinds of disks](docs/disks.md)
 
+- **Keyboards and mice without a cable:** *Bluetooth* in the menu, since the update 0.6.7. It is off at first. If a Bluetooth keyboard already works with this Mac, [read this before you switch it on](docs/bluetooth.md#if-your-keyboard-already-works-without-this).
+
 - **Go straight to the desktop,** without a password, whichever look it has: *Starting Up* in the menu, since the update 0.6.6. It is off at first, because whoever switches the Mac on can then use it.
 
 - **See what draws the screen:** *About This Mac* names the graphics chip, and says whether the chip or the processor draws 3D.
@@ -124,9 +127,9 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 ![The installer on an emulated G5 and G4](shots/installer-qemu.png)
 
-**Never tried on a real Mac, so copy what you want to keep first.** The installer puts the system on the Mac's own disk, on a G4 and a G5 alike. It asks for the place, the disk, a name and password, and the look. The Mac's letters fill with colour as it installs.
+**Copy what you want to keep first:** it was tested in an emulator. The installer puts the system on the Mac's own disk, on a G4 and a G5 alike. It asks for the place, the disk, a name and password, and the look. The Mac's letters fill with colour as it installs.
 
-- **Beside Mac OS X,** in free space of at least 8.6 GB. Mac OS X stays as it is, and a short menu lets you choose at each start.
+- **Beside Mac OS X,** in free space of at least 8.6 GB. If there is none, the installer can [make Mac OS X's part of the disk smaller](installer/README.md#making-room) and keep its files. A short menu lets you choose at each start.
 - **On the whole disk,** which erases it.
 
 Nothing is changed before the last page. What it can't do, and how it works: [installer](installer/README.md).
@@ -135,7 +138,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 
 ![Update This Mac on an emulated G4 and G5, in the middle of a test update](shots/update-qemu.png)
 
-*Update This Mac* in the menu fetches newer versions of the system and its programs. It looks only when you ask it to. The Mac's letters fill with colour as it installs, as on the start-up picture. You can close the window meanwhile: a message says when it is done. The 0.6.0 disc and older ones don't have this window yet: there a terminal opens the first time, and the update brings the window.
+*Update This Mac* in the menu fetches newer versions of the system and its programs. It looks only when you ask it to. The Mac's letters fill with colour as it installs, as on the start-up picture. You can close the window meanwhile: a message says when it is done. A Mac installed from the 0.6.0 disc or an older one doesn't have this window yet: there a terminal opens the first time, and the update brings the window.
 
 - **In a terminal,** `sudo ppc-update` does the same.
 - **Signed:** a list or a package that isn't exactly the one that was signed is refused.
@@ -143,7 +146,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **The start-up menu hides,** since 0.6.6. Hold *Shift* as the Mac starts to see it, or switch it on in *Starting Up*. After a new kernel it shows itself for four seconds, until that kernel has brought the Mac to its desktop once. [More](updates/README.md#the-start-up-menu)
 - **If the power goes off in the middle,** start it again, and it finishes.
 
-What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 and on to 0.6.4 over the internet, both from 0.6.3 to 0.6.5 too, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
+What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 and on to 0.6.4 over the internet, both from 0.6.3 to 0.6.5 and to 0.6.6 too, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.
 
 **Installed from the 0.4.0 alpha or older?** Those discs don't know updates yet. [Three commands](updates/README.md#a-mac-that-was-installed-from-a-disc-before-050) bring them, and with them all that is new since. They also mend a fault of those discs: the system's language wasn't set, because of a wrong link.
 
@@ -151,7 +154,7 @@ How it works, and how updates are made: [updates](updates/README.md).
 
 ## Test results
 
-In QEMU. The first two rows come from the 0.6.0 alpha, on 28 December 2026, with a twin of its file that has a serial console. The next two come from the 0.4.0 alpha and the others from the 0.3.0 alpha, both the day before. The graphics drivers are the same files in all three.
+In QEMU. The first two rows come from the 0.6.7 alpha, on 30 December 2026, with a twin of its file that has a serial console. The next two come from the 0.4.0 alpha and the others from the 0.3.0 alpha, both on 27 December. The graphics drivers are the same files in those two; the update 0.6.3 brought a newer one for GeForce.
 
 | Mac | What it used | Desktop | Self-test |
 |---|---|---|---|
@@ -174,27 +177,31 @@ The self-test checks clearing and copying memory at every size and place, encryp
 
 ### The installer
 
-In QEMU. The last two with discs made on the way to the 0.6.0 alpha, and the one above them with the 0.5.0 alpha, all on 28 December 2026. The two above that on the way to the 0.4.0 alpha; the two above them on the way to 0.3.0, and the two above those with the 0.2.0 alpha, all on 27 December 2026; the others the day before, with discs made on the way to them.
+In QEMU, from 26 to 30 December 2026, the newest first. "Before 0.6.7" is a disc made on the way to that alpha.
 
-| Mac | Disk before | Installed | Starts from its own disk | Self-test there |
-|---|---|---|---|---|
-| G4 | empty | whole disk | yes | all right |
-| G4 | empty, 200 GB: more than an older G4's firmware can read | whole disk, `/home` on a partition of its own | yes | all right |
-| G4 | Mac OS X 10.5 and free space | beside it | yes, and Mac OS X with X | all right |
-| G5 | empty, and once more with that Linux on it | whole disk | yes | the first time, the windows had no frames; mended, and all right the second time |
-| G5 | Mac OS X 10.5 and Linux | whole disk, both deleted | yes | all right |
-| G5 | Mac OS X 10.5 and free space | beside it | yes | all right |
-| G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
-| G5 | empty | whole disk | yes | all right |
-| G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
-| G5 | empty | whole disk | yes | all right |
-| G4 | empty | whole disk | yes | all right |
-| G5 | empty | whole disk | yes | all right |
-| G5 | empty | whole disk | yes | all right |
-| G5 | empty | whole disk | yes | not run; web pages and mail work |
-| G4 | empty | whole disk | yes | all right |
+| Disc | Mac | Disk before | Installed | Starts from its own disk | Self-test there |
+|---|---|---|---|---|---|
+| 0.6.7 | G4 | Mac OS X 10.5 on all of it, and many files at the far end | Mac OS X's part made smaller, and beside it | yes, and Mac OS X from its smaller part | all right |
+| 0.6.7 | G5 | empty | whole disk | yes | all right |
+| before 0.6.7 | G5 | Mac OS X 10.5 on all of it, 26 GB | Mac OS X's part made smaller, and beside it | yes | all right |
+| before 0.6.7 | G4 | Mac OS X 10.5 on all of it, 26 GB | Mac OS X's part made smaller, and beside it | yes | all right |
+| before 0.6.0 | G4 | empty | whole disk | yes | all right |
+| before 0.6.0 | G5 | empty | whole disk | yes | not run; web pages and mail work |
+| 0.5.0 | G5 | empty | whole disk | yes | all right |
+| before 0.4.0 | G5 | empty | whole disk | yes | all right |
+| before 0.4.0 | G4 | empty | whole disk | yes | all right |
+| before 0.3.0 | G5 | empty | whole disk | yes | all right |
+| before 0.3.0 | G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| 0.2.0 | G5 | empty | whole disk | yes | all right |
+| 0.2.0 | G4 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| before 0.2.0 | G5 | Mac OS X 10.5 and free space | beside it | yes | all right |
+| before 0.2.0 | G5 | Mac OS X 10.5 and Linux | whole disk, both deleted | yes | all right |
+| before 0.2.0 | G5 | empty, and once more with that Linux on it | whole disk | yes | the first time, the windows had no frames; mended, and all right the second time |
+| before 0.2.0 | G4 | Mac OS X 10.5 and free space | beside it | yes, and Mac OS X with X | all right |
+| before 0.2.0 | G4 | empty, 200 GB: more than an older G4's firmware can read | whole disk, `/home` on a partition of its own | yes | all right |
+| before 0.2.0 | G4 | empty | whole disk | yes | all right |
 
-Beside Mac OS X, its partition was the same bit for bit after installing, each time. On the G4 it was then started three times from the menu: twice it came to its desktop, once it stood still while starting, and why isn't known. On the G5 it wasn't started.
+Beside Mac OS X, its partition was the same bit for bit after installing, each time, unless it was made smaller. Then every file in it was the same: 212,000 with the 0.6.7 alpha, and 158,000 with the two discs before it. With the first of these discs Mac OS X was started three times from the G4's menu: twice it came to its desktop, once it stood still while starting, and why isn't known.
 
 The disc's own start-up menu led into the installer on both Macs.
 

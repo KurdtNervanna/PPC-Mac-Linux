@@ -7,7 +7,7 @@ xserver-xorg-core xserver-xorg-legacy xserver-xorg-input-libinput xserver-xorg-v
 lightdm lightdm-gtk-greeter xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-notifyd xfce4-taskmanager xfce4-screenshooter xfce4-power-manager xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-docklike-plugin xfce4-appmenu-plugin appmenu-gtk3-module appmenu-registrar xfce-polkit
 pcmanfm gvfs gvfs-backends udisks2 plank xdotool wmctrl hsetroot xdg-utils xdg-user-dirs librsvg2-common libmtp-runtime greybird-gtk-theme elementary-xfce-icon-theme adwaita-icon-theme fonts-dejavu-core fonts-inter fonts-open-sans fonts-droid-fallback fonts-noto-color-emoji
 # network, sound, printer
-network-manager network-manager-applet wpasupplicant b43-fwcutter alsa-utils pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol
+network-manager network-manager-applet wpasupplicant b43-fwcutter bluez alsa-utils pipewire pipewire-pulse pipewire-alsa wireplumber pavucontrol
 # programs
 xfce4-terminal mousepad ristretto galculator netsurf-gtk claws-mail claws-mail-litehtml-viewer abiword gnumeric mpv yt-dlp synaptic xarchiver python3
 # for our web engine and browser (web/)

@@ -178,12 +178,18 @@ static GtkWidget *place_page(void)
 
 /* ---- The disk ---- */
 struct part { int num; double start, mib; char *kind, *name; };
-struct disk { char *dev, *model, *map, *id, *fit; double bytes, room; gboolean home[2]; GPtrArray *parts; };	/* home: a partition of its own for everyone's files, when erased, beside */
+struct disk { char *dev, *model, *map, *id, *fit; double bytes, room; gboolean home[3]; GPtrArray *parts; int part; double full, least, most, after; char *kept; };	/* home: a partition of its own for everyone's files: beside, when erased, beside a smaller Mac partition. part: a Mac partition that can be made smaller, from "full" MiB to between "least" and "most"; "after": what is free behind it. kept: why it can't */
 static GPtrArray *disks; static struct disk *disk; static char *model, *power; static double need = 8192; static gboolean probing; static char *trouble;
 static GtkWidget *disk_pick, *disk_name, *cards[2], *card_title[2], *card_text[2], *disk_note, *parts_note, *again; static int way = -1;	/* 0: beside, 1: erase */
+static double keep; static gboolean dragging;	/* how large the Mac partition stays, if room has to be made */
+#define MAC_ROOM 4096	/* (usr/libexec/ppc/install: what stays free for Mac OS X at the least) */
 static struct part *has(struct disk *d, const char *kind) { guint i; for (i = 0; d && i < d->parts->len; i++) if (g_str_has_prefix(((struct part *)d->parts->pdata[i])->kind, kind)) return d->parts->pdata[i]; return NULL; }
 static struct part *largest(struct disk *d) { guint i; struct part *b = NULL; for (i = 0; d && i < d->parts->len; i++) { struct part *p = d->parts->pdata[i]; if (!strcmp(p->kind, "free") && (!b || p->mib > b->mib)) b = p; } return b; }
-static gboolean can(struct disk *d, int w) { return d && !strcmp(d->fit, "ok") && (w || (!strcmp(d->map, "mac") && d->room >= need)); }
+static gboolean makes_room(struct disk *d) { return d && d->part && d->room < need; }	/* "beside" means that the Mac partition gets smaller */
+static gboolean can(struct disk *d, int w) { return d && !strcmp(d->fit, "ok") && (w || (!strcmp(d->map, "mac") && (d->room >= need || d->part))); }
+static double gets(void) { return disk->full + disk->after - keep; }	/* Linux, in MiB */
+static void share(double linux_mib) { double gb = floor(linux_mib * 1048576 / 1e9 + .5); keep = floor(disk->full + disk->after - gb * 1e9 / 1048576); keep = CLAMP(keep, disk->least, disk->most); }	/* in whole GB */
+static struct part *smaller(struct disk *d) { guint i; for (i = 0; d && i < d->parts->len; i++) if (((struct part *)d->parts->pdata[i])->num == d->part) return d->parts->pdata[i]; return NULL; }
 static void key_dot(cairo_t *c, GtkWidget *w, double *x, double y, const char *what, double bytes, int fill)	/* one entry under the bar: a dot, what it is, how big */
 {
 	char *s = size(bytes); cairo_pattern_t *p; static const double grey[3] = { .62, .42, .30 };
@@ -192,14 +198,15 @@ static void key_dot(cairo_t *c, GtkWidget *w, double *x, double y, const char *w
 }
 static gboolean draw_disk(GtkWidget *w, cairo_t *c, gpointer d)	/* the disk as a bar, and the new Linux growing over its place */
 {
-	double aw = gtk_widget_get_allocated_width(w), bh = 58 * S, x = 0, total = disk ? disk->bytes / 1048576 : 1, lx = 0, lw = 0, kx = 0, ky = bh + 24 * S; guint i; struct part *room = way == 0 ? largest(disk) : NULL; cairo_pattern_t *p; int shown = 0;
+	double aw = gtk_widget_get_allocated_width(w), bh = 58 * S, x = 0, total = disk ? disk->bytes / 1048576 : 1, lx = 0, lw = 0, kx = 0, ky = bh + 24 * S; guint i; gboolean make = way == 0 && makes_room(disk); struct part *room = way == 0 && !make ? largest(disk) : NULL, *cut = make ? smaller(disk) : NULL; cairo_pattern_t *p; int shown = 0;
 	if (!disk) return FALSE;
 	round_box(c, 0, 0, aw, bh, 13 * S); cairo_clip(c); cairo_set_source_rgba(c, 1, 1, 1, .055); cairo_paint(c);
 	for (i = 0; i < disk->parts->len; i++) {
 		struct part *q = disk->parts->pdata[i]; double pw = MAX(q->mib / total * aw, 5 * S); gboolean fr = !strcmp(q->kind, "free"), mac = g_str_has_prefix(q->kind, "mac"); x = q->start / total * aw; if (x + pw > aw) pw = aw - x;
-		if (q == room) { lx = x; lw = pw; }
+		if (q == room) { lx = x; lw = pw; } if (q == cut) { lx = (q->start + keep) / total * aw; lw = MIN(gets() / total * aw, aw - lx); }
 		if (fr) { double z; cairo_save(c); cairo_rectangle(c, x, 0, pw, bh); cairo_clip(c); cairo_set_source_rgba(c, 1, 1, 1, .05); cairo_set_line_width(c, 1.5 * S); for (z = x - bh; z < x + pw; z += 11 * S) { cairo_move_to(c, z, bh); cairo_line_to(c, z + bh, 0); } cairo_stroke(c); cairo_restore(c); }
 		else { double g = mac ? .62 : .42; p = cairo_pattern_create_linear(0, 0, 0, bh); cairo_pattern_add_color_stop_rgb(p, 0, g + .08, g + .10, g + .14); cairo_pattern_add_color_stop_rgb(p, 1, g - .10, g - .08, g - .03); cairo_set_source(c, p); cairo_rectangle(c, x, 0, MAX(pw - 2 * S, 2), bh); cairo_fill(c); cairo_pattern_destroy(p); }
+		if (q == cut) { double u = (disk->least - MAC_ROOM) / total * aw; cairo_set_source_rgba(c, .08, .09, .12, .45); cairo_rectangle(c, x + u, 0, MAX(pw - u - 2 * S, 0), bh); cairo_fill(c); }	/* what is free in it is darker */
 	}
 	if (way == 1) { lx = 0; lw = aw; }
 	if (way >= 0 && lw > 0) {
@@ -207,9 +214,15 @@ static gboolean draw_disk(GtkWidget *w, cairo_t *c, gpointer d)	/* the disk as a
 		tw = text(c, w, 0, -1, 17, TRUE, 1, "Linux"); if (tw + 30 * S < lw && v[GROW].now > .6) text(c, w, lx + (lw - tw) / 2, bh / 2, 17, TRUE, 1, "Linux");
 	}
 	cairo_reset_clip(c);
+	if (cut && w == bars[0]) {	/* the line between the two, to be taken hold of */
+		double h = gtk_widget_has_focus(w) ? bh : bh * .56, t = 6 * S; round_box(c, lx - t / 2 - 2 * S, (bh - h) / 2 - 2 * S, t + 4 * S, h + 4 * S, t / 2 + 2 * S); cairo_set_source_rgba(c, .06, .07, .10, .75); cairo_fill(c);
+		round_box(c, lx - t / 2, (bh - h) / 2, t, h, t / 2); cairo_set_source_rgb(c, 1, 1, 1); cairo_fill(c);
+		for (i = 0; i < 2; i++) { double z = i ? 1 : -1, ax = lx + z * 11 * S; cairo_set_line_width(c, 2.2 * S); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); cairo_set_line_join(c, CAIRO_LINE_JOIN_ROUND); cairo_move_to(c, ax, bh / 2 - 5 * S); cairo_line_to(c, ax + z * 5 * S, bh / 2); cairo_line_to(c, ax, bh / 2 + 5 * S); cairo_set_source_rgba(c, 1, 1, 1, .95); cairo_stroke(c); }
+	}
 	if (way == 1) { key_dot(c, w, &kx, ky, "Linux", disk->bytes, 3); return FALSE; }
 	for (i = 0; i < disk->parts->len && shown < 4; i++) {
 		struct part *q = disk->parts->pdata[i]; gboolean mac = g_str_has_prefix(q->kind, "mac"); const char *n = q == room ? "Linux" : !strcmp(q->kind, "free") ? "Free" : !strcmp(q->kind, "linux") ? "Another Linux" : *q->name ? q->name : mac ? "Mac disk" : "Other";
+		if (q == cut) { key_dot(c, w, &kx, ky, n, keep * 1048576, 0); key_dot(c, w, &kx, ky, "Linux", gets() * 1048576, 3); shown += 2; continue; } if (cut && !strcmp(q->kind, "free") && q->start > cut->start && q->start < cut->start + cut->mib + 16) continue;	/* (that is Linux's now) */
 		if ((q == room || q->mib > total * .01) && kx < aw - 150 * S) { key_dot(c, w, &kx, ky, n, q->mib * 1048576, q == room ? 3 : !strcmp(q->kind, "free") ? 2 : mac ? 0 : 1); shown++; }
 	}
 	return FALSE;
@@ -220,17 +233,29 @@ static void show_way(void)
 {
 	char *s = NULL; struct part *mac = has(disk, "macosx"); class(disk_note, "warn", way == 1 && disk && disk->parts->len);
 	if (disk && way == 1 && mac) s = g_strdup_printf("%s and every file on this disk will be deleted.", mac->name); else if (disk && way == 1 && has(disk, "mac")) s = g_strdup("Every file on this disk will be deleted."); else if (disk && way == 1 && (has(disk, "linux") || has(disk, "other"))) s = g_strdup("Everything on this disk will be deleted.");
+	else if (way == 0 && makes_room(disk)) {
+		char *l = size(gets() * 1048576), *f = size((keep - disk->least + MAC_ROOM) * 1048576), *t = g_strdup_printf("Linux gets %s of its free space. Drag the line to change that.", l); struct part *q = smaller(disk);
+		gtk_label_set_text(GTK_LABEL(card_text[0]), t); s = g_strdup_printf("%s keeps all of its files and %s of free space. Its files are moved closer together for that: have a copy of anything you can't lose.", q && *q->name ? q->name : "The Mac's part", f); g_free(l); g_free(f); g_free(t); }
 	else if (way == 0 && mac) s = g_strdup_printf("%s stays as it is. Each time the Mac starts, you can choose.", mac->name); else if (way == 0) s = g_strdup("What is on the disk stays as it is.");
-	gtk_label_set_text(GTK_LABEL(parts_note), disk && way >= 0 && disk->home[way == 1] ? "Linux gets two parts here, one for the system and the rest for your files: this Mac can start only from a disk's first 128 GB." : "");
+	gtk_label_set_text(GTK_LABEL(parts_note), disk && way >= 0 && disk->home[way == 1 ? 1 : makes_room(disk) ? 2 : 0] ? "Linux gets two parts here, one for the system and the rest for your files: this Mac can start only from a disk's first 128 GB." : "");
 	gtk_label_set_text(GTK_LABEL(disk_note), s ? s : ""); g_free(s); gtk_widget_queue_draw(bars[0]); if (page == DISK) gtk_widget_set_sensitive(next, way >= 0);
+}
+static gboolean bar_event(GtkWidget *w, GdkEvent *e, gpointer d)	/* the line in the bar: dragged, or moved with the arrow keys */
+{
+	double aw = gtk_widget_get_allocated_width(w), x, y; struct part *q; if (way != 0 || !makes_room(disk) || !(q = smaller(disk))) { dragging = FALSE; return FALSE; }
+	if (e->type == GDK_KEY_PRESS) { double g = 1e9 / 1048576 * (e->key.state & GDK_SHIFT_MASK ? 10 : 1); if (e->key.keyval == GDK_KEY_Left) share(gets() + g); else if (e->key.keyval == GDK_KEY_Right) share(gets() - g); else return FALSE; show_way(); return TRUE; }
+	if (e->type == GDK_FOCUS_CHANGE) { gtk_widget_queue_draw(w); return FALSE; } if (e->type == GDK_BUTTON_RELEASE) { dragging = FALSE; return TRUE; } if (!gdk_event_get_coords(e, &x, &y)) return FALSE;
+	if (e->type == GDK_BUTTON_PRESS) { if (y > 62 * S || x < q->start / (disk->bytes / 1048576) * aw || x > (q->start + disk->full + disk->after) / (disk->bytes / 1048576) * aw) return FALSE; gtk_widget_grab_focus(w); dragging = TRUE; }
+	if (dragging) { v[GROW].now = v[GROW].to = 1; share(disk->full + disk->after - (x / aw * disk->bytes / 1048576 - q->start)); show_way(); return TRUE; }
+	{ static GdkCursor *c; if (!c) c = gdk_cursor_new_from_name(gtk_widget_get_display(w), "ew-resize"); gdk_window_set_cursor(gtk_widget_get_window(w), y < 62 * S && fabs(x - (q->start + keep) / (disk->bytes / 1048576) * aw) < 22 * S ? c : NULL); } return FALSE;
 }
 static void choose_disk(struct disk *d)
 {
-	int i; char *s, *t; struct part *mac = has(d, "macosx"); disk = d; way = -1; setting = TRUE;
+	int i; char *s, *t; struct part *mac = has(d, "macosx"); disk = d; way = -1; setting = TRUE; gtk_widget_set_can_focus(bars[0], makes_room(d)); if (makes_room(d)) { double all = d->full + d->after - d->least; share(CLAMP(all / 2, need, all)); }
 	t = d ? size(d->bytes) : NULL; s = d ? g_strdup_printf("%s, %s", d->model, t) : g_strdup(probing ? "Looking at the disks…" : trouble ? trouble : "No disk was found in this Mac."); gtk_label_set_text(GTK_LABEL(disk_name), s); g_free(s); g_free(t);
 	gtk_label_set_text(GTK_LABEL(card_title[1]), !d || has(d, "mac") || has(d, "linux") || has(d, "other") ? "Erase the whole disk" : "Use the whole disk"); gtk_label_set_text(GTK_LABEL(card_title[0]), mac ? "Beside Mac OS X" : d && has(d, "mac") ? "Beside the Mac's files" : "In the free space");
 	t = d ? size(d->room * 1048576) : NULL; gtk_label_set_text(GTK_LABEL(card_text[1]), !d ? "" : !strcmp(d->fit, "ok") ? "Linux gets all of it." : !strcmp(d->fit, "small") ? "This disk is too small." : !strcmp(d->fit, "big") ? "This disk is bigger than 2 TB, more than this Mac can start from." : "This Mac can't start Linux from a disk that is connected like this. One of its own disks is needed.");
-	s = !d ? g_strdup("") : can(d, 0) ? g_strdup_printf("Linux gets the %s that are free.", t) : strcmp(d->fit, "ok") ? g_strdup("") : mac || has(d, "mac") ? g_strdup_printf("Not enough free space: make a Mac partition smaller first, by at least %.0f GB.", need * 1048576 / 1e9 + .5) : g_strdup(has(d, "linux") || has(d, "other") ? "There isn't enough free space on this disk." : "The disk is empty."); gtk_label_set_text(GTK_LABEL(card_text[0]), s); g_free(s); g_free(t);
+	s = !d || (can(d, 0) && makes_room(d)) ? g_strdup(d ? "Its part of the disk gets smaller, and keeps all of its files." : "") : can(d, 0) ? g_strdup_printf("Linux gets the %s that are free.", t) : strcmp(d->fit, "ok") ? g_strdup("") : mac || has(d, "mac") ? d->kept && !strstr(d->kept, "enough free") ? g_strdup(d->kept) : g_strdup_printf("Not enough free space: Linux needs %.0f GB of it, or %.0f GB inside the Mac's part of the disk.", ceil(need * 1048576 / 1e9), ceil((need + MAC_ROOM) * 1048576 / 1e9)) : g_strdup(has(d, "linux") || has(d, "other") ? "There isn't enough free space on this disk." : "The disk is empty."); gtk_label_set_text(GTK_LABEL(card_text[0]), s); g_free(s); g_free(t);
 	for (i = 0; i < 2; i++) { gtk_widget_set_sensitive(cards[i], can(d, i)); gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(cards[i]), FALSE); }
 	setting = FALSE; v[GROW].now = v[GROW].to = 0; gtk_widget_set_visible(again, !probing);
 	if (can(d, 0)) gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(cards[0]), TRUE); else if (can(d, 1) && !has(d, "mac") && !has(d, "linux") && !has(d, "other")) gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(cards[1]), TRUE);	/* (what deletes nothing is chosen already; erasing never is, unless there's nothing to erase) */
@@ -250,7 +275,9 @@ static void probed(GObject *o, GAsyncResult *r, gpointer d)
 		char **f = g_strsplit(l[i], "\t", -1); int k = g_strv_length(f); struct disk *q = NULL; if (k > 1) for (n = 0; n < disks->len; n++) if (!strcmp(((struct disk *)disks->pdata[n])->dev, f[1])) q = disks->pdata[n];
 		if (k >= 3 && !strcmp(f[0], "machine")) { g_free(model); model = g_strdup(f[2]); } else if (k >= 2 && !strcmp(f[0], "power")) { g_free(power); power = g_strdup(f[1]); } else if (k >= 2 && !strcmp(f[0], "need")) need = atof(f[1]);
 		else if (k >= 8 && !strcmp(f[0], "disk")) { q = g_new0(struct disk, 1); q->dev = f[1]; q->bytes = g_ascii_strtod(f[2], NULL); q->model = f[3]; q->map = f[4]; q->room = g_ascii_strtod(f[5], NULL); q->id = f[6]; q->fit = f[7]; q->parts = g_ptr_array_new(); g_ptr_array_add(disks, q); }
-		else if (k >= 3 && q && !strcmp(f[0], "home")) q->home[!strcmp(f[2], "erase")] = TRUE;
+		else if (k >= 3 && q && !strcmp(f[0], "home")) q->home[!strcmp(f[2], "erase") ? 1 : !strcmp(f[2], "shrink") ? 2 : 0] = TRUE;
+		else if (k >= 7 && q && !strcmp(f[0], "shrink")) { double z = g_ascii_strtod(f[3], NULL), l = g_ascii_strtod(f[4], NULL), a = g_ascii_strtod(f[6], NULL); if (!q->part || z + a - l > q->full + q->after - q->least) { q->part = atoi(f[2]); q->full = z; q->least = l; q->most = g_ascii_strtod(f[5], NULL); q->after = a; } }	/* (of several the one with the most room) */
+		else if (k >= 4 && q && !strcmp(f[0], "kept")) q->kept = f[3];
 		else if (k >= 7 && q && !strcmp(f[0], "part")) { struct part *p = g_new0(struct part, 1); p->num = atoi(f[2]); p->start = g_ascii_strtod(f[3], NULL); p->mib = g_ascii_strtod(f[4], NULL); p->kind = f[5]; p->name = f[6]; g_ptr_array_add(q->parts, p); }
 	}
 	c = gtk_container_get_children(GTK_CONTAINER(disk_pick)); for (k = c; k; k = k->next) gtk_widget_destroy(k->data); g_list_free(c);
@@ -273,7 +300,7 @@ static GtkWidget *disk_page(void)
 {
 	GtkWidget *b = vbox(), *h; int i; add(b, label("Where should Linux go?", "title", 0), 0); add(b, label("Nothing is changed until the last step.", "sub", 0), 8); disk_pick = hbox(8); add(b, disk_pick, 22); gtk_widget_set_no_show_all(disk_pick, TRUE);
 	h = hbox(12); disk_name = label("", "name", 0); gtk_label_set_ellipsize(GTK_LABEL(disk_name), PANGO_ELLIPSIZE_END); gtk_box_pack_start(GTK_BOX(h), disk_name, TRUE, TRUE, 0); again = gtk_button_new_with_label("Look again"); class(again, "text", TRUE); g_signal_connect(again, "clicked", G_CALLBACK(probe), NULL); gtk_box_pack_end(GTK_BOX(h), again, FALSE, FALSE, 0); add(b, h, 18);
-	bars[0] = gtk_drawing_area_new(); gtk_widget_set_size_request(bars[0], px(760), px(94)); g_signal_connect(bars[0], "draw", G_CALLBACK(draw_disk), NULL); add(b, bars[0], 8);
+	bars[0] = gtk_drawing_area_new(); gtk_widget_set_size_request(bars[0], px(760), px(94)); g_signal_connect(bars[0], "draw", G_CALLBACK(draw_disk), NULL); gtk_widget_add_events(bars[0], GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK | GDK_KEY_PRESS_MASK | GDK_FOCUS_CHANGE_MASK); { static const char *ev[] = { "button-press-event", "button-release-event", "motion-notify-event", "key-press-event", "focus-in-event", "focus-out-event" }; for (i = 0; i < 6; i++) g_signal_connect(bars[0], ev[i], G_CALLBACK(bar_event), NULL); } add(b, bars[0], 8);
 	h = hbox(18); gtk_box_set_homogeneous(GTK_BOX(h), TRUE); for (i = 0; i < 2; i++) {
 		GtkWidget *t = vbox(); cards[i] = gtk_toggle_button_new(); class(cards[i], "card", TRUE); card_title[i] = label(i ? "Erase the whole disk" : "Beside Mac OS X", "head", 0); card_text[i] = label("", "sub", 0); wrap(card_text[i], 40); gtk_widget_set_valign(card_text[i], GTK_ALIGN_START);
 		add(t, card_title[i], 0); add(t, card_text[i], 7); gtk_widget_set_valign(t, GTK_ALIGN_START); gtk_container_add(GTK_CONTAINER(cards[i]), t); gtk_widget_set_size_request(cards[i], -1, px(104)); g_signal_connect(cards[i], "toggled", G_CALLBACK(card_toggled), GINT_TO_POINTER(i)); gtk_box_pack_start(GTK_BOX(h), cards[i], TRUE, TRUE, 0); }
@@ -343,9 +370,9 @@ static void agreed(GtkToggleButton *b, gpointer d) { if (page == READY) gtk_widg
 static void fill_ready(void)
 {
 	char *s, *z = size(disk->bytes); gboolean lose = way == 1 && disk->parts->len && (has(disk, "mac") || has(disk, "linux") || has(disk, "other")); struct part *mac = has(disk, "macosx");
-	s = g_strdup_printf("%s, %s%s", disk->model, z, way ? ", all of it" : mac ? ", beside Mac OS X" : ", in its free space"); gtk_label_set_text(GTK_LABEL(sum[0]), s); g_free(s); s = g_strdup_printf("%s (%s), on %s", get(NAME), get(LOGIN), get(HOST)); gtk_label_set_text(GTK_LABEL(sum[1]), s); g_free(s);
+	if (!way && makes_room(disk)) { char *l = size(gets() * 1048576); s = g_strdup_printf("%s, %s: %s for Linux, beside Mac OS X", disk->model, z, l); g_free(l); } else s = g_strdup_printf("%s, %s%s", disk->model, z, way ? ", all of it" : mac ? ", beside Mac OS X" : ", in its free space"); gtk_label_set_text(GTK_LABEL(sum[0]), s); g_free(s); s = g_strdup_printf("%s (%s), on %s", get(NAME), get(LOGIN), get(HOST)); gtk_label_set_text(GTK_LABEL(sum[1]), s); g_free(s);
 	s = g_strdup_printf("%s, %s", names[style], dark ? "dark" : "light"); gtk_label_set_text(GTK_LABEL(sum[2]), s); g_free(s); s = g_strdup_printf("%s, time of %s", keyboards[layout].name, here ? here->name : "UTC"); gtk_label_set_text(GTK_LABEL(sum[3]), s); g_free(s);
-	gtk_label_set_text(GTK_LABEL(ready_note), power && !strcmp(power, "no") ? "This Mac runs on its battery. Plug in the power adapter before you go on." : "This takes a while, and can't be stopped halfway."); class(ready_note, "warn", power && !strcmp(power, "no"));
+	gtk_label_set_text(GTK_LABEL(ready_note), power && !strcmp(power, "no") ? "This Mac runs on its battery. Plug in the power adapter before you go on." : !way && makes_room(disk) ? "First the Mac's files are moved closer together. That can take a while, and the Mac has to stay on." : "This takes a while, and can't be stopped halfway."); class(ready_note, "warn", power && !strcmp(power, "no"));
 	s = mac ? g_strdup_printf("Yes, delete %s and every file on this disk", mac->name) : g_strdup("Yes, delete everything on this disk"); gtk_button_set_label(GTK_BUTTON(sure), s); g_free(s); g_free(z); gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(sure), FALSE); gtk_widget_set_visible(sure, lose); class(next, "red", lose);
 }
 static GtkWidget *ready_page(void)
@@ -397,9 +424,10 @@ static void line_read(GObject *o, GAsyncResult *r, gpointer p)
 }
 static void start(void)
 {
-	GString *a = g_string_new(NULL); const char *l = way ? "erase" : "free"; GSubprocess *p; GOutputStream *in; gboolean ok; finished = FALSE; g_clear_pointer(&wrong, g_free); left = 0; v[FILL].now = v[FILL].to = 0; v[FILL].ms = 0;
+	GString *a = g_string_new(NULL); const char *l = way ? "erase" : makes_room(disk) ? "shrink" : "free"; GSubprocess *p; GOutputStream *in; gboolean ok; finished = FALSE; g_clear_pointer(&wrong, g_free); left = 0; v[FILL].now = v[FILL].to = 0; v[FILL].ms = 0;
 	gtk_label_set_text(GTK_LABEL(percent), "0%"); gtk_label_set_text(GTK_LABEL(doing), "Getting ready"); show(WORK); if (!tipper) { next_tip(NULL); tipper = g_timeout_add_seconds(11, next_tip, NULL); }
 	g_string_printf(a, "DISK=%s\nLAYOUT=%s\nCONFIRM=%s %s %s\nFULLNAME=%s\nUSERNAME=%s\nPASSWORD=%s\nHOST=%s\nKEYBOARD=%s\nTIMEZONE=%s\nSTYLE=%s\nMODE=%s\n", disk->dev, l, l, disk->dev, disk->id, get(NAME), get(LOGIN), get(PASS), get(HOST), keyboards[layout].layout, here ? here->zone : "Etc/UTC", ids[style], dark ? "dark" : "light");
+	if (!way && makes_room(disk)) g_string_append_printf(a, "SHRINK=%d %.0f\n", disk->part, keep);
 	p = run(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, "--answers"); if (!p) { gtk_label_set_text(GTK_LABEL(sorry_text), "The installer couldn't be started."); show(SORRY); g_string_free(a, TRUE); return; }
 	in = g_subprocess_get_stdin_pipe(p); ok = g_output_stream_write_all(in, a->str, a->len, NULL, NULL, NULL); g_output_stream_close(in, NULL, NULL); if (!ok) g_printerr("the answers couldn't be handed over\n"); memset(a->str, 0, a->len); g_string_free(a, TRUE);	/* (never on a command line, where everyone could read the password) */
 	{ GDataInputStream *d = g_data_input_stream_new(g_subprocess_get_stdout_pipe(p)); g_data_input_stream_read_line_async(d, G_PRIORITY_DEFAULT, NULL, line_read, p); }

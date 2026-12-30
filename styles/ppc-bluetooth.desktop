@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth
+Comment=Keyboards and mice without a cable
+Exec=ppc-bluetooth
+Icon=ppc-bluetooth
+StartupNotify=true
+StartupWMClass=ppc-bluetooth
+Categories=XFCE;GTK;Settings;X-XFCE-SettingsDialog;X-XFCE-HardwareSettings;
+Keywords=wireless;keyboard;mouse;pair;blue;

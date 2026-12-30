@@ -1,6 +1,6 @@
 # Plan: a complete, modern Linux for G4 and G5 Macs
 
-Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The 0.4.0 alpha [keeps the Mac cool](docs/cooling.md), and the 0.5.0 alpha [can be updated](updates/README.md): that is step 5. The [0.6.0 alpha](README.md#download) has the browser and *Get Programs*: that is step 6.
+Written 2026-12-24. Steps 2 and 4 of the [order of work](#order-of-work) are built and tried in an emulator: they were the 0.1.0 alpha. Step 3 followed with the 0.2.0 alpha, and the choice of the graphics driver with the 0.3.0 alpha. The 0.4.0 alpha [keeps the Mac cool](docs/cooling.md), and the 0.5.0 alpha [can be updated](updates/README.md): that is step 5. The 0.6.0 alpha has the browser and *Get Programs*: that is step 6. The [0.6.7 alpha](README.md#download) can make room beside Mac OS X, and has Bluetooth.
 
 ## In short
 

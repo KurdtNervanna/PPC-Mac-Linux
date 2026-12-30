@@ -59,6 +59,8 @@ Since 0.6.6 an installed Mac starts without showing it.
 
 The choice between Linux and Mac OS X comes before that, and is as it was.
 
+**The screen is black** while GRUB starts, since 0.6.7. Before that it stayed white or grey, because a Mac's firmware leaves it so, and GRUB clears it with the firmware's own colour. A second small part of our own, [`live/ppcblack.c`](../live/ppcblack.c), makes that colour black, in the words that Linux's old start program *yaboot* used on real Macs. What the Mac shows before it reads anything from the disk is its own. On an installed Mac that includes GRUB's first moments; the [disc](../README.md#download) is black from its first line on.
+
 ## Files that this Mac's hardware needs
 
 Some parts of a Mac have a processor of their own, and its program isn't free software. What may be passed on is in `ppc-firmware`. What may not is offered by *Update This Mac*, each file with a line that says so and a tick. At the moment that is one: Broadcom's program for [AirPort Extreme](../docs/wifi.md).
@@ -78,7 +80,7 @@ Some parts of a Mac have a processor of their own, and its program isn't free so
 
 ## What was tried
 
-In QEMU. No real Mac has been updated yet.
+In QEMU.
 
 **The window,** on 29 December 2026, with a key made for the test and a list on the same computer. A G4 in the Linux look and a G5 in the Mac look went from 0.6.0 to 0.6.1, which brings the window, and then through the window to a pretended 0.6.2 with a new kernel:
 
@@ -114,6 +116,15 @@ The bench has 28 new checks, 25 of them about these files: a damaged one, one fr
 
 The bench has 18 new checks. All of its 115 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of a G4 and a G5.
 
+**0.6.7, Bluetooth and a black start,** on 30 December 2026, with a key made for the test and a list on the same computer:
+
+- A G4 and a G5 went from 0.6.6 to it: 3 MB on the G4, under eight minutes; 15 MB on the G5 with its new kernel, six minutes.
+- Another G4 and G5 went from 0.6.3 straight to it: 27 and 40 MB, 12 and 11 minutes with four Macs at once on one PC.
+- On a G4 and a G5, keyboards and mice were paired, typed and moved, and logged in after a restart ([more](../docs/bluetooth.md#what-was-tried)).
+- **The black start** was tried on screens with 256 colours, which the firmware had made light. It came on both, with the menu hidden and shown.
+
+The bench has 25 new checks. All of its 140 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of all four Macs.
+
 **With the real key and the real address,** on 28 December 2026:
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
@@ -130,6 +141,8 @@ And on 29 December:
 And on 30 December: a G4 and a G5 went from 0.6.0 straight to 0.6.3, the G4 with 41 MB in nine minutes, the G5 with 30 MB in under eight. Both started with their new kernels, and their self-tests were all right. The same two then went on to 0.6.4: 23 MB, five minutes on the G4 and four on the G5. Films played with the new libraries, a second look found nothing more, and after a restart both self-tests were all right.
 
 Then a G4 and a G5 went from 0.6.3 to 0.6.5: 25 MB, about five minutes on each. Both had the make-believe AirPort Extreme card and got its file from GitHub, the G4 in the window, the G5 in the terminal. The driver started with it at once. After a restart Wi-Fi was there again on both, and both self-tests were all right.
+
+A G4 and a G5 also went from 0.6.3 straight to 0.6.6: 26 MB, seven minutes on the G4 and six on the G5. Afterwards both were up to date, and their self-tests were all right.
 
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 

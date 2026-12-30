@@ -29,11 +29,12 @@ if [ "$1" = parts ]; then
   $C -o $P/root/usr/bin/ppc-splash $S/g4-splash.c -lm; $C -o $P/root/usr/bin/ppc-splash-down $S/g4-splash-down.c -lm; $C -DNO_WORDS -o $S/first $S/g4-splash.c -lm
   # for the installer (root/usr/libexec/ppc/install): what an installed system starts with. GRUB with the modules that find it (its ID takes the zeros' place there),
   # and for each kernel a small archive: init-disk, the first picture, and the driver of a G5's own disks (all others are in the kernels)
-  B=$P/root/usr/lib/ppc/boot; M=sys/usr/lib/grub/powerpc-ieee1275; mkdir -p $B/grub $P/root/usr/share/ppc; cp $M/*.mod $M/*.lst $B/grub/; printf 'search.fs_uuid 00000000-0000-4000-8000-000000000000 root\nset prefix=($root)/boot/grub\n' > $P/disk.cfg
+  B=$P/root/usr/lib/ppc/boot; M=sys/usr/lib/grub/powerpc-ieee1275; mkdir -p $B/grub $P/root/usr/share/ppc; cp $M/*.mod $M/*.lst $B/grub/; printf 'clear\nsearch.fs_uuid 00000000-0000-4000-8000-000000000000 root\nset prefix=($root)/boot/grub\n' > $P/disk.cfg
   grub-mkimage -d $M -O powerpc-ieee1275 -c $P/disk.cfg -p /boot/grub -o $B/grub.elf part_apple ext2 search_fs_uuid normal configfile linux echo test sleep true boot; grep -qa 00000000-0000-4000 $B/grub.elf
-  # and the part of GRUB that asks the firmware whether Shift is held (root/usr/libexec/ppc/starting puts it in its place)
-  ${X}gcc -m32 -mcpu=powerpc -mno-altivec -msoft-float -O2 -ffreestanding -fno-pic -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -c -o $P/root/usr/share/ppc/ppckeys.mod $L/ppckeys.c
-  ${X}strip --strip-unneeded -K grub_mod_init -K grub_mod_fini -R .comment -R .gnu.attributes -R .note.GNU-stack $P/root/usr/share/ppc/ppckeys.mod; [ "$(${X}nm -u $P/root/usr/share/ppc/ppckeys.mod | tr -d ' ' | sort | tr '\n' ' ')" = "Ugrub_env_set Ugrub_ieee1275_chosen Ugrub_ieee1275_entry_fn Ugrub_ieee1275_get_integer_property Ugrub_millisleep " ]
+  # and two parts of GRUB that talk to the firmware (root/usr/libexec/ppc/starting puts them in their place): is Shift held, and a black screen
+  for m in "ppckeys Ugrub_env_set Ugrub_ieee1275_chosen Ugrub_ieee1275_entry_fn Ugrub_ieee1275_get_integer_property Ugrub_millisleep" "ppcblack Ugrub_ieee1275_entry_fn"; do o=$P/root/usr/share/ppc/${m%% *}.mod
+    ${X}gcc -m32 -mcpu=powerpc -mno-altivec -msoft-float -O2 -ffreestanding -fno-pic -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -c -o $o $L/${m%% *}.c
+    ${X}strip --strip-unneeded -K grub_mod_init -K grub_mod_fini -R .comment -R .gnu.attributes -R .note.GNU-stack $o; [ "$(${X}nm -u $o | tr -d ' ' | sort | tr '\n' ' ')" = "${m#* } " ]; done
   for g in g4 g5; do I=$P/disk-$g; mkdir -p $I/{bin,dev,proc,sys,lib,mnt/root}; cp ird/bin/busybox $I/bin/; cp $S/first $I/bin/ppc-splash; cp $H/init-disk $I/init; chmod 755 $I/init; cp -a ird/dev/. $I/dev/ 2>/dev/null || true; [ $g = g4 ] || cp $(find $P/root/usr/lib/modules/$g5 -name sata_svw.ko) $I/lib/
     qemu-ppc-static $I/bin/busybox sh -n $I/init; b=" $(qemu-ppc-static $I/bin/busybox --list | tr "\n" " ")"; for c in cttyhack switch_root linux32 setsid insmod findfs chroot; do [[ $b == *" $c "* ]] || { echo "busybox has no $c"; exit 1; }; done
     find $I -exec touch -h -d @0 {} +; (cd $I && find . -print0 | sort -z | cpio --null -o -H newc --quiet --owner 0:0 --reproducible) | xz --check=crc32 --lzma2=preset=6,dict=1MiB > $B/$g.xz; done
@@ -58,6 +59,13 @@ start() { local f=contents,alloc,load,readonly,data n	# start g4|g5 OUT ARGUMENT
   ${X}ld -m elf32ppc -T $B/zImage.lds -Ttext 0x2000000 --wrap=platform_init --no-warn-rwx-segments -z noexecstack -o $2 $B/of.o $B/epapr.o $T/start-arguments.o $2.o $B/wrapper.a
   n=$((0x$(${X}objdump -h $2 | awk '$2 == "__builtin_cmdline" {print $3}'))); [ ${#3} -lt $n ]; { printf %s "$3"; head -c $((n - ${#3})) /dev/zero; } > $2.args; ${X}objcopy --update-section __builtin_cmdline=$2.args $2; rm $2.o $2.args; }
 mkdir -p $T/bin $T/small/boot/grub; cp -r iso/System iso/ppc iso/mach_kernel $T/small/; cp -r iso/boot/grub/{powerpc-ieee1275,fonts} $T/small/boot/grub/; cp iso/boot/grub/powerpc.elf $T/small/boot/grub/ 2>/dev/null || true
+# a black screen as soon as the Mac's firmware reads the disc (root/usr/libexec/ppc/macos has the words), not only when GRUB shows its menu
+bash $H/root/usr/libexec/ppc/macos --black > $T/black; python3 -I - $T/black $T/small/System/Library/CoreServices/BootX $T/small/ppc/bootinfo.txt <<'P'
+import sys
+w = open(sys.argv[1], "rb").read(); assert b"<" not in w
+for f in sys.argv[2:]:
+	b = open(f, "rb").read(); assert b.count(b"boot &device;") == 1, f; open(f, "wb").write(b.replace(b"boot &device;", b"\n" + w + b"boot &device;"))
+P
 printf '#!/bin/sh\nfor a; do c="$a/boot/grub/powerpc-ieee1275/core.elf"; [ ! -f "$c" ] || cp -r %s/. "$a/" || exit 1; done\nexec /usr/bin/xorriso "$@"\n' $T/small > $T/bin/xorriso; chmod 755 $T/bin/xorriso
 disc() { # NAME MORE-ARGUMENTS
   local s=$T/cd-$1 g; mkdir -p $s/boot/grub/powerpc-ieee1275 $s/boot/g4 $s/boot/g5 $s/linux; ln $F/system.sfs $s/linux/; cp $H/SOURCES.md $s/; ln k4/vmlinux $s/boot/g4/; ln kout/vmlinux $s/boot/g5/; for g in g4 g5; do ln $T/$g.xz $s/boot/$g/initramfs.xz; sed "s|^\(\s*linux .*\)\$|\1${2:+ $2}|" $H/$g.cfg > $s/boot/grub/$g.cfg; done

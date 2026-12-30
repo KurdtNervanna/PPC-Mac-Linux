@@ -17,7 +17,7 @@ take() { local n=${1:?} f; while IFS= read -r f; do [ ! -f "$W/$n/$f" ] || unlin
 
 # ---- What belongs where ----
 put live $R etc/lightdm/lightdm.conf.d/60-live.conf etc/polkit-1/rules.d/90-live.rules etc/sudoers.d/90-live etc/systemd/journald.conf.d/50-live.conf etc/modprobe.d/ppc-no-disks.conf usr/libexec/ppc/install usr/share/applications/ppc-installer.desktop usr/share/icons/hicolor/scalable/apps/ppc-installer.svg
-put live $W/looks ./usr/bin/ppc-installer; put live $P usr/lib/ppc/boot/grub usr/lib/ppc/boot/grub.elf; unlink $W/looks/usr/bin/ppc-installer
+put live $W/looks ./usr/bin/ppc-installer ./usr/bin/ppc-shrink; put live $P usr/lib/ppc/boot/grub usr/lib/ppc/boot/grub.elf; unlink $W/looks/usr/bin/ppc-installer; unlink $W/looks/usr/bin/ppc-shrink
 put ppc-update $R usr/bin/ppc-update usr/share/applications/ppc-update.desktop usr/share/polkit-1/actions/org.ppcmaclinux.update.policy; mkdir -p $W/ppc-update/{usr/share/keyrings,etc/apt/sources.list.d}; cp "$KEY" $W/ppc-update/usr/share/keyrings/ppc-updates.pgp
 cat > $W/ppc-update/etc/apt/sources.list.d/debian.sources <<A
 # One dated copy of Debian's PowerPC edition: the programs that were tested together. Updates of this system name a newer date when that one is tested.

@@ -15,6 +15,7 @@ xfce-settings-manager.desktop=Settings
 ppc-appearance.desktop=Appearance
 ppc-energy.desktop=Energy
 ppc-starting.desktop=Starting Up
+ppc-bluetooth.desktop=Bluetooth
 ppc-update.desktop=Updates
 xfce4-settings-editor.desktop=-
 xfce4-about.desktop=-

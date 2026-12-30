@@ -1,4 +1,4 @@
 #!/bin/sh
 set -e; K=/usr/lib/ppc/debian
-case $1 in remove|abort-install) for f in @FILES@; do dpkg-divert --quiet --package ppc-graphics --remove --rename --divert $K/${f##*/} $f; done; rmdir $K 2> /dev/null || true; ldconfig ;; esac
+case $1 in remove|abort-install) for f in @FILES@; do [ ! $f -ef $K/${f##*/} ] || rm $f; dpkg-divert --quiet --package ppc-graphics --remove --rename --divert $K/${f##*/} $f; done; rmdir $K 2> /dev/null || true; ldconfig ;; esac
 exit 0

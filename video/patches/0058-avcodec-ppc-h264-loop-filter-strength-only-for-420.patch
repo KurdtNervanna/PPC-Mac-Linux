@@ -1,0 +1,23 @@
+From: PPC-Mac-Linux
+Subject: [PATCH] avcodec/ppc: h264_loop_filter_strength only for 4:2:0
+
+Having it switches on ff_h264_filter_mb_fast(), which filters the colour of 4:2:2
+between macroblocks at the wrong rows. A 4:2:2 film differed from the C code in
+every picture but the first.
+
+--- a/libavcodec/ppc/h264dsp.c
++++ b/libavcodec/ppc/h264dsp.c
+@@ -1419,8 +1419,11 @@
+ #if HAVE_BIGENDIAN
+         /* Non-NULL is what lets ff_h264_filter_mb_fast() run at all: without
+          * it every macroblock goes down ff_h264_filter_mb(), which
+-         * recomputes the same strengths one 4x4 edge at a time. */
+-        c->loop_filter_strength = h264_loop_filter_strength_altivec;
++         * recomputes the same strengths one 4x4 edge at a time.
++         * Not for 4:2:2 and 4:4:4: its FILTER() puts the horizontal edges of
++         * 4:2:2 chroma where 4:2:0 has them. x86 has the same condition. */
++        if (chroma_format_idc <= 1)
++            c->loop_filter_strength = h264_loop_filter_strength_altivec;
+ #endif
+         if (!ppc_64bit()) { /* 970: idct_add 0.53x, idct_dc_add 0.52x, idct_add16
+                         * 0.74x vs C (7447A: add16 1.27x win, add/dc_add wash);

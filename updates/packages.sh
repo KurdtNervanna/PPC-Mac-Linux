@@ -1,7 +1,8 @@
 #!/bin/bash
 # In the container of build/: this system's own parts as Debian packages, so that they come with the disc and later, newer, with an update.
 #	packages.sh FOLDER [PUBLISHED]	after "disc.sh parts FOLDER"; FOLDER/root is plain Debian (system/build.sh), FOLDER/looks.tar the styles, FOLDER/web what
-#			web/webkit.sh and browser.sh made (out/ and browser/), FOLDER/programs what programs/build.sh made. Leaves
+#			web/webkit.sh and browser.sh made (out/ and browser/), FOLDER/video what video/ffmpeg.sh made (out/ and version), FOLDER/programs what
+#			programs/build.sh made. Leaves
 #			FOLDER/own/*.deb, and FOLDER/own/live.tar with what is only for the disc. PUBLISHED: the source that Macs use now (source.sh's folder);
 #			a package that says the same as there is taken from there and keeps its version, so nobody fetches it again
 # KEY and ADDRESS: another key and address than updates/key.pgp and updates/address, for tests
@@ -40,6 +41,11 @@ put ppc-base $R .; (cd $W/live && find . -type f) | take ppc-base; (cd $W/ppc-up
 mkdir -p $W/ppc-base/usr/share/doc/ppc-base; cp $Y/SOURCES.md $W/ppc-base/usr/share/doc/ppc-base/; grep -v '^#' $Y/packages | tr -s ' \t' '\n' | sort -u > $W/ppc-base/usr/share/ppc/programs
 mkdir -p $W/ppc-icons/usr/share; mv $W/looks/usr/share/icons $W/ppc-icons/usr/share/; mv $W/looks $W/ppc-styles; put ppc-graphics $P usr/lib/powerpc-linux-gnu usr/lib/xorg
 E=usr/lib/powerpc-linux-gnu; put ppc-webkit $F/web/out $(cd $F/web/out && ls -d $E/lib*-4.1.so.0* $E/webkit2gtk-4.1 usr/share/locale); put ppc-web $F/web/browser usr; put ppc-programs $F/programs usr; put ppc-benchmark $F/bench usr
+# FFmpeg with AltiVec. Its seven libraries fit only beside Debian's of the same version: the links to them, and what they need, come from there
+put ppc-video $F/video/out $(cd $F/video/out && ls $E/lib{avcodec,avdevice,avfilter,avformat,avutil,swresample,swscale}.so.*.*.*); [ $(ls $W/ppc-video/$E | wc -l) = 7 ] || wrong "not FFmpeg's seven libraries"; ffmpeg=; f=$(cat $F/video/version)
+for p in libavcodec63 libavdevice63 libavfilter12 libavformat63 libavutil61 libswresample7 libswscale10; do v=$(awk -v p=$p 'BEGIN {RS = ""; FS = "\n"} $1 == "Package: " p {for (i = 2; i <= NF; i++) if ($i ~ /^Version: /) print substr($i, 10)}' $F/root/var/lib/dpkg/status)
+	[ "${v%+b*}" = "$f" ] || wrong "FFmpeg with AltiVec is $f, but Debian's $p is ${v:-not there}: build video/ anew"; ffmpeg+="${ffmpeg:+, }$p (>= $f), $p (<< $f.0~)"; done
+mkdir -p $W/ppc-video/usr/share/doc/ppc-video; install -m 644 $Y/../video/NOTICE $W/ppc-video/usr/share/doc/ppc-video/copyright
 # what our web engine needs of Debian's: the package of every library that its files ask for
 own=$(cd $W/ppc-webkit/$E && ls lib*.so.*); webkit=$(find $W/ppc-webkit $W/ppc-web/usr/bin -type f -exec sh -c 'powerpc-linux-gnu-readelf -d "$1" 2> /dev/null' - {} \; | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort -u | grep -vxF "$own" | while read -r l; do
 	p=$(grep -lE "/$(sed 's/[.+]/\\&/g' <<< "$l")\$" $F/root/var/lib/dpkg/info/*.list | head -n 1); [ -n "$p" ] || { echo "WRONG: no package of the system has $l" >&2; echo MISSING; break; }; basename "$p" .list | sed 's/:.*//'; done | sort -u | paste -sd, | sed 's/,/, /g'); [[ $webkit != *MISSING* ]] || exit 1
@@ -51,9 +57,9 @@ chmod -R u=rwX,go=rX $W; find $W -mindepth 2 -type f \( -path '*/usr/share/appli
 chmod 755 $W/*/usr/bin/* $W/*/usr/libexec/ppc/* $W/*/usr/sbin/* $W/*/usr/lib/systemd/system-shutdown/*; chmod 440 $W/live/etc/sudoers.d/90-live
 tar -C $W/live --owner=0 --group=0 --sort=name -cf $O/live.tar .; mv $W/live $F/own.live.$$; rm -rf "${F:?}/own.live.$$"
 
-# ---- No file of Debian's is taken by accident: only the graphics drivers', and those are moved aside (pkg/ppc-graphics) ----
-sed 's|^/\(lib\|bin\|sbin\)/|/usr/\1/|' $F/root/var/lib/dpkg/info/*.list | sort -u > $W/debian; files=
-for t in $W/ppc-*/; do n=$(basename $t); x=$(cd $t && find . \( -type f -o -type l \) | cut -c2- | sort | comm -12 - $W/debian); if [ $n = ppc-graphics ]; then files=$(echo $x); elif [ -n "$x" ]; then wrong "$n has files of Debian's: $(head -n 3 <<< "$x")"; fi; done; [ -n "$files" ]
+# ---- No file of Debian's is taken by accident: only the graphics drivers' and FFmpeg's, and those are moved aside (pkg/ppc-graphics, pkg/ppc-video) ----
+sed 's|^/\(lib\|bin\|sbin\)/|/usr/\1/|' $F/root/var/lib/dpkg/info/*.list | sort -u > $W/debian; declare -A files
+for t in $W/ppc-*/; do n=$(basename $t); x=$(cd $t && find . \( -type f -o -type l \) | cut -c2- | sort | comm -12 - $W/debian); if [ $n = ppc-graphics ] || [ $n = ppc-video ]; then files[$n]=$(echo $x); elif [ -n "$x" ]; then wrong "$n has files of Debian's: $(head -n 3 <<< "$x")"; fi; done; [ -n "${files[ppc-graphics]:-}" ] && [ "$(wc -w <<< "${files[ppc-video]:-}")" = 7 ]
 twice=$(for t in $W/ppc-*/; do (cd $t && find . \( -type f -o -type l \)); done | sort | uniq -d | sed 3q); [ -z "$twice" ] || wrong "in two packages: $twice"
 
 # ---- Packing ----
@@ -67,7 +73,7 @@ pack() { # NAME ARCHITECTURE: from its folder and pkg/
 	case $n in ppc-kernel-g[45]) g=${n##*-}; k=${!g}; p= ;; ppc-kernel-*) k=${n#ppc-kernel-}; g=$(grep -o 'g[45]' <<< "$k" | sed 1q); p=$H/pkg/ppc-kernel ;; esac
 	mkdir $t/DEBIAN; printf 'Package: %s\nArchitecture: %s\nMaintainer: The project <https://github.com/KurdtNervanna/PPC-Mac-Linux/issues>\nSection: misc\nPriority: optional\nInstalled-Size: %s\n' $n $a $(du -sk --apparent-size --exclude=DEBIAN $t | cut -f1) > $t/DEBIAN/control
 	if [ -z "$p" ]; then printf 'Depends: ppc-kernel-%s\nDescription: the newest kernel for a Mac with a %s\n An empty package that needs the kernel that is current.\n' "$k" "${g^^}" >> $t/DEBIAN/control
-	else for f in $p/*; do s=$(cat "$f"); s=${s//@KERNEL@/$k}; s=${s//@GEN@/${g^^}}; s=${s//@FILES@/$files}; s=${s//@WEBKIT_DEPENDS@/$webkit}; s=${s//@DIRS@/$dirs}; s=${s//@OLDLIST@/$old}; s=${s//@KNOWN@/$(cat $H/known)}; if [ "${f##*/}" = control ]; then echo "$s" >> $t/DEBIAN/control; else echo "$s" > $t/DEBIAN/${f##*/}; chmod 755 $t/DEBIAN/${f##*/}; sh -n $t/DEBIAN/${f##*/}; fi; done; fi
+	else for f in $p/*; do s=$(cat "$f"); s=${s//@KERNEL@/$k}; s=${s//@GEN@/${g^^}}; s=${s//@FILES@/${files[$n]:-}}; s=${s//@FFMPEG_DEPENDS@/$ffmpeg}; s=${s//@WEBKIT_DEPENDS@/$webkit}; s=${s//@DIRS@/$dirs}; s=${s//@OLDLIST@/$old}; s=${s//@KNOWN@/$(cat $H/known)}; if [ "${f##*/}" = control ]; then echo "$s" >> $t/DEBIAN/control; else echo "$s" > $t/DEBIAN/${f##*/}; chmod 755 $t/DEBIAN/${f##*/}; sh -n $t/DEBIAN/${f##*/}; fi; done; fi
 	[ ! -d $t/etc ] || (cd $t && find etc -type f | sort | sed 's|^|/|') > $t/DEBIAN/conffiles; (cd $t && find . -path ./DEBIAN -prune -o -type f -printf '%P\0' | sort -z | xargs -0r md5sum) > $t/DEBIAN/md5sums
 	# what it says: names, rights, links, contents, scripts; not the times
 	c=$(cd $t && { find . -mindepth 1 -printf '%y %m %P %l\n' | sort; find . -type f -print0 | sort -z | xargs -0 sha256sum; } | sha256sum | cut -c1-32); s=

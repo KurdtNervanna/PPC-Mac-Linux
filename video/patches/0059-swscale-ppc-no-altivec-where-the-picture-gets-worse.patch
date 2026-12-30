@@ -1,0 +1,71 @@
+From: PPC-Mac-Linux
+Subject: [PATCH] swscale/ppc: no AltiVec where the picture gets worse
+
+Two conversions gave another picture than the C code, by more than rounding:
+YUV to RGB with vertical scaling (dark points too light), and 4:2:0 to packed
+4:2:2, which doubled the lines of colour whatever scaler was asked for.
+
+--- a/libswscale/ppc/swscale_altivec.c
++++ b/libswscale/ppc/swscale_altivec.c
+@@ -521,30 +521,11 @@
+         c->yuv2plane1 = yuv2plane1_floatLE_altivec;
+     }
+ 
+-    /* The following list of supported dstFormat values should
+-     * match what's found in the body of ff_yuv2packedX_altivec() */
+-    if (!(c->opts.flags & (SWS_BITEXACT | SWS_FULL_CHR_H_INT)) && !c->needAlpha) {
+-        switch (c->opts.dst_format) {
+-        case AV_PIX_FMT_ABGR:
+-            c->yuv2packedX = ff_yuv2abgr_X_altivec;
+-            break;
+-        case AV_PIX_FMT_BGRA:
+-            c->yuv2packedX = ff_yuv2bgra_X_altivec;
+-            break;
+-        case AV_PIX_FMT_ARGB:
+-            c->yuv2packedX = ff_yuv2argb_X_altivec;
+-            break;
+-        case AV_PIX_FMT_RGBA:
+-            c->yuv2packedX = ff_yuv2rgba_X_altivec;
+-            break;
+-        case AV_PIX_FMT_BGR24:
+-            c->yuv2packedX = ff_yuv2bgr24_X_altivec;
+-            break;
+-        case AV_PIX_FMT_RGB24:
+-            c->yuv2packedX = ff_yuv2rgb24_X_altivec;
+-            break;
+-        }
+-    }
++    /* ff_yuv2*_X_altivec(), YUV to RGB with vertical scaling, are not used:
++     * they make dark points lighter than the C code does (black comes out as
++     * 4 to 7 of 255, 16 as 24), and up to 51 of 255 wrong in strong colours.
++     * No test covers them. For the same reason ff_yuv2rgb_init_ppc() leaves
++     * their unscaled siblings out. */
+ #endif /* HAVE_ALTIVEC */
+ 
+     ff_sws_init_swscale_vsx(c);
+--- a/libswscale/ppc/yuv2yuv_altivec.c
++++ b/libswscale/ppc/yuv2yuv_altivec.c
+@@ -620,18 +620,12 @@
+         enum AVPixelFormat dstFormat = c->opts.dst_format;
+ 
+         /*
+-         * Unlike the C table (planarToYuy2Wrapper/planarToUyvyWrapper are
+-         * only selected under SWS_FAST_BILINEAR|SWS_POINT -- otherwise a
+-         * same-size yuv420p -> yuyv/uyvy context goes through the full
+-         * scaler in C), these AltiVec converters are selected regardless
+-         * of the scaler flags. This is upstream behaviour unchanged since
+-         * 2004: for yuv420p/yuva420p sources the chroma lines are simply
+-         * duplicated vertically (vertLumPerChroma == 2), exactly what the
+-         * C fast-bilinear/point converters do, so there is no
+-         * higher-quality AltiVec path being lost by overriding a
+-         * lanczos/bicubic scaler request -- only speed to gain.
++         * From 4:2:0 only where the C code would double the lines of colour
++         * too. Every other scaler asks for colour between the lines, and gets
++         * it from the full scaler, as without AltiVec.
+          */
+-        if (srcFormat == AV_PIX_FMT_YUV420P || srcFormat == AV_PIX_FMT_YUVA420P) {
++        if ((srcFormat == AV_PIX_FMT_YUV420P || srcFormat == AV_PIX_FMT_YUVA420P) &&
++            (c->opts.flags & (SWS_FAST_BILINEAR | SWS_POINT))) {
+             if (dstFormat == AV_PIX_FMT_YUYV422)
+                 c->convert_unscaled = yv12toyuy2_unscaled_altivec;
+             else if (dstFormat == AV_PIX_FMT_UYVY422)

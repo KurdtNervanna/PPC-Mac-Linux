@@ -1,0 +1,8 @@
+#!/bin/bash
+# abi.sh: the new libraries against Debian's: names, exported symbols, needed libraries, what they can do. In a container with Debian
+O=/g/nsys/usr/lib/powerpc-linux-gnu; N=/g/video/out/usr/lib/powerpc-linux-gnu; R=powerpc-linux-gnu-readelf; bad=0
+for l in avutil avcodec avformat avfilter avdevice swscale swresample; do o=$(ls $O/lib$l.so.*.*.*); n=$(ls $N/lib$l.so.*.*.*); [ $(basename $o) = $(basename $n) ] || { echo "WRONG name $o $n"; bad=1; }
+	for f in $o $n; do $R -W --dyn-syms $f | awk '$7!="UND"&&($5=="GLOBAL"||$5=="WEAK"){print $4,$8}' | sort -u > /tmp/s.$(dirname $f | md5sum | cut -c1-4); $R -d $f | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p' | sort > /tmp/n.$(dirname $f | md5sum | cut -c1-4); $R -W --dyn-syms $f | awk '$7=="UND"{print $8}' | sort -u > /tmp/u.$(dirname $f | md5sum | cut -c1-4); done
+	a=$(dirname $o | md5sum | cut -c1-4); b=$(dirname $n | md5sum | cut -c1-4); echo "$(basename $n): $(wc -l < /tmp/s.$b) symbols, $(comm -23 /tmp/s.$a /tmp/s.$b | wc -l) missing, $(comm -13 /tmp/s.$a /tmp/s.$b | wc -l) more; soname $($R -d $n | sed -n 's/.*SONAME.*\[\(.*\)\]/\1/p'); needs $(wc -l < /tmp/n.$b): less $(comm -23 /tmp/n.$a /tmp/n.$b | tr '\n' ' ') more $(comm -13 /tmp/n.$a /tmp/n.$b | tr '\n' ' '); size $(stat -c %s $o) $(stat -c %s $n)"
+	comm -13 /tmp/u.$a /tmp/u.$b | tr '\n' ' ' | sed 's/^/     asks for besides: /'; echo; comm -23 /tmp/u.$a /tmp/u.$b | tr '\n' ' ' | sed 's/^/     no longer asks for: /'; echo
+	echo "     vector instructions: Debian $(powerpc-linux-gnu-objdump -d $o | grep -cE '	(lvx|stvx|vperm|vadduhm|vaddshs|vmladduhm|vmaddfp|vsldoi|vpkshus)') new $(powerpc-linux-gnu-objdump -d $n | grep -cE '	(lvx|stvx|vperm|vadduhm|vaddshs|vmladduhm|vmaddfp|vsldoi|vpkshus)')"; done

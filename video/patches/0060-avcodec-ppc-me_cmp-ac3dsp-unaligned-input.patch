@@ -1,0 +1,69 @@
+From: PPC-Mac-Linux
+Subject: [PATCH] avcodec/ppc: me_cmp, ac3dsp: don't expect aligned input
+
+vec_ld() reads from the address rounded down to 16. The rematrixing bands of the
+AC-3 encoder start at coefficients 13, 25, 37 and 61, and the Snow encoder (also
+behind the mcdeint filter) compares blocks at any address, so the sums were made
+of the wrong samples. checkasm gives both only aligned input. Found by
+fate-ac3-phase, fate-eac3-phase, fate-filter-mcdeint-slow and -slow-edge.
+
+--- a/libavcodec/ppc/ac3dsp.c
++++ b/libavcodec/ppc/ac3dsp.c
+@@ -67,8 +67,8 @@
+     DECLARE_ALIGNED(16, float, tmp)[4];
+ 
+     for (i = 0; i < len - 3; i += 4) {
+-        vlt = vec_ld(0, coef0 + i);
+-        vrt = vec_ld(0, coef1 + i);
++        vlt = VEC_LD(0, coef0 + i);
++        vrt = VEC_LD(0, coef1 + i);
+         vmd = vec_add(vlt, vrt);
+         vsd = vec_sub(vlt, vrt);
+         acc0 = vec_madd(vlt, vlt, acc0);
+--- a/libavcodec/ppc/me_cmp.c
++++ b/libavcodec/ppc/me_cmp.c
+@@ -67,7 +67,7 @@
+         /* Read unaligned pixels into our vectors. The vectors are as follows:
+          * pix1v: pix1[0] - pix1[15]
+          * pix2v: pix2[0] - pix2[15]      pix2iv: pix2[1] - pix2[16] */
+-        vector unsigned char pix1v  = vec_ld(0,  pix1);
++        vector unsigned char pix1v  = VEC_LD(0, pix1);
+         LOAD_PIX(pix2v, pix2iv, pix2, perm1, perm2);
+ 
+         /* Calculate the average vector. */
+@@ -117,7 +117,7 @@
+         /* Read unaligned pixels into our vectors. The vectors are as follows:
+          * pix1v: pix1[0] - pix1[15]
+          * pix3v: pix3[0] - pix3[15] */
+-        pix1v = vec_ld(0,  pix1);
++        pix1v = VEC_LD(0, pix1);
+         pix3v = VEC_LD(0,  pix3);
+ 
+         /* Calculate the average vector. */
+@@ -185,7 +185,7 @@
+         /* Read unaligned pixels into our vectors. The vectors are as follows:
+          * pix1v: pix1[0] - pix1[15]
+          * pix3v: pix3[0] - pix3[15]      pix3iv: pix3[1] - pix3[16] */
+-        pix1v  = vec_ld(0, pix1);
++        pix1v  = VEC_LD(0, pix1);
+         LOAD_PIX(pix3v, pix3iv, pix3, perm1, perm2);
+ 
+         /* Note that AltiVec does have vec_avg, but this works on vector pairs
+@@ -242,7 +242,7 @@
+ 
+     for (i = 0; i < h; i++) {
+         /* Read potentially unaligned pixels into t1 and t2. */
+-        vector unsigned char t1 =vec_ld(0, pix1);
++        vector unsigned char t1 =VEC_LD(0, pix1);
+         vector unsigned char t2 = VEC_LD(0, pix2);
+ 
+         /* Calculate a sum of abs differences vector. */
+@@ -366,7 +366,7 @@
+ 
+     for (i = 0; i < h; i++) {
+         /* Read potentially unaligned pixels into t1 and t2. */
+-        vector unsigned char t1 = vec_ld(0, pix1);
++        vector unsigned char t1 = VEC_LD(0, pix1);
+         vector unsigned char t2 = VEC_LD(0, pix2);
+ 
+         /* Since we want to use unsigned chars, we can take advantage

@@ -1,0 +1,10 @@
+FFmpeg 9.1, as in Debian's package 7:9.1-3, built with AltiVec for a G4 or G5.
+
+Copyright: the FFmpeg developers; the patches: Sergey Fedorov and contributors
+(PowerPC Ports), G4 Linux, PPC-Mac-Linux. Licence: GNU General Public License,
+version 2 or later, as for Debian's build; what applies to which file is in
+/usr/share/doc/libavcodec63/copyright.
+
+Source code: https://snapshot.debian.org/package/ffmpeg/7%3A9.1-3/ with the
+patches and settings in the folder video of
+https://github.com/KurdtNervanna/PPC-Mac-Linux

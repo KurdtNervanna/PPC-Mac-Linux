@@ -1,0 +1,5 @@
+Depends: @FFMPEG_DEPENDS@
+Description: faster video and sound: FFmpeg with AltiVec
+ FFmpeg's libraries, built for the vector unit of a G4 or G5, which Debian's
+ don't use. The video player and the web browser play with them. Debian's files
+ of the same names are kept in /usr/lib/ppc/debian and come back with its removal.

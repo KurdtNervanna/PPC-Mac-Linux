@@ -94,6 +94,8 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 ![Get Programs on an emulated G4](shots/programs-qemu.png)
 
+- **Films with less work for the processor,** since the update 0.6.4: the film player and the browser use AltiVec, the part of a G4 or G5 that works on 16 bytes at once. In the emulator a picture takes 1.4 to 2.7 times fewer instructions. How much that gives on a real Mac isn't known yet. [More](video/README.md)
+
 - **See how fast the Mac is:** *Benchmark* in the menu, since the update 0.6.3, tests the processor, the memory, the windows and the 3D graphics in two to three minutes, and gives points that can be compared from Mac to Mac. [What it measures](bench/README.md)
 
 - **On the disc already:** web browser (*Web*, and the small NetSurf), mail (Claws Mail), word processor (AbiWord), spreadsheet (Gnumeric), film and music player (mpv), files, pictures, text editor, calculator and terminal.
@@ -225,6 +227,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 | `build/g4-kernel.sh` | the G4's kernel: G4 Linux's newer one, checked against its key |
 | `styles/build.sh` | the three styles and the installer's window, as `looks.tar` |
 | `graphics/amber.sh`, `mesa.sh`, `firmware.sh`, `nouveau.sh` | the 3D drivers, and the screen driver for GeForce |
+| `video/get-debs.sh`, `video/ffmpeg.sh` | [FFmpeg's libraries with AltiVec](video/README.md), as `FOLDER/video` |
 | `system/get.sh KEYRING FOLDER` | downloads the Debian packages and checks them against Debian's signed lists |
 | `system/build.sh FOLDER` | plain Debian from them (15 minutes) |
 | `system/disc.sh parts FOLDER` | start-up pictures, kernel modules and firmware |
@@ -243,6 +246,7 @@ Needs Linux (or WSL) and Docker, with an Ubuntu container named `project0G`, sta
 - The typeface on the start-up pictures: Inter, SIL Open Font License 1.1.
 - In the three styles: the Greybird theme and elementary Xfce icons from Debian, the WhiteSur icons, Fluent theme and Fluent icons by Vince Liuice, and the typefaces Inter and Open Sans. Their licences are in [styles](styles/README.md). The wallpapers there are this project's own.
 - [Mesa](https://mesa3d.org/) 26.3.3 and 21.3.9 "Amber": the 3D drivers, with repairs by G4 Linux and this project.
+- [FFmpeg](https://ffmpeg.org/), which plays films and sound, with the [AltiVec work](video/README.md) of [PowerPC Ports](https://codeberg.org/macos-powerpc/powerpc-ports) (Sergey Fedorov and contributors), G4 Linux and this project.
 - [WebKitGTK](https://webkitgtk.org/), the browser's engine, and the lists of advertisements EasyList and EasyPrivacy.
 - The Linux kernel, GRUB, XFCE and Gentoo.
 - Firmware for Radeon chips and USB Wi-Fi adapters, from linux-firmware, under the licences in `system/firmware-licences`. It isn't free software for the most part, but may be passed on.

@@ -1,0 +1,25 @@
+From: PPC-Mac-Linux
+Subject: [PATCH] swscale/ppc: packed 4:2:2: write the last column of an odd width
+
+FFmpeg 9.1's C converters do so (ff_pack_yuv422_line); 8.1's, which the AltiVec
+ones were made after, left it out. checkasm sw_yuv2yuv, width 853, finds it.
+
+--- a/libswscale/ppc/yuv2yuv_altivec.c
++++ b/libswscale/ppc/yuv2yuv_altivec.c
+@@ -30,6 +30,7 @@
+ #include "libavutil/cpu.h"
+ #include "libavutil/mem_internal.h"
+ #include "libswscale/swscale.h"
++#include "libswscale/rgb2rgb.h"
+ #include "libswscale/swscale_internal.h"
+ 
+ #if HAVE_ALTIVEC
+@@ -173,6 +174,8 @@
+                 d[2] = y1; d[3] = v;
+             }
+         }
++        /* the last column of an odd width, as the C converters do it */
++        ff_pack_yuv422_line(dst, ysrc, usrc, vsrc, width >> 1, width, !uyvy);
+ 
+         if ((y & (vertLumPerChroma - 1)) == vertLumPerChroma - 1) {
+             usrc += chromStride;

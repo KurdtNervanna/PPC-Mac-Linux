@@ -143,7 +143,7 @@ Known faults so far, for the list in point 4:
 ## Not certain
 
 - How fast all this feels on a real G4. An emulator can't tell.
-- Debian's packages are made for every PowerPC, so they use a G4's AltiVec only where a program looks for it by itself, as FFmpeg does. Video may be slower than with G4 Linux's packages.
+- Debian's packages are made for every PowerPC, so they use a G4's AltiVec only where a program looks for it by itself. Debian's FFmpeg doesn't: it is built without. [video/](video/README.md) has one that does.
 - How long volunteers keep Debian's 32-bit PowerPC edition going.
 
 ## Sources

@@ -1,0 +1,293 @@
+From: PPC-Mac-Linux
+Subject: [PATCH] ppc: choose between G4 and G5 when a program runs
+
+The patches before this one leave out functions that lose to C on a 970 (G5)
+if the compiler was told to build for one (_ARCH_PWR4). PPC-Mac-Linux has one
+32-bit library for the G4 and the G5, built for the G4, so a G5 would have got
+those slower functions. Ask the kernel (AT_HWCAP) instead.
+
+--- a/libavcodec/ppc/h264dsp.c
++++ b/libavcodec/ppc/h264dsp.c
+@@ -1422,16 +1422,16 @@
+          * recomputes the same strengths one 4x4 edge at a time. */
+         c->loop_filter_strength = h264_loop_filter_strength_altivec;
+ #endif
+-#ifndef _ARCH_PWR4 /* 970: idct_add 0.53x, idct_dc_add 0.52x, idct_add16
+-                    * 0.74x vs C (7447A: add16 1.27x win, add/dc_add wash);
+-                    * idct_add8 is unbenched but is the same two kernels in
+-                    * a chroma loop, so it goes with idct_add16 */
+-        c->idct_add = h264_idct_add_altivec;
+-        if (chroma_format_idc <= 1)
+-            c->idct_add8 = h264_idct_add8_altivec;
+-        c->idct_add16  = h264_idct_add16_altivec;
+-        c->idct_dc_add = h264_idct_dc_add_altivec;
+-#endif
++        if (!ppc_64bit()) { /* 970: idct_add 0.53x, idct_dc_add 0.52x, idct_add16
++                        * 0.74x vs C (7447A: add16 1.27x win, add/dc_add wash);
++                        * idct_add8 is unbenched but is the same two kernels in
++                        * a chroma loop, so it goes with idct_add16 */
++            c->idct_add = h264_idct_add_altivec;
++            if (chroma_format_idc <= 1)
++                c->idct_add8 = h264_idct_add8_altivec;
++            c->idct_add16  = h264_idct_add16_altivec;
++            c->idct_dc_add = h264_idct_dc_add_altivec;
++        }
+         /* idct_add16intra: not registered, loses to C on both 7447A (0.52x)
+          * and 970 (0.78x) */
+         c->idct8_dc_add = h264_idct8_dc_add_altivec;
+@@ -1441,16 +1441,16 @@
+         /* h_loop_filter_luma: not registered, loses to C on both 7447A
+          * (0.87x) and 970 (0.90x) — transpose-bound */
+         c->v_loop_filter_luma_intra = h264_v_loop_filter_luma_intra_altivec;
+-#ifndef _ARCH_PWR4 /* 970: 0.65x vs C */
+-        c->h_loop_filter_luma_intra = h264_h_loop_filter_luma_intra_altivec;
+-#endif
++        if (!ppc_64bit()) { /* 970: 0.65x vs C */
++            c->h_loop_filter_luma_intra = h264_h_loop_filter_luma_intra_altivec;
++        }
+         if (chroma_format_idc <= 1) {
+             c->v_loop_filter_chroma = h264_v_loop_filter_chroma_altivec;
+             c->v_loop_filter_chroma_intra = h264_v_loop_filter_chroma_intra_altivec;
+-#ifndef _ARCH_PWR4 /* 970: h 0.66x, h intra 0.60x vs C */
+-            c->h_loop_filter_chroma = h264_h_loop_filter_chroma_altivec;
+-            c->h_loop_filter_chroma_intra = h264_h_loop_filter_chroma_intra_altivec;
+-#endif
++            if (!ppc_64bit()) { /* 970: h 0.66x, h intra 0.60x vs C */
++                c->h_loop_filter_chroma = h264_h_loop_filter_chroma_altivec;
++                c->h_loop_filter_chroma_intra = h264_h_loop_filter_chroma_intra_altivec;
++            }
+         }
+ 
+         c->weight_pixels_tab[0]   = weight_h264_pixels16_altivec;
+--- a/libavcodec/ppc/h264pred_init.c
++++ b/libavcodec/ppc/h264pred_init.c
+@@ -40,9 +40,9 @@
+         return;
+ 
+     h->pred16x16[VERT_PRED8x8   ] = ff_pred16x16_vertical_altivec;
+-#ifndef _ARCH_PWR4 /* 970: 0.43x vs C */
+-    h->pred16x16[HOR_PRED8x8    ] = ff_pred16x16_horizontal_altivec;
+-#endif
++    if (!ppc_64bit()) { /* 970: 0.43x vs C */
++        h->pred16x16[HOR_PRED8x8    ] = ff_pred16x16_horizontal_altivec;
++    }
+     h->pred16x16[DC_PRED8x8     ] = ff_pred16x16_dc_altivec;
+     h->pred16x16[LEFT_DC_PRED8x8] = ff_pred16x16_left_dc_altivec;
+     h->pred16x16[TOP_DC_PRED8x8 ] = ff_pred16x16_top_dc_altivec;
+@@ -50,19 +50,19 @@
+ 
+     if (chroma_format_idc <= 1) {
+         h->pred8x8[VERT_PRED8x8  ] = ff_pred8x8_vertical_altivec;
+-#ifndef _ARCH_PWR4 /* 970: 0.19x vs C */
+-        h->pred8x8[HOR_PRED8x8   ] = ff_pred8x8_horizontal_altivec;
+-#endif
++        if (!ppc_64bit()) { /* 970: 0.19x vs C */
++            h->pred8x8[HOR_PRED8x8   ] = ff_pred8x8_horizontal_altivec;
++        }
+         h->pred8x8[DC_128_PRED8x8] = ff_pred8x8_128_dc_altivec;
+ 
+-#ifndef _ARCH_PWR4 /* 970: dc 0.56x, left_dc 0.53x, top_dc 0.63x vs C */
+-        if (codec_id != AV_CODEC_ID_RV40 && codec_id != AV_CODEC_ID_VP7 &&
+-            codec_id != AV_CODEC_ID_VP8) {
+-            h->pred8x8[DC_PRED8x8     ] = ff_pred8x8_dc_altivec;
+-            h->pred8x8[LEFT_DC_PRED8x8] = ff_pred8x8_left_dc_altivec;
+-            h->pred8x8[TOP_DC_PRED8x8 ] = ff_pred8x8_top_dc_altivec;
++        if (!ppc_64bit()) { /* 970: dc 0.56x, left_dc 0.53x, top_dc 0.63x vs C */
++            if (codec_id != AV_CODEC_ID_RV40 && codec_id != AV_CODEC_ID_VP7 &&
++                codec_id != AV_CODEC_ID_VP8) {
++                h->pred8x8[DC_PRED8x8     ] = ff_pred8x8_dc_altivec;
++                h->pred8x8[LEFT_DC_PRED8x8] = ff_pred8x8_left_dc_altivec;
++                h->pred8x8[TOP_DC_PRED8x8 ] = ff_pred8x8_top_dc_altivec;
++            }
+         }
+-#endif
+     }
+ #endif
+ }
+--- a/libavcodec/ppc/hevcdsp.c
++++ b/libavcodec/ppc/hevcdsp.c
+@@ -350,11 +350,7 @@
+  * and start at 8 on the 7447A, where they lose with the rest of the narrow
+  * set.
+  */
+-#ifdef _ARCH_PWR4
+-#define MC_PIXELS_FLOOR 0
+-#else
+-#define MC_PIXELS_FLOOR 3
+-#endif
++#define MC_PIXELS_FLOOR (ppc_64bit() ? 0 : 3)
+ #define MC_FILTER_FLOOR 3
+ 
+ #define MC_SET(depth)                                                          \
+--- a/libavcodec/ppc/hpeldsp_altivec.c
++++ b/libavcodec/ppc/hpeldsp_altivec.c
+@@ -525,7 +525,6 @@
+     }
+ }
+ 
+-#ifndef _ARCH_PWR4
+ /* 8-wide variants, registered on the G4 only: no 970 bench data yet, and
+  * the 970's record on 8-wide hpel work is poor (the plain 8-wide copies
+  * lose there).  PowerVLC's 7447A numbers: put_pixels8_x2 wins,
+@@ -607,7 +606,6 @@
+         block  += line_size;
+     }
+ }
+-#endif /* !_ARCH_PWR4 */
+ #endif /* HAVE_ALTIVEC */
+ 
+ av_cold void ff_hpeldsp_init_ppc(HpelDSPContext *c, int flags)
+@@ -624,10 +622,10 @@
+      * both target CPUs (7447A 0.80x; 970 0.51-0.58x on the 2026-07-30
+      * re-bench, two independent entries — an earlier 2.46x reading did
+      * not reproduce).  The kernel is kept for other CPUs. */
+-#ifndef _ARCH_PWR4 /* 8-wide x2/y2: G4 only, no 970 data yet (see above) */
+-    c->avg_pixels_tab[1][1]        = avg_pixels8_x2_altivec;
+-    c->avg_pixels_tab[1][2]        = avg_pixels8_y2_altivec;
+-#endif
++    if (!ppc_64bit()) { /* 8-wide x2/y2: G4 only, no 970 data yet (see above) */
++        c->avg_pixels_tab[1][1]        = avg_pixels8_x2_altivec;
++        c->avg_pixels_tab[1][2]        = avg_pixels8_y2_altivec;
++    }
+     c->avg_pixels_tab[1][3]        = avg_pixels8_xy2_altivec;
+ 
+     c->put_pixels_tab[0][0]        = ff_put_pixels16_altivec;
+@@ -640,9 +638,9 @@
+      * callers/CPUs. */
+     c->put_pixels_tab[0][1]        = put_pixels16_x2_altivec;
+     c->put_pixels_tab[0][2]        = put_pixels16_y2_altivec;
+-#ifndef _ARCH_PWR4 /* 8-wide x2: G4 only, no 970 data yet (see above) */
+-    c->put_pixels_tab[1][1]        = put_pixels8_x2_altivec;
+-#endif
++    if (!ppc_64bit()) { /* 8-wide x2: G4 only, no 970 data yet (see above) */
++        c->put_pixels_tab[1][1]        = put_pixels8_x2_altivec;
++    }
+     c->put_pixels_tab[1][3]        = put_pixels8_xy2_altivec;
+     c->put_pixels_tab[0][3]        = put_pixels16_xy2_altivec;
+ 
+--- a/libavcodec/ppc/vp9dsp_altivec.c
++++ b/libavcodec/ppc/vp9dsp_altivec.c
+@@ -1911,7 +1911,7 @@
+ #undef VP9_8TAP_HV
+ #undef VP9_8TAP_HV_FUNCS
+ 
+-/* av_unused: the 4-wide instances go unreferenced on _ARCH_PWR4 builds */
++/* av_unused: the 4-wide instances are for the G4 only */
+ #define VP9_BILIN_V(sz, type, avg)                                         \
+ static av_unused void type##_bilin_##sz##v_altivec(uint8_t *dst,           \
+                                          ptrdiff_t dst_stride,             \
+@@ -2039,10 +2039,10 @@
+     init_intra(TX_16X16, 16x16);
+     init_intra(TX_32X32, 32x32);
+ 
+-#ifndef _ARCH_PWR4 /* 970: hor 16x16 0.39x, 32x32 0.67x vs C */
+-    dsp->intra_pred[TX_16X16][HOR_PRED] = hor_16x16_altivec;
+-    dsp->intra_pred[TX_32X32][HOR_PRED] = hor_32x32_altivec;
+-#endif
++    if (!ppc_64bit()) { /* 970: hor 16x16 0.39x, 32x32 0.67x vs C */
++        dsp->intra_pred[TX_16X16][HOR_PRED] = hor_16x16_altivec;
++        dsp->intra_pred[TX_32X32][HOR_PRED] = hor_32x32_altivec;
++    }
+ 
+ #undef init_intra
+ }
+@@ -2077,10 +2077,10 @@
+     init_bilin_avg(1, 32);
+     init_bilin_avg(2, 16);
+     init_bilin_avg(3,  8);
+-#ifndef _ARCH_PWR4 /* 970: 4-wide bilin 0.70-0.89x vs C (avg_4h 1.06x is
+-                    * within timer noise and goes with its family) */
+-    init_bilin_avg(4,  4);
+-#endif
++    if (!ppc_64bit()) { /* 970: 4-wide bilin 0.70-0.89x vs C (avg_4h 1.06x is
++                        * within timer noise and goes with its family) */
++        init_bilin_avg(4,  4);
++    }
+ }
+ 
+ /* Two-pass 4x4 add for a given (row-pass, col-pass) transform pair.
+@@ -3114,16 +3114,16 @@
+ 
+ static av_cold void vp9dsp_itxfm_init_ppc(VP9DSPContext *dsp)
+ {
+-#ifndef _ARCH_PWR4 /* 970: the full 4x4 transforms are a wash (0.97-1.05x)
+-                    * while the common eob==1 DC path is 0.26x and the WHT
+-                    * 0.66x, so the whole TX_4X4 family stays C there;
+-                    * 7447A data pending */
+-    dsp->itxfm_add[TX_4X4][DCT_DCT]   = idct_idct_4x4_add_altivec;
+-    dsp->itxfm_add[TX_4X4][ADST_DCT]  = idct_iadst_4x4_add_altivec;
+-    dsp->itxfm_add[TX_4X4][DCT_ADST]  = iadst_idct_4x4_add_altivec;
+-    dsp->itxfm_add[TX_4X4][ADST_ADST] = iadst_iadst_4x4_add_altivec;
+-    dsp->itxfm_add[4 /* lossless */][DCT_DCT] = iwht_iwht_4x4_add_altivec;
+-#endif
++    if (!ppc_64bit()) { /* 970: the full 4x4 transforms are a wash (0.97-1.05x)
++                        * while the common eob==1 DC path is 0.26x and the WHT
++                        * 0.66x, so the whole TX_4X4 family stays C there;
++                        * 7447A data pending */
++        dsp->itxfm_add[TX_4X4][DCT_DCT]   = idct_idct_4x4_add_altivec;
++        dsp->itxfm_add[TX_4X4][ADST_DCT]  = idct_iadst_4x4_add_altivec;
++        dsp->itxfm_add[TX_4X4][DCT_ADST]  = iadst_idct_4x4_add_altivec;
++        dsp->itxfm_add[TX_4X4][ADST_ADST] = iadst_iadst_4x4_add_altivec;
++        dsp->itxfm_add[4 /* lossless */][DCT_DCT] = iwht_iwht_4x4_add_altivec;
++    }
+ 
+     dsp->itxfm_add[TX_8X8][DCT_DCT]   = idct_idct_8x8_add_altivec;
+     dsp->itxfm_add[TX_8X8][ADST_DCT]  = idct_iadst_8x8_add_altivec;
+--- a/libavutil/ppc/cpu.h
++++ b/libavutil/ppc/cpu.h
+@@ -19,6 +19,12 @@
+ #ifndef AVUTIL_PPC_CPU_H
+ #define AVUTIL_PPC_CPU_H
+ 
++#include "config.h"
++
++#if HAVE_GETAUXVAL
++#include <sys/auxv.h>
++#endif
++
+ #include "libavutil/cpu.h"
+ #include "libavutil/cpu_internal.h"
+ 
+@@ -26,4 +32,20 @@
+ #define PPC_VSX(flags) CPUEXT(flags, VSX)
+ #define PPC_POWER8(flags) CPUEXT(flags, POWER8)
+ 
++/**
++ * Whether this is a 64-bit processor (a 970 "G5" or later) and not a G4.
++ * Some AltiVec functions win on one and lose on the other. One 32-bit
++ * library serves both, so this is asked when a program runs.
++ */
++static inline int ppc_64bit(void)
++{
++#if ARCH_PPC64
++    return 1;
++#elif HAVE_GETAUXVAL
++    return !!(getauxval(16 /* AT_HWCAP */) & 0x40000000 /* PPC_FEATURE_64 */);
++#else
++    return 0;
++#endif
++}
++
+ #endif /* AVUTIL_PPC_CPU_H */
+--- a/libswscale/ppc/swscale_altivec.c
++++ b/libswscale/ppc/swscale_altivec.c
+@@ -31,6 +31,7 @@
+ #include "libavutil/cpu.h"
+ #include "libavutil/intfloat.h"
+ #include "libavutil/mem_internal.h"
++#include "libavutil/ppc/cpu.h"
+ #include "yuv2rgb_altivec.h"
+ #include "libavutil/ppc/util_altivec.h"
+ 
+@@ -454,10 +455,8 @@
+ 
+ static int hscale16_use_altivec(int filterSize)
+ {
+-#ifdef _ARCH_PWR4
+     if (filterSize == 4)
+-        return 1;
+-#endif
++        return ppc_64bit();
+     return filterSize >= 8 && !(filterSize & 7);
+ }
+ #endif

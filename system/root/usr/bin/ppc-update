@@ -32,8 +32,8 @@ lists() {	# a source that can't be reached or whose signature is wrong isn't pas
 	# Debian's dated copy never changes, so what this Mac knows of it still holds: this system's own parts needn't wait for Debian's server
 	local own; own=$(sed -n 's/^URIs: *//p' /etc/apt/sources.list.d/ppc.sources); if [ -n "$own" ] && ! grep -E '^(E|W|Err)' /run/ppc-update.out | grep -qF "$own" && grep -E '^(E|W|Err)' /run/ppc-update.out | grep -q 'debian\.org'; then say "Debian's server doesn't answer at the moment; this system's own does."; tell note "Debian's server doesn't answer at the moment. This system's own does."; return; fi
 	case $(cat /run/ppc-update.out) in
+	*"Not live until"*|*"not valid yet"*|*"not yet valid"*) stop "This Mac's clock is wrong ($(date '+%d %B %Y')). It sets itself over the network after a while; then try again." ;;
 	*NO_PUBKEY*|*"signature"*|*"not signed"*|*"Signature"*|*OpenPGP*) stop "The list of updates isn't signed as it has to be. Nothing was changed. If this goes on for some days, please report it." ;;
-	*"not valid yet"*|*"not yet valid"*) stop "This Mac's clock is wrong ($(date '+%d %B %Y')). It sets itself over the network after a while; then try again." ;;
 	*"Hash Sum mismatch"*|*"unexpected size"*) stop "The lists changed while they were being fetched, or arrived damaged. Nothing was changed. Try again in some minutes." ;;
 	*) stop "The updates couldn't be reached. Nothing was changed. Is this Mac on the network?$([ -n "$REPORT" ] || { echo; grep -E '^(E|Err|W):?' /run/ppc-update.out | head -n 2 | cut -c1-200; })" ;; esac
 }
@@ -48,8 +48,10 @@ newer() { apt-cache policy ppc-update | awk '/Installed:/ {i = $2} /Candidate:/ 
 renew() { local d r; d=$(mktemp -d) && chown _apt "$d" && (cd "$d" && apt-get "${A[@]}" download ppc-update && dpkg --force-confdef --force-confold -i ppc-update_*.deb) >> $LOG 2>&1 9>&-; r=$?; [ -z "$d" ] || rm -rf "${d:?}"; return $r; }	# this program alone, even while others are broken
 # what a power cut left half done
 whole() { [ -z "$(dpkg --audit 2>&1)" ] && ! ls /var/lib/dpkg/updates/* > /dev/null 2>&1 && apt-get "${A[@]}" check >> $LOG 2>&1; }
+# apt takes a package that was cut off while it was being unpacked for an installed one, and passes over it, or stumbles over it: that one is put in anew first
+mend() { local r i; for i in 1 2; do r=$(dpkg-query -W -f '${db:Status-Eflag} ${Package}\n' | sed -n 's/^reinstreq //p' | tr '\n' ' '); [ -z "$r" ] || run install --reinstall $r; run -f install; ! whole || return 0; [ -n "$r" ] || break; done; return 1; }
 if ! whole; then [ -z "$LOOK" ] || { tell half; say "Something was left half done, by an interrupted update for example. ppc-update without --look finishes it."; bye 1; }
-	tell step Finishing; say "Something was left half done, by an interrupted update for example. Finishing it first..."; (trap "" HUP INT; dpkg --force-confdef --force-confold --configure -a >> $LOG 2>&1 9>&-); run -f install || { lists; [ "${PPC_UPDATE_AGAIN:-}" != 1 ] && newer && renew && again "$@"; run -f install; } || stop "It couldn't be finished. $LOG says why."; fi	# (what it needs may be only in the newest lists, and the cure in a newer ppc-update)
+	tell step Finishing; say "Something was left half done, by an interrupted update for example. Finishing it first..."; (trap "" HUP INT; dpkg --force-confdef --force-confold --configure -a >> $LOG 2>&1 9>&-); mend || { lists; [ "${PPC_UPDATE_AGAIN:-}" != 1 ] && newer && renew && again "$@"; mend; } || stop "It couldn't be finished. $LOG says why."; fi	# (what it needs may be only in the newest lists, and the cure in a newer ppc-update)
 lists
 # this project's list of sources comes first: it can name a newer date of Debian's
 if new install --only-upgrade ppc-update | grep '^Inst ppc-update ' > /dev/null && [ -z "$LOOK" ]; then [ "${PPC_UPDATE_AGAIN:-}" = 1 ] || { say "The update program itself comes first."; QUIET=1 run install --only-upgrade ppc-update || stop "The update program couldn't be renewed. $LOG says why."; again "$@"; }; fi

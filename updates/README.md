@@ -31,6 +31,7 @@ If Debian's server doesn't answer, this project's own updates still come through
 | `ppc-update` | the two addresses, the key, the program `ppc-update`, and who may use it. The window isn't in it, so that it works on any Mac, whatever is broken there |
 | `ppc-base` | start-up pictures, cooling, choice of the graphics driver, self-test |
 | `ppc-graphics` | Mesa, Mesa Amber and the screen drivers. Debian's files of the same names move to `/usr/lib/ppc/debian`, and come back if the package is removed |
+| `ppc-video` | [FFmpeg's libraries with AltiVec](../video/README.md), for the film player and the browser. Debian's are kept in the same way |
 | `ppc-firmware` | programs for Radeon chips and USB Wi-Fi adapters, in the folder that the kernel searches first |
 | `ppc-styles`, `ppc-icons` | the three looks, and this system's windows, *Update This Mac* among them. The 80,000 icons are apart, because they seldom change |
 | `ppc-webkit`, `ppc-web` | [the browser](../web/README.md): its engine, and the window around it. The engine takes the place of Debian's |
@@ -48,7 +49,7 @@ If a new kernel doesn't start, choose that last entry (if the arrow keys do noth
 
 ## If something goes wrong
 
-- **The power went off during an update:** start `ppc-update` again. It finishes what was begun. If that fails, it first fetches a newer version of itself, which may bring the cure.
+- **The power went off during an update:** start `ppc-update` again. It finishes what was begun, and puts a package that was cut off halfway in anew. If that fails, it first fetches a newer version of itself, which may bring the cure.
 - **It would remove a program that came with the system:** then it stops and changes nothing.
 - **You changed a list of sources** in `/etc/apt/sources.list.d`: then yours stays, and `ppc-update` says so each time.
 - **Less than 600 MB are free** on the disk: then it doesn't begin.
@@ -72,6 +73,8 @@ With a program that only pretended to update, the message at the end of a closed
 **0.6.2, the Mac's name on the start-up picture,** on 29 December 2026: a G4 and a G5 started with it, the G5 also with 256 colours. Their self-tests were all right, and so were the 69 checks of the bench.
 
 **0.6.3, new kernels, the program Benchmark and a quicker desktop,** on 29 December 2026, with a key made for the test and a list on the same computer: a G4 and a G5 went from 0.6.0 straight to it, in 11 minutes each, and started with the new kernels. The bench was all right in all of its 69 checks, a Mac installed from 0.4.0 among them.
+
+**0.6.4, films with AltiVec,** on 30 December 2026, with a key made for the test and a list on the same computer: a G4 and a G5 went from 0.6.0 straight to it, the G4 in three and a half minutes, the G5 in two. Films played with the new libraries. Both restarted from their own disks, and their self-tests were all right. The bench went from 0.6.3 to it: all of its 69 checks were all right, a Mac installed from 0.4.0 among them. [More tests](../video/README.md#tests)
 
 **With the real key and the real address,** on 28 December 2026:
 

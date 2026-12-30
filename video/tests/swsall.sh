@@ -1,0 +1,3 @@
+# every conversion with AltiVec (-new) and without (-0), from a film that both decode alike: 7 forms of film, 18 of screen, 5 sizes, 3 kinds of scaling
+cd /w/ppc/g5l/video; rm -rf sws; export CLIP=h4.mkv PAR=${PAR:-5}; M=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp+bitexact; D2="abgr rgba bgr24 nv12 yuv444p yuv420p10be gray16be grayf32be grayf32le"
+for x in mpv all fast; do case $x in mpv) s=$M;; all) s=bicubic;; fast) s=fast_bilinear;; esac; for w in new 0; do f=; [ $w = new ] || f="-cpuflags 0"; bash sws.sh $x-$w "$f" $s; D=$D2 bash sws.sh $x-$w "$f" $s; done; TOP=${TOP:-12} python3 -I swscmp.py sws/$x-0 sws/$x-new; done; echo DONE

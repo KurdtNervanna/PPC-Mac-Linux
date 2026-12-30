@@ -1,0 +1,7 @@
+#!/bin/sh
+# Debian's files of the same names move aside, and later versions of them go there too. (Not beside ours under another name: ldconfig would find them.)
+# The power can go off between any two steps, so Debian's file only gets a second name there and stays in its place until ours replaces it.
+set -e; K=/usr/lib/ppc/debian
+case $1 in install|upgrade) mkdir -p $K
+	for f in @FILES@; do k=$K/${f##*/}; [ "$(dpkg-divert --truename $f)" = $k ] || { if [ -e $f ] || [ -L $f ]; then ln -f $f $k; fi; dpkg-divert --quiet --package ppc-video --add --no-rename --divert $k $f; }; done ;; esac
+exit 0

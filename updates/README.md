@@ -108,6 +108,8 @@ And on 29 December:
 
 And on 30 December: a G4 and a G5 went from 0.6.0 straight to 0.6.3, the G4 with 41 MB in nine minutes, the G5 with 30 MB in under eight. Both started with their new kernels, and their self-tests were all right. The same two then went on to 0.6.4: 23 MB, five minutes on the G4 and four on the G5. Films played with the new libraries, a second look found nothing more, and after a restart both self-tests were all right.
 
+Then a G4 and a G5 went from 0.6.3 to 0.6.5: 25 MB, about five minutes on each. Both had the make-believe AirPort Extreme card and got its file from GitHub, the G4 in the window, the G5 in the terminal. The driver started with it at once. After a restart Wi-Fi was there again on both, and both self-tests were all right.
+
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 
 The bench (step 4 below) ran with the packages of 0.6.0 too, and a pretended 0.6.1 after them. There a system of the 0.4.0 alpha went straight to it as well.

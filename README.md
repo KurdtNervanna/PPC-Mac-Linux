@@ -101,7 +101,7 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 - **Films with less work for the processor,** since the update 0.6.4: the film player and the browser use AltiVec, the part of a G4 or G5 that works on 16 bytes at once. In the emulator a picture takes 1.4 to 2.7 times fewer instructions. How much that gives on a real Mac isn't known yet. [More](video/README.md)
 
-- **See how fast the Mac is:** *Benchmark* in the menu, since the update 0.6.3, tests the processor, the memory, the windows and the 3D graphics in two to three minutes, and gives points that can be compared from Mac to Mac. [What it measures](bench/README.md)
+- **See how fast the Mac is:** *Benchmark* in the menu, since the update 0.6.3, tests the processor, the memory, the windows and the 3D graphics in two to three minutes, and gives points that can be compared from Mac to Mac. Since 0.6.10 *Send Scores* can put them into [the table of all Macs](https://ppcbench.duckdns.org/), without a name or an account. [What it measures, and what is sent](bench/README.md)
 
 - **Open disks from other computers,** since the update 0.6.6 also Windows' NTFS: to read and to write. HFS+ of a Mac with a "journal" can only be read. [All kinds of disks](docs/disks.md)
 

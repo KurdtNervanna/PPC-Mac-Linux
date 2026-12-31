@@ -152,6 +152,14 @@ The command was also tried on 1758 combinations of a menu, a way it was started 
 
 The bench has 15 new checks. All of its 175 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs. After it was published, a G4 went to it from 0.6.8 and a G5 from 0.6.7, both from GitHub: under five minutes, self-tests all right.
 
+**0.6.10, sending Benchmark's scores,** on 31 December 2026, with a key made for the test and a list on the same computer:
+
+- A G4 and a G5 went from 0.6.8 to it.
+- The page of the table answered both under its public address. It refused the scores, as it should: they came from an emulated Mac.
+- With another page in its place: one that woke up only after most of a minute got the scores once, not twice. With one that never answered, the program said so and kept the scores.
+
+All 175 checks of the bench were all right, and so were the self-tests of both Macs.
+
 **With the real key and the real address,** on 28 December 2026:
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.

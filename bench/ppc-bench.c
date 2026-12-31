@@ -129,17 +129,25 @@ static void fill_result(void)
 	{ char *w = g_strconcat(s, troubles->str, NULL); say(big_sub, w); g_free(w); } g_free(s); gtk_widget_show_all(list);
 }
 /* ---- Sending: curl brings the lines to the address, and what the page there answers is shown ---- */
+#define TRIES 6	/* a page that doesn't answer gets this many, a few seconds apart: about a minute in all */
+static int tried; static gint64 since; static void post(void);
+static gboolean once_more(gpointer d) { post(); return G_SOURCE_REMOVE; }
 static void answered(GObject *o, GAsyncResult *r, gpointer d)
 {
-	char *out = NULL, *err = NULL, *p; gboolean ok = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(o), r, &out, &err, NULL) && g_subprocess_get_if_exited(G_SUBPROCESS(o)) && !g_subprocess_get_exit_status(G_SUBPROCESS(o)); if (out && strlen(out) > 400) out[g_utf8_find_prev_char(out, out + 400) - out] = 0;
-	tidy(out); if ((p = err ? strstr(err, ") ") : NULL)) p += 2; delivered = ok; sending = FALSE; say(over_title, ok ? "Sent. Thank you!" : "It couldn't be sent"); say(over_text, out && *out ? out : ok ? "This Mac will be in the table soon." : p && *p ? tidy(p) : "The page didn't answer. Is this Mac connected to the internet?"); g_free(out); g_free(err); show(SENT);
+	char *out = NULL, *err = NULL, *p; gboolean ok = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(o), r, &out, &err, NULL) && g_subprocess_get_if_exited(G_SUBPROCESS(o)) && !g_subprocess_get_exit_status(G_SUBPROCESS(o)); int c = g_subprocess_get_if_exited(G_SUBPROCESS(o)) ? g_subprocess_get_exit_status(G_SUBPROCESS(o)) : -1;
+	/* 7 and 28: no connection. After a longer time it was the answer that didn't come: the scores may have arrived, so they aren't sent twice */
+	if ((c == 7 || c == 28) && g_get_monotonic_time() - since < 15 * G_USEC_PER_SEC && ++tried < TRIES) { g_free(out); g_free(err); g_timeout_add_seconds(4, once_more, NULL); return; }
+	if (out && strlen(out) > 400) out[g_utf8_find_prev_char(out, out + 400) - out] = 0;
+	tidy(out); if ((p = err ? strstr(err, ") ") : NULL)) p += 2; delivered = ok; sending = FALSE; say(over_title, ok ? "Sent. Thank you!" : "It couldn't be sent"); say(over_text, out && *out ? out : ok ? "This Mac will be in the table soon." : c == 7 || c == 28 ? "The page didn't answer. The scores stay here: please try again in a few minutes." : p && *p ? tidy(p) : "The page didn't answer. Is this Mac connected to the internet?"); g_free(out); g_free(err); show(SENT);
 }
-static void send_it(void)
+static void post(void)
 {
-	GError *e = NULL; GSubprocess *c; if (sending) return;
-	c = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &e, "curl", "-sS", "--fail-with-body", "--max-time", "45", "--max-filesize", "20000", "-A", "ppc-bench", "-H", "Content-Type: text/plain", "--data-binary", "@-", address, NULL);
-	if (!c) { say(over_title, "It couldn't be sent"); say(over_text, e->message); g_clear_error(&e); delivered = FALSE; show(SENT); return; } sending = TRUE; gtk_widget_set_sensitive(next, FALSE); gtk_button_set_label(GTK_BUTTON(next), "Sending\342\200\246"); g_subprocess_communicate_utf8_async(c, result, NULL, answered, NULL); g_object_unref(c);
+	GError *e = NULL; GSubprocess *c; since = g_get_monotonic_time();
+	c = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &e, "curl", "-sS", "--fail-with-body", "--connect-timeout", "8", "--max-time", "45", "--max-filesize", "20000", "-A", "ppc-bench", "-H", "Content-Type: text/plain", "--data-binary", "@-", address, NULL);
+	if (!c) { say(over_title, "It couldn't be sent"); say(over_text, e->message); g_clear_error(&e); sending = delivered = FALSE; show(SENT); return; }
+	g_subprocess_communicate_utf8_async(c, result, NULL, answered, NULL); g_object_unref(c);
 }
+static void send_it(void) { if (sending) return; sending = TRUE; tried = 0; gtk_widget_set_sensitive(next, FALSE); gtk_button_set_label(GTK_BUTTON(next), "Sending\342\200\246"); say(over_title, "Sending\342\200\246"); say(over_text, "This can take a minute."); post(); }
 
 static void stop(void) { if (running) g_subprocess_send_signal(running, 15); }
 static void over(GObject *o, GAsyncResult *r, gpointer d) { g_subprocess_wait_finish(G_SUBPROCESS(o), r, NULL); g_clear_object(&running); if (!ended) { say(sorry, "The tests stopped before they were done. Is a driver at fault? \342\200\234Test This Mac\342\200\235 may know more."); show(SORRY); return; } add_up(); write_result(); show(RESULT); gtk_window_present(GTK_WINDOW(win)); }

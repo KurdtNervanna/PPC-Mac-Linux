@@ -8,7 +8,7 @@
  * midnight (results/today.php, which no web server gives away, as it ends before it says anything). What comes in was written by somebody unknown: a line that doesn't look exactly as ppc-bench writes it refuses the whole.
  * GPL-2.0-or-later. */
 declare(strict_types=1);
-const EDITION = 1, BYTES = 4000, A_DAY = 12, ALL_DAY = 400, AT_MOST = 20000;	/* the last three: results from one address, from all, and in the table */
+const EDITION = 1, BYTES = 4000, A_DAY = 12, INSIDE = 100, ALL_DAY = 400, AT_MOST = 20000;	/* the last four: results from one address, from one that belongs to a private network, from all, and in the table */
 const GROUPS = ['cpu' => 'Processor', 'all' => 'All processors', 'memory' => 'Memory', '2d' => 'Windows', '3d' => '3D'];
 const WORDS = ['mac' => '[A-Za-z]{3,12}\d{0,2},\d{1,2}', 'cpu' => '[A-Za-z0-9 .\/+()-]{2,40}', 'processors' => '[1-8]', 'mhz' => '\d{2,4}', 'ram' => '\d{2,5}', 'graphics' => '[0-9a-f]{4}:[0-9a-f]{4}|unknown',
 	'renderer' => '[A-Za-z0-9 .\/:_()+,-]{2,90}', 'screen' => '\d{3,4}x\d{3,4}x\d{1,2}|none', 'system' => '[0-9][0-9a-z.~+-]{0,20}|unknown', 'kernel' => '[0-9][A-Za-z0-9._+-]{1,50}', 'emulator' => 'yes', 'slowed' => 'yes'];
@@ -17,7 +17,7 @@ const SHUT = "<?php exit; ?>\n";
 $store = getenv('PPC_SCORES') ?: __DIR__ . '/results';
 
 function lines(string $name): array { return array_values(array_filter(file(__DIR__ . '/' . $name, FILE_IGNORE_NEW_LINES) ?: [], fn($l) => trim($l) !== '' && $l[0] !== '#')); }
-$tests = []; foreach (lines('tests') as $l) { $f = explode("\t", $l); $tests[$f[0]] = ['group' => $f[1], 'title' => $f[2], 'unit' => $f[3], 'about' => $f[4]]; }
+$tests = []; foreach (lines('tests') as $l) { $f = preg_split('/[\t|]/', $l); $tests[$f[0]] = ['group' => $f[1], 'title' => $f[2], 'unit' => $f[3], 'about' => $f[4]]; }
 $base = []; foreach (lines('reference') as $l) { [$k, $v] = explode(' ', $l, 2); $base[$k] = $v; } $base_mac = $base['mac']; unset($base['mac']);
 $models = []; foreach (lines('models.txt') as $l) { $f = explode('|', trim($l)); if (count($f) >= 3) $models[$f[0]] = $f[2] . (($f[3] ?? '') !== '' ? " ($f[3])" : ''); }
 
@@ -45,9 +45,10 @@ function results(string $store): array { $all = []; foreach (glob("$store/*.txt"
 function mac(array $r): string { global $models; return $models[$r['mac']] ?? $r['mac']; }
 function chip(array $r): string { return $r['renderer'] === 'none' ? 'no 3D' : trim((string)preg_replace(['/\s*\((?!R\)).*$/', '/^(Mesa DRI|Mesa|ATI|NVIDIA) /'], '', $r['renderer'])); }
 function points(?float $v): string { return $v === null ? '–' : number_format($v, 0, '.', ''); }
+function outside(string $a): bool { return (bool)filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE); }
 function sender(): string	/* behind a proxy of one's own (a private address) it is the last one the proxy names. Nobody outside can pretend that */
 {
-	$a = (string)($_SERVER['REMOTE_ADDR'] ?? ''); if (filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return $a;
+	$a = (string)($_SERVER['REMOTE_ADDR'] ?? ''); if (outside($a)) return $a;
 	$l = explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')); $b = trim((string)end($l)); return filter_var($b, FILTER_VALIDATE_IP) ? $b : $a;
 }
 function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -61,8 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$text = rtrim(str_replace("\r", '', $text), "\n") . "\n"; $file = "$store/" . substr(hash('sha256', $text), 0, 24) . '.txt'; $name = mac($r); $thanks = $r['total'] !== null ? "$name has " . points($r['total']) . ' points and is in the table now.' : "$name is in the table now. It has no total, because not every group could be measured.";
 	if (is_file($file)) answer(200, "This result was sent before. $thanks");
 	$day = gmdate('Y-m-d'); $t = json_decode(substr((string)stream_get_contents($lock), strlen(SHUT)), true); if (!is_array($t) || ($t['day'] ?? '') !== $day) $t = ['day' => $day, 'secret' => bin2hex(random_bytes(16)), 'from' => []];
-	$from = substr(hash_hmac('sha256', sender(), $t['secret']), 0, 16);
-	if (($t['from'][$from] ?? 0) >= A_DAY || array_sum($t['from']) >= ALL_DAY || count(glob("$store/*.txt") ?: []) >= AT_MOST) answer(429, 'Enough results came in for today. Please send this one tomorrow.');
+	$who = sender(); $from = substr(hash_hmac('sha256', $who, $t['secret']), 0, 16);	/* some proxies don't know who asks: then everybody seems to come from inside */
+	if (($t['from'][$from] ?? 0) >= (outside($who) ? A_DAY : INSIDE) || array_sum($t['from']) >= ALL_DAY || count(glob("$store/*.txt") ?: []) >= AT_MOST) answer(429, 'Enough results came in for today. Please send this one tomorrow.');
 	if (file_put_contents("$file.new", $text) !== strlen($text) || !rename("$file.new", $file)) { @unlink("$file.new"); answer(500, "The website can't keep results at the moment. Please try again later."); }
 	$t['from'][$from] = ($t['from'][$from] ?? 0) + 1; rewind($lock); ftruncate($lock, 0); fwrite($lock, SHUT . json_encode($t)); fclose($lock); answer(200, $thanks);
 }

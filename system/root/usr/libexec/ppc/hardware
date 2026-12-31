@@ -3,8 +3,9 @@
 # At start-up (ppc-hardware.service): what Linux doesn't find out by itself about a Mac. The knowledge is G4 Linux's (g4-thermal, g4-sound).
 model=$({ tr -d '\0' < /proc/device-tree/model; } 2>/dev/null); try() { modprobe -q "$@" 2>/dev/null; }
 # fans. (A G5's are looked after by windfarm, which is in its kernel.) The drivers' own limits stay, on the 15- and 17-inch PowerBooks too, where G4 Linux
-# sets them five degrees higher for the quiet: cooler comes first here. ppc-cooling watches the temperatures from here on
-case $(ppc-generation) in g4) try therm_adt746x; case $model in PowerMac3,6) try therm_windtunnel ;; esac ;; esac
+# sets them five degrees higher for the quiet: cooler comes first here. ppc-cooling lets these
+# fans start even earlier (with i2c-dev), and watches the temperatures from here on
+case $(ppc-generation) in g4) try therm_adt746x && [ -e /sys/devices/platform/temperatures ] && try i2c-dev; case $model in PowerMac3,6) try therm_windtunnel ;; esac ;; esac
 # sleep: only if the Mac really can. Linux also has a "sleep" for any computer that stops nothing but the programs; on a Mac it would stay on, with its
 # fan control asleep (all G5s, and the G4s that aren't in the kernel's list). No "Sleep" in the menus then
 if ! grep -q deep /sys/power/mem_sleep 2>/dev/null; then

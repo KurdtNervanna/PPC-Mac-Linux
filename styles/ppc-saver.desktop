@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Screen saver
+Comment=Green signs rain down the screen when nobody uses the Mac; set in Appearance
+Exec=ppc-saver
+Icon=org.xfce.settings.appearance
+NoDisplay=true

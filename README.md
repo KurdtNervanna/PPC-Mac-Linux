@@ -88,9 +88,12 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 ![Linux, Mac and Windows 11 style, light and dark, on an emulated G5](shots/styles-g5-qemu.png)
 
-- **Change the look:** *Appearance* in the menu. It changes at once, also with programs open, and can switch to dark in the evening by itself.
+- **Change the look:** *Appearance* in the menu. It changes at once, also with programs open, and can switch to dark in the evening by itself. Each style has three wallpapers, each for light and for dark.
+- **Screen saver:** green signs rain down the screen, as in *The Matrix*, after ten minutes without keyboard and mouse. *Appearance* sets the time or turns it off. It doesn't lock the screen.
 
 ![The window Appearance on an emulated G5 and G4](shots/styles-appearance-qemu.png)
+
+![The screen saver on an emulated G4](shots/screen-saver-qemu.png)
 
 - **Get more programs:** *Get Programs* in the menu has 1,783 programs that install on a G4 and a G5, with descriptions, pictures and a search. Every other package is in *Synaptic*, or comes with `sudo apt update` and `sudo apt install NAME` in the terminal. On the disc, programs go into memory and are gone after a restart.
 

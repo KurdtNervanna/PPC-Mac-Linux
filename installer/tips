@@ -13,6 +13,7 @@ A new kernel never pushes out the old one: if it doesn't start, the start-up men
 Was the disc started without 3D? “Starting Up” in the menu lets the installed Mac try it with 3D.
 “Bluetooth” in the menu pairs keyboards and mice that have no cable.
 Appearance can make the desktop dark in the evening and light again in the morning, by itself.
+Each style has three wallpapers, and Appearance also sets the green rain that comes when nobody uses the Mac.
 Copy is Ctrl+C here and paste is Ctrl+V, in the Mac look too.
 In the terminal, copy is Ctrl+Shift+C and paste is Ctrl+Shift+V.
 Ctrl+Alt+T opens the terminal.

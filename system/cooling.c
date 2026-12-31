@@ -2,7 +2,7 @@
 /*
  * cooling (ppc-cooling.service): keeps a Mac's temperatures well below their limits, and its processor no faster than it has to be.
  *
- * The fans aren't its business: a G5's are run by windfarm in the kernel, in Apple's way and with the numbers Apple put into each Mac; an aluminium
+ * The fans aren't its business (but for one thing, see cooler()): a G5's are run by windfarm in the kernel, in Apple's way and with the numbers Apple put into each Mac; an aluminium
  * PowerBook's, an iBook's and a Drive Doors Power Mac's by their own drivers; the other G4s' by the Mac itself. This program looks after the rest:
  *
  *   speed   automatic: slow while there is little to do, full speed at once when there is work (Linux's "ondemand"; where the G4's speed driver
@@ -21,6 +21,8 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <glob.h>
+#include <linux/i2c.h>
+#include <linux/i2c-dev.h>
 #include <linux/input.h>
 #include <math.h>
 #include <poll.h>
@@ -104,9 +106,35 @@ static void title(char *out, size_t n, const char *file)	/* "cpu-front-fan-1" ->
 	{ char *t = strstr(b, " diode"); if (t) memmove(t, t + 6, strlen(t + 6) + 1); t = strstr(b, " temp"); if (t) memmove(t, t + 5, strlen(t + 5) + 1); }
 	snprintf(out, n, "%s%s", k < 0 ? "" : w[k][1], b); if (k < 0) out[0] = toupper(out[0]);
 }
+static int chip(int d, int reg, int v)	/* one of the fan chip's registers: reads it, or with v >= 0 writes it. -1: that failed */
+{
+	union i2c_smbus_data b = { .byte = v < 0 ? 0 : v }; struct i2c_smbus_ioctl_data a = { v < 0 ? I2C_SMBUS_READ : I2C_SMBUS_WRITE, reg, I2C_SMBUS_BYTE_DATA, &b };
+	return ioctl(d, I2C_SMBUS, &a) < 0 ? -1 : b.byte;
+}
+/* Aluminium PowerBooks and the iBook G4: their driver lets the fan start at 50 degrees (graphics chip: 70). These Macs are old, and cooler is better
+ * for them: here it starts EARLIER degrees before that. But the driver's own switch for this also lowers the limits in the chip itself, at which it may cut the power: those are put
+ * back to where they were at once. Only if the chip is surely the right one, and cool; and if anything is not as expected, all stays as the driver has it */
+#define EARLIER 8
+static void cooler(void)
+{
+	static const char adjust[] = "/sys/devices/platform/temperatures/limit_adjust"; static const int is[3][2] = { { 0x6b, 80 }, { 0x6a, 65 }, { 0x6c, 80 } };	/* (therm_adt746x.c) */
+	static bool done; glob_t g; size_t i; int d = -1, bus = -1, address, k; char p[96], b[32]; bool well = true;
+	if (done || number(adjust) != 0 || !(number("/sys/devices/platform/temperatures/sensor1_temperature") < 65 - EARLIER - 3) || !(number("/sys/devices/platform/temperatures/sensor2_temperature") < 80 - EARLIER - 3)) return;
+	if (glob(at("/sys/bus/i2c/devices/*-*/name"), 0, NULL, &g)) return;
+	for (i = 0; i < g.gl_pathc && bus < 0; i++) if (get(g.gl_pathv[i] + strlen(root), b, sizeof b) && !strncmp(b, "MAC,adt746", 10) && sscanf(g.gl_pathv[i] + strlen(root), "/sys/bus/i2c/devices/%d-%x/", &bus, &address) != 2) bus = -1;
+	globfree(&g); if (bus < 0) return;
+	snprintf(p, sizeof p, "/dev/i2c-%d", bus); if ((d = open(at(p), O_RDWR | O_CLOEXEC)) < 0) return;	/* (i2c-dev isn't there yet) */
+	done = true; if (ioctl(d, I2C_SLAVE_FORCE, (long)address) < 0) well = false;
+	for (k = 0; k < 3 && well; k++) well = chip(d, is[k][0], -1) == is[k][1];
+	if (!well) { say("fan: starts where its driver has it (the chip's limits aren't the known ones)"); close(d); return; }
+	well = put(adjust, "%d", -EARLIER); for (k = 0; k < 3; k++) if (chip(d, is[k][0], is[k][1]) < 0) well = false;
+	for (k = 0; k < 3; k++) if (chip(d, is[k][0], -1) != is[k][1]) well = false;
+	if (!well) put(adjust, "0");
+	say(well ? "fan: starts %d degrees earlier" : "fan: starts where its driver has it (%d degrees earlier didn't work)", EARLIER); close(d);
+}
 static void scan(void)	/* again now and then: some drivers turn up late */
 {
-	glob_t g; size_t i; char p[256], b[96], t[64]; const char *n; size_t r = strlen(root); double v;
+	glob_t g; size_t i; char p[256], b[96], t[64]; const char *n; size_t r = strlen(root); double v, shift;
 	limit = target = 0;
 	if (!glob(at("/sys/devices/platform/windfarm*/*-*"), 0, NULL, &g)) {
 		for (i = 0; i < g.gl_pathc; i++) { n = strrchr(g.gl_pathv[i], '/') + 1; if (!strcmp(n, "cpu-temp-limit")) limit = number(g.gl_pathv[i] + r); if (!strcmp(n, "cpu-temp-target")) target = number(g.gl_pathv[i] + r); }
@@ -126,9 +154,10 @@ static void scan(void)	/* again now and then: some drivers turn up late */
 		}
 		globfree(&g);
 	}
-	/* aluminium PowerBooks and the iBook G4: the fans start at the driver's limit and are at full speed 8 degrees over it */
+	/* aluminium PowerBooks and the iBook G4: the fans start at the driver's limit and are at full speed 8 degrees over it. What is too warm counts from the driver's usual limit */
+	cooler(); shift = number("/sys/devices/platform/temperatures/limit_adjust"); if (isnan(shift)) shift = 0;
 	for (i = 1; i < 3; i++) {
-		snprintf(p, sizeof p, "/sys/devices/platform/temperatures/sensor%zu_limit", i); if (isnan(v = number(p))) continue;
+		snprintf(p, sizeof p, "/sys/devices/platform/temperatures/sensor%zu_limit", i); if (isnan(v = number(p) - shift)) continue;
 		snprintf(p, sizeof p, "/sys/devices/platform/temperatures/sensor%zu_location", i); if (!get(p, b, sizeof b) || b[0] == '?') snprintf(b, sizeof b, i == 1 ? "Processor" : "Graphics chip");
 		else { size_t j; for (j = 1; b[j]; j++) b[j] = tolower(b[j]); if (!strncmp(b, "Cpu", 3) || !strncmp(b, "Gpu", 3)) b[1] = toupper(b[1]), b[2] = toupper(b[2]); }
 		snprintf(p, sizeof p, "/sys/devices/platform/temperatures/sensor%zu_temperature", i); sensor(b, p, v + 7, v + 12, i == 1 ? 78 : 100, i == 1);

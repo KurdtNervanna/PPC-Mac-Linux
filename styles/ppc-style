@@ -1,8 +1,16 @@
 #!/bin/sh
 # ppc-style linux|mac|windows light|dark: sets the desktop's look for the person who runs it: panels, programs' and windows' themes, icons, font, wallpaper.
+#   ppc-style picture 1|2|3    one of the look's three wallpapers. It is kept for each look by itself, and light and dark have the same scene (~/.config/ppc-wallpaper)
 # Run before the desktop starts, it writes the settings files; run on the desktop, it changes everything at once. The mark is the Mac's own (G3, G4 or G5).
 set -e; D=${PPC_STYLES:-/usr/share/ppc-styles}; C=${XDG_CONFIG_HOME:-$HOME/.config}
 [ -n "$2" ] || { cat $C/ppc-style 2>/dev/null || echo "usage: ppc-style linux|mac|windows light|dark"; exit; }
+picture() { p=$(sed -n "s/^$1 \([1-9]\)\$/\1/p" $C/ppc-wallpaper 2>/dev/null | tail -n 1); case $p in ''|1) p= ;; *) p=-$p ;; esac; [ -f $D/wallpapers/$1-$2$p.jpg ] || p=; echo $D/wallpapers/$1-$2$p.jpg; }	# LOOK light|dark: its file
+if [ "$1" = picture ]; then
+    n=$2; read -r style mode < $C/ppc-style; case $n in 1) f=$D/wallpapers/$style-$mode.jpg ;; [2-9]) f=$D/wallpapers/$style-$mode-$n.jpg ;; *) f= ;; esac; [ -f "$f" ] || { echo "ppc-style: no such picture: $n" >&2; exit 1; }
+    exec 9>> $C/.ppc-style.lock; flock 9 || true; { grep -v "^$style " $C/ppc-wallpaper 2>/dev/null || true; echo "$style $n"; } > $C/ppc-wallpaper.new; mv $C/ppc-wallpaper.new $C/ppc-wallpaper
+    o=$C/pcmanfm/default/desktop-items-0.conf; [ ! -f $o ] || sed -i "s|^wallpaper=.*|wallpaper=$f|; s|^wallpaper_mode=.*|wallpaper_mode=crop|" $o
+    [ -z "$DISPLAY" ] || pcmanfm --set-wallpaper="$f" --wallpaper-mode=crop > /dev/null 2>&1 9>&- || true; exit 0
+fi
 style=$1; mode=$2; [ -f $D/$style.xml ] && [ -f $D/$style-$mode.css ] || { echo "ppc-style: no such look: $style $mode" >&2; exit 1; }
 dark=false; [ $mode = dark ] && dark=true
 gen=$(ppc-generation 2>/dev/null || sh $D/ppc-generation); tint=dark; [ $mode = dark ] && tint=light; mark=$D/marks/$gen-$tint.svg
@@ -50,7 +58,7 @@ cat > $C/pcmanfm/default/desktop-items-0.conf <<X
 [*]
 wallpaper_mode=crop
 wallpaper_common=1
-wallpaper=$D/wallpapers/$style-$mode.jpg
+wallpaper=$(picture $style $mode)
 desktop_bg=#203040
 desktop_fg=#ffffff
 desktop_shadow=#000000

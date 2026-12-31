@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- When the screen is switched off, in minutes, if nobody chose otherwise. It was 10 and 15; the screen saver (ppc-saver) comes before that -->
+<channel name="xfce4-power-manager" version="1.0"><property name="xfce4-power-manager" type="empty">
+  <property name="dpms-on-ac-sleep" type="uint" value="30"/><property name="dpms-on-ac-off" type="uint" value="35"/>
+  <property name="dpms-on-battery-sleep" type="uint" value="15"/><property name="dpms-on-battery-off" type="uint" value="20"/>
+</property></channel>

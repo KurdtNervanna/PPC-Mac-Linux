@@ -15,6 +15,8 @@ Pictures from an emulated G5 (32-bit Debian for PowerPC under this project's ker
 - `ppc-start` is the Windows 11 style's start menu, with `--grid` the Mac style's program grid, and with `--about` the window "About This Mac". It shows the Mac's own letters: G3, G4 or G5.
 - `all.css` is what all six looks need. So far it makes Claws Mail readable in the dark ones: white paper under HTML mail, which it always writes in black, and dark rows in its lists.
 - XFCE's own page *Appearance* is hidden (`/usr/local/share/applications`): it would be a second one of that name, and the next change of style would undo it. `xfce4-appearance-settings` still opens it.
+- Each style has three wallpapers, each for light and for dark: `ppc-style picture 1|2|3`, or a click in *Appearance*. The choice is kept for each style.
+- `ppc-saver` is the screen saver. It has no timer of its own: the X server says when nobody has touched keyboard and mouse for the time set, and lends a window over everything. `ppc-saver` starts `xmatrix` in it, from Jamie Zawinski's XScreenSaver, at the lowest priority and with 16 pictures a second, and ends it at the first key or movement. It needs no 3D. Films that ask for the screen to stay on aren't interrupted. The screen itself switches off after the saver (30 minutes, 15 on a battery; *Power Manager* changes that). It doesn't lock the screen.
 - `build.sh` puts everything together from these files and the free themes below. `panels.py`, `xfwm4.py`, `wallpapers.py` and `icons.sh` make the panels, the window frames, the wallpapers and the icon sets.
 
 | Part | From | Licence |
@@ -23,6 +25,7 @@ Pictures from an emulated G5 (32-bit Debian for PowerPC under this project's ker
 | Mac style: programs' theme, icons | G4 Linux, with WhiteSur icons by Vince Liuice | see G4 Linux's CREDITS; GPL-3.0 |
 | Windows 11 style: theme, icons | Fluent GTK theme and Fluent icon theme by Vince Liuice | GPL-3.0 |
 | The letters G3, G4 and G5 (`marks/`) | G4 Linux's mark, with another digit for the G3 and G5 | CC BY-SA 4.0 |
+| The screen saver `xmatrix` | Jamie Zawinski, XScreenSaver 6.09, built by `saver/build.sh` with one repair: on a PowerPC its rain was red | a free licence of its own, `copyright.xscreensaver` |
 | Everything else here, with the wallpapers | this project | GPL-2.0 or later |
 
 No logos, icons or fonts of Apple's or Microsoft's are used: `icons.sh` also takes makers' logos out of the free icon sets.

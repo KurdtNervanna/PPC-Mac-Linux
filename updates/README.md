@@ -142,6 +142,16 @@ The bench has 25 new checks. All of its 140 were all right, a Mac installed from
 
 The command was also tried on 1758 combinations of a menu, a way it was started and a choice. The bench has 20 new checks. All of its 157 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs.
 
+**0.6.9, wallpapers, a screen saver and a cooler PowerBook,** on 31 December 2026, with a key made for the test and a list on the same computer:
+
+- A G4 and a G5 went from 0.6.8 to it: 3.8 MB.
+- On both the green rain came after a minute without hands, and went at a key or a movement. While a program asked for the screen to stay on, as film players do, it stayed away. In the emulator it takes a third of a G5's processor and over half of a G4's, at the lowest priority.
+- Debian's own build of the rain was red on both: the program mixes up the colours on a processor with this byte order. This system's is repaired.
+- On the G5 all six looks hung their chosen wallpaper, changed while the desktop ran.
+- The fan that starts earlier on PowerBooks and iBooks: tried with a simulated fan chip only, also with a wrong chip, one that doesn't answer and one that is warm. In each of these the driver's own values stayed. The 23 simulated Macs of `system/test-cooling.py` were all right.
+
+The bench has 15 new checks. All of its 175 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs.
+
 **With the real key and the real address,** on 28 December 2026:
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
@@ -159,7 +169,7 @@ And on 30 December: a G4 and a G5 went from 0.6.0 straight to 0.6.3, the G4 with
 
 Then a G4 and a G5 went from 0.6.3 to 0.6.5: 25 MB, about five minutes on each. Both had the make-believe AirPort Extreme card and got its file from GitHub, the G4 in the window, the G5 in the terminal. The driver started with it at once. After a restart Wi-Fi was there again on both, and both self-tests were all right.
 
-A G4 and a G5 also went from 0.6.3 straight to 0.6.6: 26 MB, seven minutes on the G4 and six on the G5. Afterwards both were up to date, and their self-tests were all right. After 0.6.7 was published, a G4 and a G5 went from 0.6.3 to that as well: 27 and 39 MB, about six minutes on each, and again both self-tests were all right.
+A G4 and a G5 also went from 0.6.3 straight to 0.6.6: 26 MB, seven minutes on the G4 and six on the G5. Afterwards both were up to date, and their self-tests were all right. After 0.6.7 was published, a G4 and a G5 went from 0.6.3 to that as well: 27 and 39 MB, about six minutes on each, and again both self-tests were all right. The same with 0.6.8: 27 and 39 MB, under eight minutes on each. A G4 that had 0.6.7 fetched 1.3 MB for it. All three self-tests were all right.
 
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 

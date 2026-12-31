@@ -14,7 +14,7 @@ How the fans, the speed and the temperatures are looked after, on every G4 and G
 | Mac | Fans | Goal |
 |---|---|---|
 | Power Mac G5, iMac G5, Xserve G5 | the kernel's `windfarm`, which works the way Mac OS X does | the temperature that Apple stored in each Mac for its own processor. The limit, stored there too, lies above it |
-| iBook G4 and the aluminium PowerBook G4 | the kernel's `therm_adt746x` | fans from 50 °C, at full speed from 58 °C |
+| iBook G4 and the aluminium PowerBook G4 | the kernel's `therm_adt746x` | since 0.6.9: processor from 42 °C, at full speed from 50 °C; graphics chip from 62 °C and 70 °C. Before it was 8 °C more. These Macs are old, so cooler comes before quieter: the fan runs slowly more often |
 | Power Mac G4 "Mirrored Drive Doors" and FireWire 800 | the kernel's `therm_windtunnel` | full speed at 60 °C |
 | all other G4s | the Mac's own electronics; Linux has no part in it | - |
 
@@ -26,6 +26,8 @@ How the fans, the speed and the temperatures are looked after, on every G4 and G
 | Slow down | on a G5 at 4 °C over Apple's goal, and at least 6 °C below the limit; on a G4 at 62 to 68 °C | lowest speed, until it was cool again for a minute. If it comes back, longer each time |
 | Pause | it still gets warmer, or the Mac has only one speed | the programs of whoever is logged in stand still for a part of each second |
 | Shut down | 5 °C below the limit on a G5, 78 to 85 °C on a G4, for 10 seconds | an orderly shutdown, with everything on the disks written |
+
+On a PowerBook or iBook the guard also makes the fan start earlier. The driver's own setting for that (`limit_adjust`) would lower the limits inside the fan chip as well, and the chip may cut the power there; the guard puts those back at once and checks them. If anything isn't as expected, the driver's own values stay.
 
 It also shows a message on the desktop, with the reason. If it can't see a G5's temperature, or if a G5's fan control doesn't run, it stays at the lowest speed and says so.
 
@@ -54,5 +56,5 @@ It also shows a message on the desktop, with the reason. If it can't see a G5's 
 
 ## Tests
 
-- `system/test-cooling.py` runs the guard against 20 simulated Macs, 50 times faster than life: full work, dust, a fan that stands still, a hot room, a dead sensor, no fan control, a laptop on a blanket.
+- `system/test-cooling.py` runs the guard against 23 simulated Macs, 50 times faster than life: full work, dust, a fan that stands still, a hot room, a dead sensor, no fan control, a laptop on a blanket.
 - `build/heat.sh` builds a test kernel in which an emulated G5 believes it is an iMac G5, with simulated sensors and fans, and heat that follows the real work. There the kernel's own fan control and the guard run together.

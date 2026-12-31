@@ -7,4 +7,4 @@ Icon=org.xfce.settings.appearance
 StartupNotify=true
 StartupWMClass=ppc-appearance
 Categories=XFCE;GTK;Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
-Keywords=theme;style;dark;light;wallpaper;
+Keywords=theme;style;dark;light;wallpaper;background;screensaver;matrix;

@@ -106,6 +106,8 @@ Open *Test This Mac* in the menu, or run `sudo ppc-selftest` in the terminal. Pu
 
 - **Go straight to the desktop,** without a password, whichever look it has: *Starting Up* in the menu, since the update 0.6.6. It is off at first, because whoever switches the Mac on can then use it.
 
+- **3D after all:** if you had to start the disc without it, the installed Mac starts without it as well. From the update 0.6.8 on, *Starting Up* in the menu can change that. A Mac that was started with 3D from the start-up menu asks once whether to do so from then on.
+
 - **See what draws the screen:** *About This Mac* names the graphics chip, and says whether the chip or the processor draws 3D.
 
 ![Starting Up and About This Mac](shots/starting-qemu.png)
@@ -143,7 +145,7 @@ Nothing is changed before the last page. What it can't do, and how it works: [in
 - **In a terminal,** `sudo ppc-update` does the same.
 - **Signed:** a list or a package that isn't exactly the one that was signed is refused.
 - **A new kernel stands beside the old one.** If it doesn't start, the start-up menu has *start with the kernel before the last update*.
-- **The start-up menu hides,** since 0.6.6. Hold *Shift* as the Mac starts to see it, or switch it on in *Starting Up*. After a new kernel it shows itself for four seconds, until that kernel has brought the Mac to its desktop once. [More](updates/README.md#the-start-up-menu)
+- **The start-up menu hides,** since 0.6.6. Hold *Shift* as the Mac starts to see it, or switch it on in *Starting Up*. After a new kernel it shows itself for four seconds, until that kernel has brought the Mac to its desktop once. The same after you choose other graphics in *Starting Up*. [More](updates/README.md#the-start-up-menu)
 - **If the power goes off in the middle,** start it again, and it finishes.
 
 What was tried, all in QEMU: a G4 from the published 0.4.0 alpha to 0.5.0 over the internet, a G4 and a G5 from 0.5.0 to 0.6.0, a G5 from 0.6.0 to 0.6.1 and on to 0.6.2 over the internet, a G4 and a G5 from 0.6.0 to 0.6.3 and on to 0.6.4 over the internet, both from 0.6.3 to 0.6.5 and to 0.6.6 too, [three "power cuts" at the worst moments](updates/README.md#what-was-tried), a list signed by somebody else, damaged packages, and the step from Debian's programs of 23 December to those of 27 December.

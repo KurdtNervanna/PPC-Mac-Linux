@@ -57,6 +57,13 @@ Since 0.6.6 an installed Mac starts without showing it.
 - **To have it each time:** *Starting Up* in the menu, or `sudo /usr/libexec/ppc/starting menu shown` in the terminal.
 - **A menu that you changed by hand** stays as it is, and shown.
 
+**With which graphics?** The installer puts the entry first that has the graphics the disc was started with, because those are known to work. Who had to start the disc with *safe graphics* or *without 3D* therefore stayed without 3D, unless they held Shift at each start. Since 0.6.8:
+
+- *Starting Up* has a choice: *With 3D*, *Without 3D*, *Safe graphics*. In the terminal: `sudo /usr/libexec/ppc/starting graphics auto` (or `2d`, `safe`). It moves that entry to the top of the menu, and the entry for the kernel before the last update starts like it.
+- When such a Mac was started with 3D from the menu and its desktop has stood for 40 seconds, it asks once: *Start like this from now on?* It doesn't ask if X had to fall back on safe graphics.
+- If the choice wasn't tried yet, the menu shows itself at the next start, for two or four seconds, until the Mac has reached its desktop. So if the screen stays dark, switch the Mac off and on, and choose another entry.
+- An entry that this Mac needs, such as *Mac mini with a DVI screen that stays dark*, is kept if the Mac was started from it.
+
 The choice between Linux and Mac OS X comes before that, and is as it was.
 
 **The screen is black** while GRUB starts, since 0.6.7. Before that it stayed white or grey, because a Mac's firmware leaves it so, and GRUB clears it with the firmware's own colour. A second small part of our own, [`live/ppcblack.c`](../live/ppcblack.c), makes that colour black, in the words that Linux's old start program *yaboot* used on real Macs. What the Mac shows before it reads anything from the disk is its own. On an installed Mac that includes GRUB's first moments; the [disc](../README.md#download) is black from its first line on.
@@ -125,6 +132,16 @@ The bench has 18 new checks. All of its 115 were all right, a Mac installed from
 
 The bench has 25 new checks. All of its 140 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of all four Macs.
 
+**0.6.8, which graphics a Mac starts with,** on 30 December 2026, with a key made for the test and a list on the same computer:
+
+- A G4 and a G5 went from 0.6.3 straight to it: 27 and 39 MB, under eight minutes on each. Both then got the start-up menu that the installer writes when the disc was started *without 3D*.
+- The G4 was started with 3D from the menu. Its desktop asked whether to start like this from now on, and after *Start like this* and the password it did, with the menu hidden and no key held. It didn't ask again.
+- The G5 started without 3D and asked nothing. *With 3D*, chosen in *Starting Up*, brought the menu at the next start by itself, once, and then the desktop with 3D.
+- *Safe graphics* did the same on the G4.
+- These were the choices in the menu, not a graphics chip: in the emulator the processor draws 3D.
+
+The command was also tried on 1758 combinations of a menu, a way it was started and a choice. The bench has 20 new checks. All of its 157 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs.
+
 **With the real key and the real address,** on 28 December 2026:
 
 - A G4, installed from the published 0.4.0 alpha, went to 0.5.0 with the [three commands below](#a-mac-that-was-installed-from-a-disc-before-050), in under eight minutes. After the restart, its self-test was all right.
@@ -142,7 +159,7 @@ And on 30 December: a G4 and a G5 went from 0.6.0 straight to 0.6.3, the G4 with
 
 Then a G4 and a G5 went from 0.6.3 to 0.6.5: 25 MB, about five minutes on each. Both had the make-believe AirPort Extreme card and got its file from GitHub, the G4 in the window, the G5 in the terminal. The driver started with it at once. After a restart Wi-Fi was there again on both, and both self-tests were all right.
 
-A G4 and a G5 also went from 0.6.3 straight to 0.6.6: 26 MB, seven minutes on the G4 and six on the G5. Afterwards both were up to date, and their self-tests were all right.
+A G4 and a G5 also went from 0.6.3 straight to 0.6.6: 26 MB, seven minutes on the G4 and six on the G5. Afterwards both were up to date, and their self-tests were all right. After 0.6.7 was published, a G4 and a G5 went from 0.6.3 to that as well: 27 and 39 MB, about six minutes on each, and again both self-tests were all right.
 
 **From 0.5.0 to 0.6.0,** the same day, with the real key, but from a list on the same computer: a G4 and a G5 that were installed from 0.5.0 got the browser, *Get Programs* and about 40 packages of Debian's that these need. That was 64 MB on the G4 and 75 MB on the G5, which also got two fonts added in between, and took 12 minutes in the emulator. Both started again. The G5's self-test was all right, and so was that of a G4 installed anew from the 0.6.0 disc. Without a network, `ppc-update` said that the updates couldn't be reached, and changed nothing.
 

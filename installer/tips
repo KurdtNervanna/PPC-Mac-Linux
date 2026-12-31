@@ -10,6 +10,7 @@ first: Linux, Mac or Windows 11, light or dark: Appearance changes the whole loo
 New versions come with “Update This Mac” in the menu. It looks for them only when you ask it to.
 A new kernel never pushes out the old one: if it doesn't start, the start-up menu still has the one before.
 “Starting Up” in the menu can take this Mac straight to your desktop, without asking for a password.
+Was the disc started without 3D? “Starting Up” in the menu lets the installed Mac try it with 3D.
 “Bluetooth” in the menu pairs keyboards and mice that have no cable.
 Appearance can make the desktop dark in the evening and light again in the morning, by itself.
 Copy is Ctrl+C here and paste is Ctrl+V, in the Mac look too.

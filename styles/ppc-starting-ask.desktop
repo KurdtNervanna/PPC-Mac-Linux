@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Starting Up
+Comment=After the first start with 3D on a Mac that was installed without it: like this from now on?
+Exec=/usr/libexec/ppc/starting ask
+Icon=session-properties
+NoDisplay=true

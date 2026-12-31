@@ -1,17 +1,53 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# How an installed Mac starts: whether the start-up menu shows itself, and whether somebody is logged in at once. The window "Starting Up" (ppc-starting) uses it.
-#	starting show			what is set: "menu hidden|shown|own|none" and "login NAME|off"
+# How an installed Mac starts: with which graphics, whether the start-up menu shows itself, and whether somebody is logged in at once. The window "Starting Up"
+# (ppc-starting) uses it.
+#	starting show			what is set: "menu hidden|shown|own|none", "login NAME|off", "graphics auto|2d|safe|own" and what this start came with, "now auto|2d|safe|own"
 #	starting menu hidden|shown	hidden: the menu comes only if Shift is held as the Mac starts (live/ppckeys.c asks the firmware)
+#	starting graphics auto|2d|safe	what the Mac starts with if nobody chooses: that entry becomes the menu's first. auto: the chip's own driver, with 3D
+#	starting offer			succeeds if this start had the chip's own driver with 3D, came to its desktop, and isn't yet what the Mac does by itself. The
+#					installer puts first what it was started with, so who had to start the disc without 3D would never get it
+#	starting ask			at each login: the question whether it should from now on (ppc-starting --ask), if there is such an offer and no answer yet
 #	starting login NAME|off		NAME's desktop comes without a password when the Mac is switched on
 #	starting update			after an update: the menu that an older installer wrote is hidden too, once, and one of our own gets what is new in it. One that was changed by hand stays
-# A hidden menu still shows itself for four seconds after each new kernel, until that one has brought the Mac to its desktop once (kernel works).
+# A hidden menu still shows itself for a few seconds after each new kernel, until that one has brought the Mac to its desktop once (kernel works). The same after
+# "starting graphics", if this start wasn't from the chosen entry: should the screen stay dark, the next start offers the others.
 set -u; export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8; B=${PPC_BOOT:-/boot}; M=$B/grub/grub.cfg; L=${PPC_LOGIN:-/etc/lightdm/lightdm.conf.d/70-ppc-login.conf}; K=/usr/share/ppc
+CMD=${PPC_CMDLINE:-/proc/cmdline} RUN=${PPC_RUN:-/run} X=${PPC_X:-/etc/X11/xorg.conf.d/10-ppc-graphics.conf}
 fail() { echo "starting: $*" >&2; exit 1; }
 menu() {
 	[ -f "$M" ] || { echo none; return; }; local s; s=$(sed -n 's/^# starting: \(hidden\|shown\) .*/\1/p' "$M" | head -n 1); [ -z "$s" ] || { echo "$s"; return; }
 	if [ "$(grep -c '^set timeout=' "$M")" = 1 ] && grep -q '^set timeout=[24]$' "$M" && grep -q '^# The start-up menu, written by the installer' "$M"; then echo shown; else echo own; fi
 }
+# FILE's entries that aren't in an "if", one a line: NUMBER auto|2d|safe here|- quiet|- TITLE. "here": this start came from it, as the kernel got all its words
+entries() {
+	awk -v now=" $(tr '\n' ' ' < "$CMD") " '
+		/^if / && !/; fi$/ {cond = 1} /^fi$/ {cond = 0}
+		/^menuentry / && !cond {e = 1; g[n] = "auto"; q[n] = "-"; t[n] = $0; w = 0; all = 1} e && $1 == "linux" {for (i = 3; i <= NF; i++) {
+			if ($i ~ /^ppc\.graphics=/) {g[n] = substr($i, 14); if (g[n] !~ /^(2d|safe)$/) g[n] = "auto"} if ($i == "quiet") q[n] = $i; if (index(now, " " $i " ")) w++; else all = 0}}
+		e && /^}/ {if (all && w > best) {best = w; h = n + 1}; n++; e = 0} END {for (i = 0; i < n; i++) print i, g[i], (i + 1 == h ? "here" : "-"), q[i], t[i]}' n=0 "$1"
+}
+first() { [ "$(grep -c '^[[:space:]]*set default=' "$M")" = 1 ] && sed -n 's/^set default=\([0-9][0-9]*\)$/\1/p' "$M"; }	# the entry that counts if nobody chooses
+drawn() { local g=; case $1 in now) g=$(entries "$M" | awk '$3 == "here" {print $2}') ;; *) g=$(entries "$M" | awk -v n="$(first)" 'n != "" && $1 == n {print $2}') ;; esac; echo "${g:-own}"; }
+put() { sync; chmod --reference="$M" "$M.new"; mv "$M.new" "$M"; PPC_BOOT=$B /usr/libexec/ppc/kernel settle; }
+set_graphics() {	# auto|2d|safe
+	local e n h; case $(menu) in none) fail "no start-up menu here" ;; own) fail "the start-up menu was changed by hand, so it stays as it is" ;; esac; e=$(entries "$M")
+	[ -n "$(first)" ] || fail "the start-up menu was changed by hand, so it stays as it is"; h=$(awk '$3 == "here" {print $1}' <<< "$e")
+	# the entry of this start, if it is such a one (it may have what this Mac's screen needs, or one processor); else the menu's first such one
+	n=$(awk -v m="$1" '$2 == m {if (f == "") f = $1; if ($3 == "here" && $4 == "quiet") r = $1} END {print r != "" ? r : f}' <<< "$e"); [ -n "$n" ] || fail "the start-up menu has no such entry"
+	[ "$n" != "$(first)" ] || return 0
+	awk -v n="$n" '{l[NR] = $0} END {
+		for (i = 1; i <= NR; i++) {if (l[i] ~ /^if / && l[i] !~ /; fi$/) cond = 1; if (l[i] == "fi") cond = 0; if (l[i] ~ /^menuentry / && !cond) {if (!k) a = i; if (k++ == n) b = i} if (b && !z && l[i] ~ /^}/) z = i}
+		if (!a || !b || !z) exit 1; for (i = b; i <= z; i++) if (index(l[i], "/boot/now/")) now = 1
+		for (i = 1; i <= NR; i++) {
+			if (i == a) for (j = b; j <= z; j++) print l[j]
+			if (i >= b && i <= z) continue
+			if (now && l[i] ~ /^menuentry .*start with the kernel before the last update"/) {print l[i]; for (j = b + 1; j <= z; j++) {s = l[j]; gsub(/\/boot\/now\//, "/boot/before/", s); print s} while (l[i] !~ /^}/ && i < NR) i++; continue}
+			if (l[i] ~ /^set default=/) print "set default=0"; else print l[i]}}' "$M" > "$M.new" && [ "$(entries "$M.new" | cut -d ' ' -f 2- | sort)" = "$(cut -d ' ' -f 2- <<< "$e" | sort)" ] && [ "$(entries "$M.new" | awk 'NR == 1 {print $2}')" = "$1" ] &&
+		[ "$(grep -c '^[[:space:]]*menuentry ' "$M.new")" = "$(grep -c '^[[:space:]]*menuentry ' "$M")" ] || { rm -f "$M.new"; fail "the start-up menu couldn't be written"; }
+	[ "$n" = "$h" ] || rm -f "$B/now/works"; put
+}
+offer() { case $(menu) in hidden|shown) ;; *) return 1 ;; esac; [ -e "$RUN/ppc-x-works" ] && [ "$(drawn now)" = auto ] && ! grep -qs 'libexec/ppc/graphics (safe;' "$X" && case $(drawn first) in 2d|safe) ;; *) false ;; esac; }
 lines() {	# hidden|shown SECONDS
 	echo "# starting: $1 $2 (the window \"Starting Up\" writes the lines from here to \"starting: end\")"; echo 'if [ -e $prefix/powerpc-ieee1275/ppcblack.mod ]; then insmod ppcblack; fi'; echo clear; echo "set timeout=$2"
 	[ "$1" = shown ] || cat <<'G'
@@ -32,12 +68,15 @@ set_menu() {
 		function put() {while ((getline l < f) > 0) print l; close(f); done = 1}
 		/^# starting: (hidden|shown) / {put(); skip = 1} !skip && !done && /^set timeout=/ {put(); next} !skip {sub(/ It can be changed by hand: nothing writes it again\.$/, " It can be changed by hand."); print} /^# starting: end/ {skip = 0} END {if (!done || skip) exit 1}' "$M" > "$M.new" && [ -s "$M.new" ] && [ "$(grep -c '^menuentry\|^	*menuentry' "$M.new")" = "$(grep -c '^menuentry\|^	*menuentry' "$M")" ] ||
 		{ rm -f "$M.new" "$M.lines"; fail "the start-up menu couldn't be written"; }
-	rm -f "$M.lines"; sync; chmod --reference="$M" "$M.new"; mv "$M.new" "$M"; PPC_BOOT=$B /usr/libexec/ppc/kernel settle
+	rm -f "$M.lines"; put
 }
 login() { local u; u=$(sed -n 's/^autologin-user=//p' "$L" 2> /dev/null | tail -n 1); echo "${u:-off}"; }
 person() { local n x u h s; [ -n "$1" ] || return 1; IFS=: read -r n x u x x h s < <(getent passwd "$1"); [ "${n:-}" = "$1" ] && [ "$u" -ge 1000 ] && [ "$u" -lt 60000 ] && [ -d "$h" ] && case $s in */nologin|*/false) false ;; esac; }
 case ${1:-} in
-show)	echo "menu $(menu)"; echo "login $(login)" ;;
+show)	echo "menu $(menu)"; echo "login $(login)"; [ ! -f "$M" ] || { echo "graphics $(drawn first)"; echo "now $(drawn now)"; } ;;
+graphics) case ${2:-} in auto|2d|safe) set_graphics "$2" ;; *) fail "graphics auto, 2d or safe?" ;; esac ;;
+offer)	offer ;;
+ask)	[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/ppc-starting-asked" ] || ! offer || exec ppc-starting --ask ;;
 menu)	case ${2:-} in hidden|shown) set_menu "$2" ;; *) fail "menu hidden or shown?" ;; esac ;;
 login)	[ -d "${L%/*}" ] || fail "no login window here"
 	if [ "${2:-}" = off ]; then rm -f "$L"; else person "${2:-}" || fail "nobody here is called \"${2:-}\""; printf '# Written by the window "Starting Up". This file away: the Mac asks for the password again.\n[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$2" > "$L.new" && chmod 644 "$L.new" && mv "$L.new" "$L" || fail "it couldn't be written"; fi; sync ;;

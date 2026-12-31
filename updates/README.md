@@ -150,7 +150,7 @@ The command was also tried on 1758 combinations of a menu, a way it was started 
 - On the G5 all six looks hung their chosen wallpaper, changed while the desktop ran.
 - The fan that starts earlier on PowerBooks and iBooks: tried with a simulated fan chip only, also with a wrong chip, one that doesn't answer and one that is warm. In each of these the driver's own values stayed. The 23 simulated Macs of `system/test-cooling.py` were all right.
 
-The bench has 15 new checks. All of its 175 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs.
+The bench has 15 new checks. All of its 175 were all right, a Mac installed from 0.4.0 among them. So were the self-tests of both Macs. After it was published, a G4 went to it from 0.6.8 and a G5 from 0.6.7, both from GitHub: under five minutes, self-tests all right.
 
 **With the real key and the real address,** on 28 December 2026:
 
